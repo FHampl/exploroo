@@ -39,7 +39,7 @@ Eleven parts, each with one job and one thing it must never do. The first three 
 | Speech | Turns speech into text and replies into speech | The surface or the hub, always on the device | Send audio off the device |
 | Plug-ins | Add tools, and destinations that no connector covers | Their own processes, as MCP servers | Run inside the hub |
 
-A surface and the hub speak one protocol of ten message kinds. Every message is checked against its schema on arrival, in both directions.
+A surface and the hub speak one protocol of eleven message kinds. Every message is checked against its schema on arrival, in both directions.
 
 | Direction | Message | Carries |
 |---|---|---|
@@ -53,6 +53,7 @@ A surface and the hub speak one protocol of ten message kinds. Every message is 
 | Hub to surface | `reply` | Text to show or to say aloud |
 | Hub to surface | `draft` | A draft to review, and later its link |
 | Hub to surface | `ask` | A question for you, or a guarded change to approve |
+| Hub to surface | `need` | A request for a picture, the page outline or one mark in detail ([decision 2](decisions/0002-the-hub-can-ask-the-surface.md)) |
 
 ## One remark, end to end
 
