@@ -53,7 +53,7 @@ export const TOOLS = {
   },
   propose_plugin: {
     about:
-      "Hand in the code of a small MCP server over stdio, as one JavaScript module. Nothing runs until the person approves it.",
+      "Hand in the code of a small MCP server over stdio, as one JavaScript module that imports nothing but Node built-ins. Nothing runs until the person approves it.",
     input: z.strictObject({
       id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/),
       label: z.string().max(100),
