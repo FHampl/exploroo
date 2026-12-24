@@ -2,6 +2,7 @@
 export * from "./files.js";
 export * from "./find-tool.js";
 export * from "./keychain.js";
+export * from "./large-files.js";
 export * from "./local-socket.js";
 export * from "./log.js";
 export * from "./open-address.js";

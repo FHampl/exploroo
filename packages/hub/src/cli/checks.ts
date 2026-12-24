@@ -1,11 +1,10 @@
 /** The things doctor looks at. Each check answers with what it saw, and how to fix it when it is not right. */
 import { existsSync } from "node:fs";
-import { statfs } from "node:fs/promises";
 import type { Health } from "@exploroo/core";
 import { EXTENSION_IDS } from "@exploroo/protocol";
 import { openAi } from "../ai/index.js";
-import { fileSize, folderSize, readText, runCommand } from "../platform/index.js";
-import { createCouriers } from "../runtime/couriers.js";
+import { fileSize, folderSize, freeSpace, readText, runCommand } from "../platform/index.js";
+import { toolSchema } from "../runtime/couriers.js";
 import { type Launch, launcherFile, readLauncher } from "./launcher.js";
 import { allBrowsers } from "./setup-plan.js";
 import type { Around } from "./surroundings.js";
@@ -107,8 +106,7 @@ export async function checkDestination({ settings, probes, keychain }: Around): 
   if (!chosen) return { ready: false, says: "No destination is chosen.", fix: "Choose one in the panel." };
   const found = await probes.destination(destination, chosen);
   if (!found.ready || chosen.kind !== "connector" || chosen.heldBy === "agent") return found;
-  const couriers = createCouriers({ settings: () => settings.book.current, keychain });
-  const schema = await couriers.toolSchema(destination, chosen);
+  const schema = await toolSchema(destination, chosen, keychain);
   if (schema.ok) return { ready: true, says: `${chosen.label} answers and offers ${chosen.tool}.` };
   return { ready: false, says: schema.problem, ...(schema.fix ? { fix: schema.fix } : {}) };
 }
@@ -116,11 +114,10 @@ export async function checkDestination({ settings, probes, keychain }: Around): 
 const size = (bytes: number) =>
   bytes >= 1e9 ? `${Math.round(bytes / 1e9)} GB` : `${Math.round(bytes / 1e6)} MB`;
 
-export async function checkDisk({ settings, paths, where }: Around): Promise<Health> {
+export async function checkDisk({ settings, paths }: Around): Promise<Health> {
   const cap = settings.book.current.storage.capMegabytes * 1e6;
   const used = await folderSize(paths.evidence);
-  const disk = await statfs(existsSync(paths.data) ? paths.data : where.home).catch(() => undefined);
-  const free = disk ? disk.bavail * disk.bsize : undefined;
+  const free = await freeSpace(paths.data);
   const room = free === undefined ? "" : ` This disk has ${size(free)} free.`;
   const says = `Pictures of open remarks use ${size(used)} of ${size(cap)}.${room}`;
   if (used >= cap) return { ready: false, says, fix: "Send or dismiss waiting drafts in the panel." };

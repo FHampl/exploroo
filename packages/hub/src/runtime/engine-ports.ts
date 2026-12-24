@@ -5,7 +5,7 @@ import type { ConnectorCall, EnginePorts, Hook, Result } from "@exploroo/core";
 import type { FromHub, Settings } from "@exploroo/protocol";
 import { type AiDeps, openAi } from "../ai/index.js";
 import type { Keychain, LocalSocket, Log, Paths } from "../platform/index.js";
-import { createPluginStore } from "../plugins/index.js";
+import type { PluginRunner, PluginStore } from "../plugins/index.js";
 import { createSpeech } from "../speech/index.js";
 import { createEvidenceStore } from "../storage/index.js";
 import { systemClock } from "./clock.js";
@@ -22,6 +22,7 @@ export interface HubParts {
   settings: SettingsInForce;
   pending: Pending;
   log: Log;
+  plugins: { store: PluginStore; runner: PluginRunner };
   send(message: FromHub): void;
   /** The engine's own, which opens the gate only for the call an approved draft is waiting to make. */
   openHook(call: ConnectorCall): Result<Hook>;
@@ -35,11 +36,17 @@ function agentConnectors({ destination, destinations }: Settings): { server: str
 }
 
 export function enginePorts(parts: HubParts): EnginePorts {
-  const { paths, keychain, socket, settings, pending, log, send, openHook } = parts;
+  const { paths, keychain, socket, settings, pending, log, send, openHook, plugins } = parts;
   const { book, gate } = settings;
   const current = () => book.current;
   const aiDeps: AiDeps = { gate, openHook, keychain, socket, emptyFolder: join(paths.data, "empty") };
-  const speech = createSpeech({ packs: paths.packs });
+  const speech = createSpeech({
+    packs: paths.packs,
+    settings: () => current().speech,
+    send,
+    note: log.note,
+    ahead: true,
+  });
   const delivered = deliveredBefore(join(paths.data, "delivered-before.json"));
   return {
     send,
@@ -62,9 +69,9 @@ export function enginePorts(parts: HubParts): EnginePorts {
     speech: speech.engine,
     voicePacks: speech.packs,
     speaker: speech.speaker,
-    couriers: createCouriers({ settings: current, keychain }),
-    plugins: createPluginStore(paths.plugins),
-    probes: createProbes({ settings: current, keychain, aiDeps }),
+    couriers: createCouriers({ settings: current, keychain, plugins: plugins.runner }),
+    plugins: plugins.store,
+    probes: createProbes({ settings: current, keychain, aiDeps, plugins: plugins.store }),
     deliveredBefore: delivered.has,
     noteDelivered: delivered.note,
     log,

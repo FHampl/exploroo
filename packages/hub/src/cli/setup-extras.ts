@@ -1,6 +1,7 @@
 /** The two things setup looks at after the files are written: which AI is there, and the voice pack. */
 import type { Health } from "@exploroo/core";
 import type { Around } from "./surroundings.js";
+import { installVoice } from "./voice.js";
 
 interface Seen {
   id: string;
@@ -39,8 +40,17 @@ export async function chooseAi(around: Around): Promise<void> {
   );
 }
 
-export async function offerVoice({ settings, speech, terminal }: Around): Promise<void> {
+/** The one large download is asked for on its own, also after `--yes`, which speaks only of the files. */
+export async function offerVoice(around: Around): Promise<void> {
+  const { settings, speech, terminal } = around;
   const { language } = settings.book.current.speech;
   const health = await speech.packs.health(language);
   terminal.say(`Voice: ${inWords(health)}`);
+  const offer = speech.packs.offer(language);
+  if (health.ready || !offer || !terminal.isInteractive) return;
+  terminal.say(offer.credit);
+  if (!(await terminal.agrees(`Download ${offer.megabytes} MB now?`))) return;
+  const installed = await installVoice(around);
+  // The rest of the setup is done, and typing works without it.
+  if (!installed.ok) terminal.say([installed.problem, installed.fix].filter(Boolean).join(" "));
 }

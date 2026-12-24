@@ -12,6 +12,7 @@ const PROGRAMS = {
   relay: "src/relay/main.ts",
   hub: "src/runtime/main.ts",
   "tool-bridge": "src/ai/tool-bridge.ts",
+  speech: "src/speech/program/main.ts",
 };
 
 /** The program inside an adapter's package. Its export list does not name it. */

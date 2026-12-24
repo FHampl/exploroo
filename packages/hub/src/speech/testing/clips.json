@@ -1,0 +1,471 @@
+[
+  {
+    "id": "Daniel-12",
+    "said": "The sidebar overlaps the table when I resize the window",
+    "words": [
+      {
+        "text": "The",
+        "start": 10,
+        "end": 120
+      },
+      {
+        "text": "sidebar",
+        "start": 120,
+        "end": 698
+      },
+      {
+        "text": "overlaps",
+        "start": 698,
+        "end": 1147
+      },
+      {
+        "text": "the",
+        "start": 1147,
+        "end": 1217
+      },
+      {
+        "text": "table",
+        "start": 1217,
+        "end": 1596
+      },
+      {
+        "text": "when",
+        "start": 1596,
+        "end": 1841
+      },
+      {
+        "text": "I",
+        "start": 1841,
+        "end": 2010
+      },
+      {
+        "text": "resize",
+        "start": 2010,
+        "end": 2529
+      },
+      {
+        "text": "the",
+        "start": 2529,
+        "end": 2609
+      },
+      {
+        "text": "window",
+        "start": 2609,
+        "end": 3080
+      }
+    ]
+  },
+  {
+    "id": "Moira-8",
+    "said": "The passenger name disappears after I switch to the invoice tab",
+    "words": [
+      {
+        "text": "The",
+        "start": 10,
+        "end": 120
+      },
+      {
+        "text": "passenger",
+        "start": 120,
+        "end": 738
+      },
+      {
+        "text": "name",
+        "start": 738,
+        "end": 1068
+      },
+      {
+        "text": "disappears",
+        "start": 1068,
+        "end": 1706
+      },
+      {
+        "text": "after",
+        "start": 1706,
+        "end": 2070
+      },
+      {
+        "text": "I",
+        "start": 2070,
+        "end": 2220
+      },
+      {
+        "text": "switch",
+        "start": 2220,
+        "end": 2579
+      },
+      {
+        "text": "to",
+        "start": 2579,
+        "end": 2679
+      },
+      {
+        "text": "the",
+        "start": 2679,
+        "end": 2799
+      },
+      {
+        "text": "invoice",
+        "start": 2799,
+        "end": 3307
+      },
+      {
+        "text": "tab",
+        "start": 3307,
+        "end": 3640
+      }
+    ]
+  },
+  {
+    "id": "Noise-Rishi-11",
+    "said": "Can you check whether the pickup time uses the wrong time zone?",
+    "words": [
+      {
+        "text": "Can",
+        "start": 0,
+        "end": 299
+      },
+      {
+        "text": "you",
+        "start": 299,
+        "end": 479
+      },
+      {
+        "text": "check",
+        "start": 479,
+        "end": 758
+      },
+      {
+        "text": "whether",
+        "start": 758,
+        "end": 1088
+      },
+      {
+        "text": "the",
+        "start": 1088,
+        "end": 1197
+      },
+      {
+        "text": "pickup",
+        "start": 1197,
+        "end": 1576
+      },
+      {
+        "text": "time",
+        "start": 1576,
+        "end": 1906
+      },
+      {
+        "text": "uses",
+        "start": 1906,
+        "end": 2325
+      },
+      {
+        "text": "the",
+        "start": 2325,
+        "end": 2444
+      },
+      {
+        "text": "wrong",
+        "start": 2444,
+        "end": 2704
+      },
+      {
+        "text": "time",
+        "start": 2704,
+        "end": 3023
+      },
+      {
+        "text": "zone?",
+        "start": 3023,
+        "end": 3350
+      }
+    ]
+  },
+  {
+    "id": "Rishi-2",
+    "said": "The delivery instructions label is cut off",
+    "words": [
+      {
+        "text": "The",
+        "start": 0,
+        "end": 160
+      },
+      {
+        "text": "delivery",
+        "start": 160,
+        "end": 718
+      },
+      {
+        "text": "instructions",
+        "start": 718,
+        "end": 1507
+      },
+      {
+        "text": "label",
+        "start": 1507,
+        "end": 1876
+      },
+      {
+        "text": "is",
+        "start": 1876,
+        "end": 2075
+      },
+      {
+        "text": "cut",
+        "start": 2075,
+        "end": 2355
+      },
+      {
+        "text": "off",
+        "start": 2355,
+        "end": 2590
+      }
+    ]
+  },
+  {
+    "id": "Samantha-1",
+    "said": "This total does not match the quote",
+    "words": [
+      {
+        "text": "This",
+        "start": 10,
+        "end": 229
+      },
+      {
+        "text": "total",
+        "start": 229,
+        "end": 589
+      },
+      {
+        "text": "does",
+        "start": 589,
+        "end": 828
+      },
+      {
+        "text": "not",
+        "start": 828,
+        "end": 1068
+      },
+      {
+        "text": "match",
+        "start": 1068,
+        "end": 1397
+      },
+      {
+        "text": "the",
+        "start": 1397,
+        "end": 1487
+      },
+      {
+        "text": "quote",
+        "start": 1487,
+        "end": 1880
+      }
+    ]
+  },
+  {
+    "id": "Zuzana-1",
+    "said": "This total does not match the quote",
+    "words": [
+      {
+        "text": "This",
+        "start": 0,
+        "end": 279
+      },
+      {
+        "text": "total",
+        "start": 279,
+        "end": 718
+      },
+      {
+        "text": "does",
+        "start": 718,
+        "end": 978
+      },
+      {
+        "text": "not",
+        "start": 978,
+        "end": 1187
+      },
+      {
+        "text": "match",
+        "start": 1187,
+        "end": 1457
+      },
+      {
+        "text": "the",
+        "start": 1457,
+        "end": 1596
+      },
+      {
+        "text": "quote",
+        "start": 1596,
+        "end": 1960
+      }
+    ]
+  },
+  {
+    "id": "Zuzana-3",
+    "said": "When I click save nothing happens, but the console shows a five hundred",
+    "words": [
+      {
+        "text": "When",
+        "start": 0,
+        "end": 220
+      },
+      {
+        "text": "I",
+        "start": 220,
+        "end": 449
+      },
+      {
+        "text": "click",
+        "start": 449,
+        "end": 748
+      },
+      {
+        "text": "save",
+        "start": 748,
+        "end": 1078
+      },
+      {
+        "text": "nothing",
+        "start": 1078,
+        "end": 1457
+      },
+      {
+        "text": "happens,",
+        "start": 1457,
+        "end": 2240
+      },
+      {
+        "text": "but",
+        "start": 2240,
+        "end": 2479
+      },
+      {
+        "text": "the",
+        "start": 2479,
+        "end": 2619
+      },
+      {
+        "text": "console",
+        "start": 2619,
+        "end": 3098
+      },
+      {
+        "text": "shows",
+        "start": 3098,
+        "end": 3477
+      },
+      {
+        "text": "a",
+        "start": 3477,
+        "end": 3687
+      },
+      {
+        "text": "five",
+        "start": 3687,
+        "end": 3981
+      },
+      {
+        "text": "hundred",
+        "start": 3981,
+        "end": 4400
+      }
+    ]
+  },
+  {
+    "id": "Zuzana-7",
+    "said": "This button and that column are not aligned",
+    "words": [
+      {
+        "text": "This",
+        "start": 0,
+        "end": 279
+      },
+      {
+        "text": "button",
+        "start": 279,
+        "end": 649
+      },
+      {
+        "text": "and",
+        "start": 649,
+        "end": 958
+      },
+      {
+        "text": "that",
+        "start": 958,
+        "end": 1187
+      },
+      {
+        "text": "column",
+        "start": 1187,
+        "end": 1616
+      },
+      {
+        "text": "are",
+        "start": 1616,
+        "end": 1926
+      },
+      {
+        "text": "not",
+        "start": 1926,
+        "end": 2135
+      },
+      {
+        "text": "aligned",
+        "start": 2135,
+        "end": 2570
+      }
+    ]
+  },
+  {
+    "id": "Zuzana-9",
+    "said": "This should be a bug, not an improvement",
+    "words": [
+      {
+        "text": "This",
+        "start": 0,
+        "end": 279
+      },
+      {
+        "text": "should",
+        "start": 279,
+        "end": 549
+      },
+      {
+        "text": "be",
+        "start": 549,
+        "end": 738
+      },
+      {
+        "text": "a",
+        "start": 738,
+        "end": 948
+      },
+      {
+        "text": "bug,",
+        "start": 948,
+        "end": 1462
+      },
+      {
+        "text": "not",
+        "start": 1462,
+        "end": 1691
+      },
+      {
+        "text": "an",
+        "start": 1691,
+        "end": 1921
+      },
+      {
+        "text": "improvement",
+        "start": 1921,
+        "end": 2640
+      }
+    ]
+  }
+]

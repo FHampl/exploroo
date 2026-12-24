@@ -1,10 +1,25 @@
 /** `exploroo voice install` and `exploroo voice remove`: the one large download, and taking it back. */
+import type { Result } from "@exploroo/core";
 import { Refusal } from "../platform/index.js";
 import type { Around } from "./surroundings.js";
 
 const STEP = 0.1;
 
-export async function voice({ settings, speech, terminal }: Around, action: string): Promise<number> {
+/** Tells every tenth of the way, and what it was when it is done. */
+export async function installVoice({ settings, speech, terminal }: Around): Promise<Result<undefined>> {
+  const { language } = settings.book.current.speech;
+  let told = 0;
+  const installed = await speech.packs.install(language, (done) => {
+    if (done < told + STEP) return;
+    told = done;
+    terminal.say(`${Math.floor(done * 100)}%`);
+  });
+  if (installed.ok) terminal.say("The voice pack is installed. You can talk to Exploroo now.");
+  return installed;
+}
+
+export async function voice(around: Around, action: string): Promise<number> {
+  const { settings, speech, terminal } = around;
   const { language } = settings.book.current.speech;
   if (action === "remove") {
     const removed = await speech.packs.remove(language);
@@ -18,13 +33,9 @@ export async function voice({ settings, speech, terminal }: Around, action: stri
     terminal.say(health.says);
     return 0;
   }
-  let told = 0;
-  const installed = await speech.packs.install(language, (done) => {
-    if (done < told + STEP) return;
-    told = done;
-    terminal.say(`${Math.round(done * 100)}%`);
-  });
+  const offer = speech.packs.offer(language);
+  if (offer) terminal.say(`Downloading ${offer.megabytes} MB. ${offer.credit}`);
+  const installed = await installVoice(around);
   if (!installed.ok) throw new Refusal(installed.problem, installed.fix);
-  terminal.say("The voice pack is installed. You can talk to Exploroo now.");
   return 0;
 }

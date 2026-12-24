@@ -91,6 +91,7 @@ test("SPD-5.b: a wrong command or name says what there is", async () => {
   expect((await box.command("conect")).output).toContain("--help");
   const unknown = await box.command("connect", "nothing");
   expect(unknown).toMatchObject({ code: 1, output: expect.stringContaining("claude, gpt, grok-api") });
-  expect((await box.command("voice", "install")).output).toContain("not part of this version");
+  expect((await box.command("voice", "remove")).output).toContain("no voice pack on this disk");
+  expect((await box.command("voice")).output).toContain("exploroo voice install");
   await rm(join(box.home, "data"), { recursive: true, force: true });
 }, 20_000);

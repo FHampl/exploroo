@@ -61,6 +61,8 @@ export async function connect(around: Around, id: string): Promise<number> {
   const destination = Object.hasOwn(destinations, id) ? destinations[id] : undefined;
   const ai = Object.hasOwn(ais, id) ? ais[id] : undefined;
   if (destination?.kind === "connector") return connectServer(around, id, destination);
+  if (destination?.kind === "plugin")
+    throw new Refusal(`${destination.label} is a plug-in and needs no sign-in.`);
   if (destination) throw new Refusal(`${destination.label} is on your disk and needs no sign-in.`);
   if (ai?.via === "api") return connectModel(around, id, ai);
   if (ai) throw new Refusal(`${ai.label} has its own sign-in.`, "exploroo doctor says if it is missing.");

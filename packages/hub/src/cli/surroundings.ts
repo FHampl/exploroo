@@ -11,6 +11,7 @@ import {
   type Paths,
   Refusal,
 } from "../platform/index.js";
+import { createPluginStore } from "../plugins/index.js";
 import { systemClock } from "../runtime/clock.js";
 import { createProbes } from "../runtime/probes.js";
 import { type SettingsInForce, settingsInForce } from "../runtime/settings-in-force.js";
@@ -46,7 +47,12 @@ export async function lookAround(terminal: Terminal): Promise<Around> {
     },
     emptyFolder: join(paths.data, "empty"),
   };
-  const probes = createProbes({ settings: () => settings.book.current, keychain, aiDeps });
+  const probes = createProbes({
+    settings: () => settings.book.current,
+    keychain,
+    aiDeps,
+    plugins: createPluginStore(paths.plugins),
+  });
   return {
     terminal,
     where,
@@ -55,6 +61,12 @@ export async function lookAround(terminal: Terminal): Promise<Around> {
     keychain,
     aiDeps,
     probes,
-    speech: createSpeech({ packs: paths.packs }),
+    speech: createSpeech({
+      packs: paths.packs,
+      settings: () => settings.book.current.speech,
+      send() {},
+      note() {},
+      ahead: false,
+    }),
   };
 }
