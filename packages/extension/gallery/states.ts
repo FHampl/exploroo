@@ -4,6 +4,7 @@ import type { FakePanel } from "../src/panel/link.fake.js";
 import type { Store } from "../src/panel/store.js";
 import * as made from "./fixtures.js";
 import { PAGE, QUOTE, TOTAL } from "./fixtures.js";
+import { broken, signedOut, unenforced } from "./troubles.js";
 
 type Scene = (panel: FakePanel, store: Store) => void;
 
@@ -151,19 +152,6 @@ const longDraft = totalDraft({
   },
 });
 
-const broken = overview({
-  ai: {
-    ...overview().ai,
-    health: {
-      ready: false,
-      says: "Claude Code is signed out.",
-      fix: "Run claude in a terminal and sign in. Your remark is kept.",
-    },
-  },
-});
-
-const unenforced = overview({ destination: { ...overview().destination, approval: "not-enforced" } });
-
 export const STATES: Record<string, Scene> = {
   off: on(state("off", {}, overview(emptyDisk))),
   "off-new-site": on(state("off", {}, overview({ ...emptyDisk, sites: [] }))),
@@ -218,6 +206,23 @@ export const STATES: Record<string, Scene> = {
   connecting: () => {},
   "hub-missing": (panel) => panel.status("hub-missing"),
   lost: then(three, (panel) => panel.status("lost")),
+  "first-here": on(
+    state("waiting", { steps: 14, waiting: 2 }),
+    ...says(totalDraft({ firstHere: true }), labelDraft()),
+  ),
+  "first-in-list": then(
+    on(
+      state("waiting", { steps: 14, waiting: 3 }),
+      ...says(labelDraft(), saveDraft(), totalDraft({ firstHere: true })),
+    ),
+    (_, store) => {
+      store.selectedId.value = undefined;
+    },
+  ),
+  "off-signed-out": on(state("off", {}, signedOut)),
+  "settings-signed-out": then(on(state("on", {}, signedOut)), (_, store) => {
+    store.screen.value = "settings";
+  }),
   settings: then(three, (_, store) => {
     store.screen.value = "settings";
   }),

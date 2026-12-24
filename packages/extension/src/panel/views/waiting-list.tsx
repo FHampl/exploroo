@@ -3,15 +3,17 @@ import type { Draft } from "@exploroo/protocol";
 import { KindWord } from "../../design/kind.js";
 import { Tally } from "../../design/signs.js";
 import { approve, approveAll, choose, dismiss, merge, openDraft } from "../actions.js";
+import { canApproveUnopened, isReady, needsLook } from "../first-look.js";
 import { useStore } from "../parts/context.js";
 import { canAct, type Store } from "../store.js";
 import { WORDS } from "../words.js";
-import { isReady, kindWord } from "./draft-card.js";
+import { kindWord } from "./draft-card.js";
 
 const { waiting: say } = WORDS;
 
 function stateNote(store: Store, draft: Draft): string {
   if (draft.status === "sending" || store.busy.value.has(draft.id)) return say.states.sending;
+  if (needsLook(store, draft)) return say.states.look;
   return draft.status === "failed" || draft.status === "unknown" ? say.states[draft.status] : "";
 }
 
@@ -56,11 +58,17 @@ function ChosenButtons({ chosen }: { chosen: ReadonlySet<string> }) {
   const store = useStore();
   const drafts = store.drafts.value.filter((draft) => chosen.has(draft.id) && isReady(store, draft));
   const ids = drafts.map(({ id }) => id);
+  const seen = drafts.filter((draft) => canApproveUnopened(store, draft));
   const isStuck = !canAct(store) || drafts.length === 0;
   return (
     <div class="buttons">
-      <button type="button" class="main" disabled={isStuck} onClick={() => approve(store, drafts)}>
-        {say.approve(drafts.length)}
+      <button
+        type="button"
+        class="main"
+        disabled={isStuck || seen.length === 0}
+        onClick={() => approve(store, seen)}
+      >
+        {say.approve(seen.length)}
       </button>
       <button
         type="button"
@@ -80,35 +88,49 @@ function ChosenButtons({ chosen }: { chosen: ReadonlySet<string> }) {
   );
 }
 
+/** Nothing to approve unseen? Then opening is the main thing to do. */
 function ListButtons({ isDeskEmpty }: { isDeskEmpty: boolean }) {
   const store = useStore();
   const ready = store.drafts.value.filter((draft) => isReady(store, draft));
-  const [first] = ready;
-  const choosing = ready.length > 1 && (
-    <button type="button" class="link" onClick={() => (store.chosen.value = new Set())}>
-      {say.choose}
-    </button>
-  );
-  if (!first) return null;
-  if (!isDeskEmpty && ready.length < 2) return null;
+  const seen = ready.filter((draft) => canApproveUnopened(store, draft));
+  const first = ready.find((draft) => needsLook(store, draft)) ?? ready[0];
+  if (!first || (!isDeskEmpty && ready.length < 2)) return null;
   return (
     <div class="buttons">
-      <button
-        type="button"
-        class={isDeskEmpty ? "main" : "side"}
-        disabled={!canAct(store)}
-        onClick={() => approveAll(store)}
-      >
-        {say.all(ready.length)}
-      </button>
+      {seen.length > 0 && (
+        <button
+          type="button"
+          class={isDeskEmpty ? "main" : "side"}
+          disabled={!canAct(store)}
+          onClick={() => approveAll(store)}
+        >
+          {say.all(seen.length, ready.length)}
+        </button>
+      )}
       {isDeskEmpty && (
-        <button type="button" class="side" onClick={() => openDraft(store, first.id)}>
+        <button
+          type="button"
+          class={seen.length > 0 ? "side" : "main"}
+          onClick={() => openDraft(store, first.id)}
+        >
           {ready.length > 1 ? say.oneByOne : say.openIt}
         </button>
       )}
-      {choosing}
+      {ready.length > 1 && (
+        <button type="button" class="link" onClick={() => (store.chosen.value = new Set())}>
+          {say.choose}
+        </button>
+      )}
     </div>
   );
+}
+
+function LeftOut() {
+  const store = useStore();
+  const amount = store.drafts.value.filter(
+    (draft) => isReady(store, draft) && needsLook(store, draft),
+  ).length;
+  return amount > 0 ? <p class="note">{say.look(amount)}</p> : null;
 }
 
 export function WaitingList() {
@@ -135,6 +157,7 @@ export function WaitingList() {
         ))}
       </ul>
       {chosen ? <ChosenButtons chosen={chosen} /> : <ListButtons isDeskEmpty={!selected} />}
+      <LeftOut />
     </section>
   );
 }

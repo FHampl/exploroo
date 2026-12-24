@@ -3,23 +3,12 @@ import type { Overview } from "@exploroo/protocol";
 import { start } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
+import { HealthNote, VoiceInstall } from "../parts/health.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
 import { Desk } from "./desk.js";
 
 const { off } = WORDS;
-
-type Health = Overview["ai"]["health"];
-
-/** Said only when something needs doing. A part that works stays quiet. */
-export function HealthNote({ health }: { health: Health }) {
-  if (health.ready) return null;
-  return (
-    <span class="health">
-      {health.says} {health.fix}
-    </span>
-  );
-}
 
 /** "en" becomes "English", in the panel's own language. */
 export function languageName(code: string): string {
@@ -43,6 +32,7 @@ function WillUse({ overview, site }: { overview: Overview; site: string | undefi
       </Fact>
       <Fact term={off.voice}>
         {off.onDevice(languageName(voice.language))} <HealthNote health={voice.health} />
+        <VoiceInstall voice={voice} />
       </Fact>
     </Facts>
   );

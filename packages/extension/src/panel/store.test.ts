@@ -8,12 +8,15 @@ import {
   clearTyped,
   dismiss,
   edit,
+  installVoice,
   merge,
   openDraft,
   removeMark,
   sendTyped,
   start,
 } from "./actions.js";
+import { markSeen } from "./first-look.js";
+import { issueChanges } from "./settings/issue-words.js";
 import { aDraft, aMark, aQuestion, aReply, aSession, aState } from "./test-kit.js";
 
 test("[SEC-4.b] an approval names the fingerprint that was shown, not a newer one", () => {
@@ -145,4 +148,51 @@ test("[SEC-1.a] a refused site says that nothing started", async () => {
   await start(store);
   expect(store.notice.value).toContain("nothing started");
   expect(store.isStarting.value).toBe(false);
+});
+
+test("[SEC-4.a] approving all leaves out the first issue to a place until its exact text was seen", () => {
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"), aDraft("first", { firstHere: true, preview: "exact" }));
+  approveAll(store);
+  expect(panel.sent).toMatchObject([{ drafts: [{ id: "a" }] }]);
+  for (const draft of store.drafts.value) markSeen(store, draft);
+  panel.say(aDraft("first", { firstHere: true, preview: "other", fingerprint: "edited" }));
+  approveAll(store);
+  expect(panel.sent).toHaveLength(1);
+  for (const draft of store.drafts.value) markSeen(store, draft);
+  approveAll(store);
+  expect(panel.sent[1]).toMatchObject({ drafts: [{ id: "first", fingerprint: "edited" }] });
+});
+
+test("the voice download is asked for once, until the hub answers", () => {
+  const { panel, store } = aSession();
+  installVoice(store);
+  installVoice(store);
+  expect(panel.sent).toEqual([{ type: "decision", action: "install-voice" }]);
+  panel.say(aState("on"));
+  installVoice(store);
+  expect(panel.sent).toHaveLength(2);
+});
+
+test("[CUS-2.a] settings send only what differs, and emptied labels are removed", () => {
+  const now = {
+    words: { bug: "bug", improvement: "improvement", question: "question" },
+    priority: { bug: "high", improvement: "normal", question: "low" },
+    labels: { bug: ["a", "b"], improvement: [], question: [] },
+  } as const;
+  const form: Record<string, string> = {
+    "bug-word": "defect",
+    "bug-priority": "high",
+    "bug-labels": "",
+    "improvement-word": "improvement",
+    "improvement-priority": "low",
+    "question-word": "",
+    "question-priority": "low",
+  };
+  const defaults = { ...now, labels: { bug: ["a", "b"], improvement: [], question: [] } };
+  expect(issueChanges((name) => form[name] ?? "", defaults)).toEqual([
+    { path: ["issue", "words", "bug"], value: "defect" },
+    { path: ["issue", "labels", "bug"], value: [] },
+    { path: ["issue", "priority", "improvement"], value: "low" },
+  ]);
 });

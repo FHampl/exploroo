@@ -36,6 +36,8 @@ export function overview(changes: Partial<Overview> = {}): Overview {
     },
     voice: { language: "en", health: { ready: true, says: "The English pack is installed." } },
     words: { bug: "bug", improvement: "improvement", question: "question" },
+    priority: { bug: "high", improvement: "normal", question: "low" },
+    labels: { bug: ["orders", "found-by-hand"], improvement: [], question: [] },
     disk: { usedBytes: 400_000, capBytes: 200_000_000 },
     settingsFile: "~/.config/exploroo/settings.json",
     ...changes,

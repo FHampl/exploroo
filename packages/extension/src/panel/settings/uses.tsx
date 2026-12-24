@@ -3,6 +3,7 @@ import type { Overview } from "@exploroo/protocol";
 import { Drawing } from "../../design/icons.js";
 import { change } from "../actions.js";
 import { useStore } from "../parts/context.js";
+import { HealthLine } from "../parts/health.js";
 import { WORDS } from "../words.js";
 import { Section } from "./section.js";
 
@@ -10,14 +11,6 @@ const { settings: say } = WORDS;
 
 type Used = Overview["ai"];
 type Destination = Overview["destination"];
-
-export function Health({ health }: { health: Used["health"] }) {
-  return (
-    <p class={health.ready ? "note" : "health"}>
-      <strong>{health.ready ? say.ready : say.notReady}.</strong> {health.says} {health.fix}
-    </p>
-  );
-}
 
 function Options({
   used,
@@ -57,7 +50,7 @@ export function AiChoice({ ai }: { ai: Used }) {
   return (
     <Section title={say.ai.title}>
       <Options used={ai} setting="ai" />
-      <Health health={ai.health} />
+      <HealthLine health={ai.health} />
       <p class="note">{say.ai.how}</p>
     </Section>
   );
@@ -93,7 +86,7 @@ export function DestinationChoice({ destination }: { destination: Destination })
   return (
     <Section title={say.destination.title}>
       <Options used={destination} setting="destination" />
-      <Health health={destination.health} />
+      <HealthLine health={destination.health} />
       <Approval destination={destination} />
     </Section>
   );

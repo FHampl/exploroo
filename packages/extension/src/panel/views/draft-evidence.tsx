@@ -49,11 +49,13 @@ function TroubleLine({ trouble }: { trouble: Trouble }) {
 
 /** The app's own facts and the exact text, for whoever wants to check before approving. */
 export function Attached({ draft }: { draft: Draft }) {
+  // The first issue to a destination shows its text on the card itself.
+  const preview = draft.firstHere ? undefined : draft.preview;
   const marks = draft.words.flatMap((words) => words.marks);
   return (
     <div class="attached">
       <details>
-        <summary>{draft.preview ? say.everythingAndText : say.everything}</summary>
+        <summary>{preview ? say.everythingAndText : say.everything}</summary>
         <Facts>
           <Fact term={say.page}>
             {draft.place.title} <span class="fact">{draft.place.address}</span>
@@ -78,10 +80,10 @@ export function Attached({ draft }: { draft: Draft }) {
             </Fact>
           )}
         </Facts>
-        {draft.preview && (
+        {preview && (
           <>
             <span class="label">{say.preview}</span>
-            <CodeBox label={say.preview} text={draft.preview} />
+            <CodeBox label={say.preview} text={preview} />
           </>
         )}
       </details>

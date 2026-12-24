@@ -28,6 +28,8 @@ export const DRAFT_WORDS = {
     elements: "Marked",
     errors: "Errors",
     preview: "Exactly what will be sent",
+    firstHere: (place: string) => `This is the first issue to ${place}, so look at it once.`,
+    noPreview: "The exact text has not arrived yet.",
     goesTo: (place: string) => `Goes to ${place}.`,
     notEnforced: (place: string) =>
       `Your AI can log to ${place} without your OK, because it does not ask before it uses a tool.`,
@@ -55,8 +57,14 @@ export const DRAFT_WORDS = {
   waiting: {
     title: "Waiting for you",
     drafts,
-    all: (amount: number) =>
-      amount === 2 ? "Approve both" : amount === 1 ? "Approve" : `Approve all ${amount}`,
+    /** Says "all" and "both" only when nothing is left out. */
+    all: (amount: number, of: number) => {
+      if (amount < of) return `Approve ${amount} of ${of}`;
+      if (amount === 1) return "Approve";
+      return amount === 2 ? "Approve both" : `Approve all ${amount}`;
+    },
+    look: (amount: number) =>
+      `${drafts(amount)} left out: the first to a new place. Open it to see the exact text.`,
     oneByOne: "One by one",
     openIt: "Open it",
     choose: "Choose several",
@@ -65,7 +73,7 @@ export const DRAFT_WORDS = {
     merge: "Merge into one",
     dismiss: (amount: number) => `Dismiss ${amount}`,
     done: "Done",
-    states: { failed: "not logged", unknown: "unclear", sending: "sending" },
+    states: { failed: "not logged", unknown: "unclear", sending: "sending", look: "first to a new place" },
   },
 
   logged: {

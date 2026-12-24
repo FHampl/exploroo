@@ -1,5 +1,5 @@
 /** What each kind of issue is called, and the priority and labels it starts with. */
-import type { Kind, Overview, SettingChange } from "@exploroo/protocol";
+import type { Kind, Overview, Priority, SettingChange } from "@exploroo/protocol";
 import { change } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Field, splitList } from "../views/draft-editor.js";
@@ -8,62 +8,73 @@ import { Section } from "./section.js";
 
 const { settings: say } = WORDS;
 const KINDS = Object.keys(WORDS.kinds) as Kind[];
+const PRIORITIES = Object.keys(WORDS.priorities) as Priority[];
 
-/** Only what was changed. An empty priority or label field means: leave it as it is. */
-export function issueChanges(read: (name: string) => string, words: Overview["words"]): SettingChange[] {
+export type IssueDefaults = Pick<Overview, "words" | "priority" | "labels">;
+
+/** Only what is different from now. A word cannot be empty; labels can, and that removes them. */
+export function issueChanges(read: (name: string) => string, now: IssueDefaults): SettingChange[] {
   return KINDS.flatMap((kind) => {
     const word = read(`${kind}-word`);
     const priority = read(`${kind}-priority`);
     const labels = splitList(read(`${kind}-labels`), ",").slice(0, 10);
     const changes: SettingChange[] = [];
-    if (word && word !== words[kind]) changes.push({ path: ["issue", "words", kind], value: word });
-    if (priority) changes.push({ path: ["issue", "priority", kind], value: priority });
-    if (labels.length > 0) changes.push({ path: ["issue", "labels", kind], value: labels });
+    if (word && word !== now.words[kind]) changes.push({ path: ["issue", "words", kind], value: word });
+    if (priority !== now.priority[kind]) {
+      changes.push({ path: ["issue", "priority", kind], value: priority });
+    }
+    if (labels.join() !== now.labels[kind].join()) {
+      changes.push({ path: ["issue", "labels", kind], value: labels });
+    }
     return changes;
   });
 }
 
-function KindFields({ kind, word }: { kind: Kind; word: string }) {
+function KindFields({ kind, now }: { kind: Kind; now: IssueDefaults }) {
   return (
     <fieldset class="kind-settings">
       <legend class={`kind kind-${kind}`}>{WORDS.kinds[kind]}</legend>
       <Field label={say.issue.word(kind)}>
-        <input name={`${kind}-word`} maxLength={30} defaultValue={word} />
+        <input name={`${kind}-word`} maxLength={30} defaultValue={now.words[kind]} />
       </Field>
       <div class="pair">
         <Field label={say.issue.priority}>
           <select name={`${kind}-priority`}>
-            <option value="">{say.issue.keep}</option>
-            {Object.entries(WORDS.priorities).map(([value, name]) => (
-              <option key={value} value={value}>
-                {name}
+            {PRIORITIES.map((priority) => (
+              <option key={priority} value={priority} selected={priority === now.priority[kind]}>
+                {WORDS.priorities[priority]}
               </option>
             ))}
           </select>
         </Field>
         <Field label={say.issue.labels}>
-          <input name={`${kind}-labels`} />
+          <input name={`${kind}-labels`} defaultValue={now.labels[kind].join(", ")} />
         </Field>
       </div>
     </fieldset>
   );
 }
 
-export function IssueWords({ words }: { words: Overview["words"] }) {
+export function IssueWords({ now }: { now: IssueDefaults }) {
   const store = useStore();
   const save = (event: SubmitEvent) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget as HTMLFormElement);
     change(
       store,
-      issueChanges((name) => String(data.get(name) ?? "").trim(), words),
+      issueChanges((name) => String(data.get(name) ?? "").trim(), now),
     );
   };
   return (
     <Section title={say.issue.title}>
       <form class="flow" onSubmit={save}>
         {KINDS.map((kind) => (
-          <KindFields key={`${kind} ${words[kind]}`} kind={kind} word={words[kind]} />
+          // A changed value draws the fields again, so they never show an old one.
+          <KindFields
+            key={JSON.stringify([kind, now.words[kind], now.priority[kind], now.labels[kind]])}
+            kind={kind}
+            now={now}
+          />
         ))}
         <p class="note">{say.issue.hint}</p>
         <button type="submit" class="side" aria-label={`${say.save}: ${say.issue.title}`}>

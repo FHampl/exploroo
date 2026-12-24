@@ -191,6 +191,10 @@ body,
   border: 0;
 }
 
+.install {
+  margin-top: 8px;
+}
+
 .notice-title {
   font-size: var(--size-reply);
 }

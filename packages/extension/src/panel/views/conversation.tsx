@@ -1,6 +1,7 @@
 /** While a session is on: the latest remark, what needs you, the draft on the desk, and what was logged. */
 import type { StateMessage } from "@exploroo/protocol";
 import { useStore } from "../parts/context.js";
+import { HealthNote, VoiceInstall } from "../parts/health.js";
 import { exchanges, loggedDrafts } from "../reading.js";
 import type { Store } from "../store.js";
 import { AskCard } from "./ask-card.js";
@@ -9,7 +10,6 @@ import { DiskLine } from "./disk-line.js";
 import { Earlier, ExchangeView, Thinking } from "./exchange.js";
 import { FirstRemark } from "./first-remark.js";
 import { Logged } from "./logged.js";
-import { HealthNote } from "./off.js";
 
 function isUntouched(store: Store, state: StateMessage): boolean {
   const { replies, drafts, asks } = store.model.value;
@@ -19,14 +19,13 @@ function isUntouched(store: Store, state: StateMessage): boolean {
 function Unhealthy({ state }: { state: StateMessage }) {
   const { ai, destination, voice } = state.overview;
   const parts = [ai, destination, voice].filter(({ health }) => !health.ready);
-  if (parts.length === 0) return null;
+  if (parts.length === 0 && voice.installing === undefined) return null;
   return (
     <section class="notice">
       {parts.map(({ health }) => (
-        <p key={health.says}>
-          <HealthNote health={health} />
-        </p>
+        <HealthNote key={health.says} health={health} />
       ))}
+      <VoiceInstall voice={voice} />
     </section>
   );
 }

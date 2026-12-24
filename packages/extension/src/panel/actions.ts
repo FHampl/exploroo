@@ -1,8 +1,8 @@
 /** What a person can do in the panel, each as the one protocol message or browser call it stands for. */
 import type { AskMessage, Decision, Draft, DraftText, SettingChange } from "@exploroo/protocol";
 import { batch } from "@preact/signals";
-import { canApprove } from "./reading.js";
-import { aboutOf, canAct, type Store, without } from "./store.js";
+import { canApproveUnopened } from "./first-look.js";
+import { aboutOf, canAct, type Store, VOICE_INSTALL, without } from "./store.js";
 import { WORDS } from "./words.js";
 
 type Choice<A extends Decision["action"]> = Omit<Extract<Decision, { action: A }>, "type">;
@@ -99,8 +99,12 @@ export function openDraft(store: Store, id: string): void {
 export function approveAll(store: Store): void {
   approve(
     store,
-    store.drafts.value.filter((draft) => canApprove(draft) && !store.busy.value.has(draft.id)),
+    store.drafts.value.filter((draft) => canApproveUnopened(store, draft)),
   );
+}
+
+export function installVoice(store: Store): void {
+  decide(store, { action: "install-voice" }, [VOICE_INSTALL]);
 }
 
 export async function start(store: Store): Promise<void> {

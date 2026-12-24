@@ -87,6 +87,13 @@ export const SESSION_WORDS = {
     lostNext: "It tries again on its own.",
   },
 
+  health: {
+    ready: "Ready",
+    notReady: "Not ready",
+    install: "Install the voice",
+    installing: (percent: number) => `Installing the voice, ${percent}%`,
+  },
+
   first: {
     lead: "Say what you see, the way you would tell a colleague.",
     title: "Your first remark",

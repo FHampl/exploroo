@@ -43,7 +43,7 @@ export function Settings({ overview }: { overview: Overview }) {
         <ConnectorForm />
         <Sites sites={overview.sites} />
         <Voice voice={overview.voice} />
-        <IssueWords words={overview.words} />
+        <IssueWords now={overview} />
         <DiskCap disk={overview.disk} />
         <RecentChanges />
       </fieldset>

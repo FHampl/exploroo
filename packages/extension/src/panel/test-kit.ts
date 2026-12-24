@@ -28,6 +28,8 @@ export function aState(state: StateName): FromHub {
       destination: { ...choice, approval: "enforced" },
       voice: { language: "en", health: choice.health },
       words: { bug: "bug", improvement: "improvement", question: "question" },
+      priority: { bug: "normal", improvement: "normal", question: "low" },
+      labels: { bug: [], improvement: [], question: [] },
       disk: { usedBytes: 0, capBytes: 200_000_000 },
       settingsFile: "settings.json",
     },

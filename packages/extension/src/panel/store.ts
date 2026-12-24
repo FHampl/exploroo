@@ -5,6 +5,9 @@ import type { AnswerTo, Capture, HubLink, LinkStatus, PageInfo, PanelHost } from
 import { EMPTY, type Model, receive } from "./model.js";
 import { newsOf, openDrafts } from "./reading.js";
 
+/** Marks the voice download as asked for. It has no id of its own. */
+export const VOICE_INSTALL = "install-voice";
+
 export type Screen = "session" | "settings";
 
 function createSignals() {
@@ -28,6 +31,8 @@ function createSignals() {
     chosen: signal<ReadonlySet<string> | undefined>(undefined),
     /** Drafts and asks with a decision on its way to the hub. */
     busy: signal<ReadonlySet<string>>(new Set()),
+    /** Fingerprints whose exact text was on screen. */
+    seenPrints: signal<ReadonlySet<string>>(new Set()),
     typed: signal(""),
     /** Set when the person said the typed remark is a new one, not about the selected draft. */
     isNewRemark: signal(false),
@@ -72,6 +77,8 @@ function forgetSession(signals: Signals): void {
 }
 
 function settle(busy: Signal<ReadonlySet<string>>, message: FromHub): void {
+  // The hub answers a decision without an id, such as the voice download, with a new state.
+  if (message.type === "state") busy.value = without(busy.value, VOICE_INSTALL);
   if (message.type === "draft") busy.value = without(busy.value, message.draft.id);
   if (message.type === "ask") busy.value = without(busy.value, message.id);
   if (message.type === "reply") {

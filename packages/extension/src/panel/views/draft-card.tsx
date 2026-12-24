@@ -5,10 +5,10 @@ import { KindWord } from "../../design/kind.js";
 import { approve, dismiss } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
-import { canApprove } from "../reading.js";
 import { canAct, type Store } from "../store.js";
 import { WORDS } from "../words.js";
 import { Attached, Evidence } from "./draft-evidence.js";
+import { FirstPreview } from "./first-preview.js";
 
 const { draft: say } = WORDS;
 
@@ -122,10 +122,9 @@ export function DraftCard({ draft }: { draft: Draft }) {
       <Outcome draft={draft} />
       <DraftFacts draft={draft} />
       <Attached draft={draft} />
+      <FirstPreview draft={draft} />
       <ApprovalLimit draft={draft} />
       <Buttons draft={draft} />
     </article>
   );
 }
-
-export const isReady = (store: Store, draft: Draft) => canApprove(draft) && !store.busy.value.has(draft.id);

@@ -1,6 +1,6 @@
 /** Drives the real panel the way a person does, by keyboard and by pointer. */
-import { expect, type Page, test } from "@playwright/test";
-import { callsBy, openState, sentBy } from "./open.js";
+import { expect, type Page } from "@playwright/test";
+import { callsBy, openState, sentBy, test } from "./open.js";
 
 /** Tabs until the control with this name has the focus, as a person without a mouse would. */
 async function tabTo(page: Page, name: RegExp): Promise<void> {
@@ -48,11 +48,12 @@ test("[DSN-1.b] [ISS-5.b] a draft is edited, approved and the next one opened by
 });
 
 test("[TLK-1.a] holding Space on the button talks, letting go sends, Esc throws away", async ({ page }) => {
+  await page.clock.install();
   await openState(page, "first-remark");
   await tabTo(page, /Hold to talk/);
   await page.keyboard.down("Space");
   await expect(page.getByText("You are saying")).toBeVisible();
-  await page.waitForTimeout(400);
+  await page.clock.fastForward(1000);
   await page.keyboard.up("Space");
   await expect(page.getByText("You are saying")).toBeHidden();
   await expect(page.getByRole("button", { name: "Hold to talk" })).toBeFocused();
@@ -65,10 +66,11 @@ test("[TLK-1.a] holding Space on the button talks, letting go sends, Esc throws 
 test("[TLK-1.a] holding the button with the pointer talks, and letting go outside it still sends", async ({
   page,
 }) => {
+  await page.clock.install();
   await openState(page, "first-remark");
   await page.getByRole("button", { name: "Hold to talk" }).hover();
   await page.mouse.down();
-  await page.waitForTimeout(400);
+  await page.clock.fastForward(1000);
   await page.mouse.move(200, 100);
   await page.mouse.up();
   expect(await callsBy(page)).toEqual(["talk", "stop-talking send"]);
@@ -122,4 +124,22 @@ test("[CHO-1.c] the AI is switched in settings and the drafts are still there", 
   ]);
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("article")).toContainText("Order total");
+});
+
+test("[SEC-4.a] the first issue to a place shows its exact text, and only then joins Approve all", async ({
+  page,
+}) => {
+  await openState(page, "first-in-list");
+  await expect(page.getByRole("button", { name: "Approve 2 of 3" })).toBeVisible();
+  await page.getByRole("button", { name: /Order total/ }).click();
+  await page.getByRole("region", { name: "Exactly what will be sent" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Approve all 3" })).toBeAttached();
+  expect(await sentBy(page)).toEqual([]);
+});
+
+test("[SPD-5.b] a missing sign-in shows its command, and a missing voice one button", async ({ page }) => {
+  await openState(page, "settings-signed-out");
+  await expect(page.locator(".command code").first()).toHaveText("exploroo connect team");
+  await page.getByRole("button", { name: "Install the voice" }).click();
+  expect(await sentBy(page)).toEqual([{ type: "decision", action: "install-voice" }]);
 });

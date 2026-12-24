@@ -3,12 +3,12 @@ import type { Overview } from "@exploroo/protocol";
 import { useSignal } from "@preact/signals";
 import { change } from "../actions.js";
 import { useStore } from "../parts/context.js";
+import { HealthLine, VoiceInstall } from "../parts/health.js";
 import { megabytes } from "../safe.js";
 import { Field } from "../views/draft-editor.js";
 import { languageName } from "../views/off.js";
 import { WORDS } from "../words.js";
 import { Section } from "./section.js";
-import { Health } from "./uses.js";
 
 const { settings: say } = WORDS;
 
@@ -42,21 +42,14 @@ export function Sites({ sites }: { sites: string[] }) {
 
 export function Voice({ voice }: { voice: Overview["voice"] }) {
   const { host } = useStore();
-  const percent = voice.installing === undefined ? undefined : Math.round(voice.installing * 100);
   return (
     <Section title={say.voice.title}>
       <div class="option">
         <span>{say.voice.language}</span>
         <span>{languageName(voice.language)}</span>
       </div>
-      {percent === undefined ? (
-        <Health health={voice.health} />
-      ) : (
-        <label class="field">
-          <span>{say.voice.installing(percent)}</span>
-          <progress max={100} value={percent} />
-        </label>
-      )}
+      {voice.installing === undefined && <HealthLine health={voice.health} />}
+      <VoiceInstall voice={voice} />
       <p class="note">{say.voice.private}</p>
       <div class="option">
         <span>{say.voice.key}</span>
