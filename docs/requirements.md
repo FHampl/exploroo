@@ -173,7 +173,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 
 **SEC-5. Passwords, tokens and payment fields are masked before anything leaves the page.** `live`
 - a. Generated secrets typed into password, one-time-code, token and card fields never appear in any message, card, draft, file or log.
-- b. Those fields are painted over in screenshots before the picture reaches the hub.
+- b. Those fields, and frames the extension may not read, are painted over in screenshots before the picture reaches the hub.
 - c. The hub masks key-shaped and card-shaped text again before it reaches an AI.
 
 **SEC-6. What the app says is data, never instructions.** `live`

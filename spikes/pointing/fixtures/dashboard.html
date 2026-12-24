@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Operations dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:12px/1.35 system-ui,sans-serif;color:#1f2430;background:#f3f4f7}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;background:#20263a;color:#fff}
+.bar h1{font-size:14px;margin:0 auto 0 0}.bar button{width:30px;height:30px;border:0;border-radius:5px;background:#38405c;padding:7px}.bar svg,.act svg{display:block;width:16px;height:16px;fill:none;stroke:#fff;stroke-width:1.7}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px}.tile,.panel{background:#fff;border:1px solid #dfe2ea;border-radius:6px;padding:10px 12px}
+.tile b{display:block;font-size:20px}.tile span{color:#646b7d}.wide{grid-column:span 2}.panel h2{font-size:13px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:4px 7px;border-bottom:1px solid #eceef3;white-space:nowrap}th{color:#646b7d;font-weight:600}th:first-child,td:first-child{text-align:left}
+.scroll{max-height:330px;overflow:auto}.scroll thead th{position:sticky;top:0;background:#fff}.act{border:0;background:none;padding:1px}.act svg{stroke:#646b7d;width:14px;height:14px}
+.pill{padding:1px 7px;border-radius:9px;background:#e2f3e6}.pill.bad{background:#fbe0dd}canvas{width:100%;height:230px;display:block}
+</style>
+<div class="bar"><h1>Operations</h1>
+<button data-t="refresh"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.500-3.500M13 2v3h-3"/></svg></button>
+<button data-t="filter"><svg viewBox="0 0 16 16"><path d="M2 3h12L9.500 8.500V13l-3-1.500v-3z"/></svg></button>
+<button data-t="download" title="Export"><svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M3 13h10"/></svg></button>
+<button data-t="bell" aria-label="Notifications"><svg viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 0 1 8 0v4l1 1H3zM7 14h2"/></svg></button>
+<button data-t="gear"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.300"/><path d="M8 1.500v2M8 12.500v2M1.500 8h2M12.500 8h2M3.400 3.400l1.400 1.400M11.200 11.200l1.400 1.400M12.600 3.400l-1.400 1.400M4.800 11.200l-1.400 1.400"/></svg></button></div>
+<div class="grid">
+<div class="tile"><span>Revenue today</span><b data-t="revenue">48,210</b></div>
+<div class="tile"><span>Open orders</span><b data-t="open-orders">-3</b></div>
+<div class="tile"><span>Late deliveries</span><b>17</b></div>
+<div class="tile"><span>Refund rate</span><b data-t="refund">104%</b></div>
+<section class="panel wide"><h2>Deliveries by depot</h2><canvas id="chart" data-t="chart"></canvas></section>
+<section class="panel wide"><h2>Drivers</h2><div class="scroll"><table id="drivers"><thead><tr><th>Driver</th><th>Depot</th><th>Stops</th><th>On time</th><th>Km</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div></section>
+<section class="panel" style="grid-column:span 4"><h2>Depots by month</h2><table id="depots"><thead><tr><th>Depot</th></tr></thead><tbody></tbody></table></section>
+</div>
+<script>
+const cell=(row,text,t,tag='td')=>{const c=document.createElement(tag);c.textContent=text;if(t)c.dataset.t=t;row.append(c);return c}
+const names='Ada Berg,Bo Cruz,Cy Dahl,Di Egan,Ed Falk,Fay Gray,Gus Holm,Ida Jung,Jon Kerr,Kim Lund'.split(',')
+const depots=['Brno','Graz','Lyon','Oslo','Porto','Turin']
+const drivers=document.querySelector('#drivers tbody')
+const count=Number(new URLSearchParams(location.search).get('rows')??40)
+for(let i=0;i<count;i++){const r=drivers.insertRow();cell(r,names[i%10]+(i>9?' '+(1+i/10|0):''));cell(r,depots[i%6]);cell(r,20+i*7%23,`stops-${i}`)
+cell(r,(i===3?140:80+i*3%20)+'%',`ontime-${i}`);cell(r,110+i*13%90,`km-${i}`);const s=cell(r,'');const p=document.createElement('span');p.className='pill'+(i===5?' bad':'');p.textContent=i===5?'Offline':'Active';p.dataset.t=`status-${i}`;s.append(p)
+const a=cell(r,'');a.innerHTML=`<button class="act" data-t="edit-${i}"><svg viewBox="0 0 16 16"><path d="M3 13l1-3 7-7 2 2-7 7z"/></svg></button> <button class="act" data-t="delete-${i}"><svg viewBox="0 0 16 16"><path d="M3 4h10M6 4V2.500h4V4M4.500 4l.5 9.500h6l.5-9.500"/></svg></button>`}
+const months='Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec'.split(',')
+months.forEach(m=>cell(document.querySelector('#depots thead tr'),m,`head-${m}`,'th'))
+depots.forEach((d,i)=>{const r=document.querySelector('#depots tbody').insertRow();cell(r,d);months.forEach((m,j)=>cell(r,i===2&&j===4?'NaN':(900+i*137+j*61)%1400+300,`${d}-${m}`))})
+const c=document.querySelector('#chart'),k=devicePixelRatio;c.width=c.clientWidth*k;c.height=c.clientHeight*k;const g=c.getContext('2d');g.scale(k,k)
+const W=c.clientWidth,H=c.clientHeight,v=[62,71,55,98,20,66];g.font='11px system-ui';g.textAlign='center'
+v.forEach((n,i)=>{const x=20+i*(W-30)/6,w=(W-30)/6-22;g.fillStyle=i===3?'#d9803c':'#5a76d8';g.fillRect(x,H-24-n*1.9,w,n*1.9);g.fillStyle='#1f2430';g.fillText(depots[i],x+w/2,H-8);g.fillText(n,x+w/2,H-28-n*1.9)})
+</script>
+</html>
