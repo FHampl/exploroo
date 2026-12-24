@@ -1,9 +1,9 @@
 /** The AIs and destinations Exploroo knows without any setup. Tune commands and model ids here. */
 import type { AiSettings, DestinationSettings } from "@exploroo/protocol";
 
-const CLAUDE_MODEL = "claude-opus-5-6";
-const GPT_MODEL = "gpt-5.5";
-const GROK_MODEL = "grok-4.5";
+const CLAUDE_MODEL = "claude-sonnet-5-6";
+const GPT_MODEL = "gpt-6.2-sol";
+const GROK_MODEL = "grok-4.7";
 
 /** How each agent is started to speak ACP. */
 const CLAUDE_CODE = { command: "claude-agent-acp", args: [] };
