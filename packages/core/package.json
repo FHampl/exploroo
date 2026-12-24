@@ -1,0 +1,22 @@
+{
+  "name": "@exploroo/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "The decisions of Exploroo, free of input and output.",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@exploroo/protocol": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

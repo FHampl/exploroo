@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exploroo panel while you talk</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Franta Hand";src:url(/_blob/0408fb202ecf5969e80a871900932246) format("truetype");font-display:swap}
+body{margin:0}
+.paper{background:#fbfaf7 url(/_blob/c48d355a098112bf1829f855accf02a0)}
+</style>
+</helmet>
+<div class="paper" style="width: 400px; height: 720px; box-sizing: border-box; position: relative; display: flex; flex-direction: column; font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif; color: #1a1b1f">
+<div aria-hidden="true" style="position: absolute; left: 30px; top: 0; bottom: 0; width: 2px; background: #e9a7a0"></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 16px 22px 6px 48px">
+<div style="font-family: 'Franta Hand', system-ui, sans-serif; font-size: 40px; line-height: 1.1; -webkit-text-stroke: 0.012em currentColor">Exploroo<span style="color: #b4301f; -webkit-text-stroke: 0.06em currentColor">.</span></div>
+<div style="display: flex; align-items: center; gap: 9px; font-style: italic; font-size: 14px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #b4301f; box-shadow: 0 0 0 2px #fbfaf7, 0 0 0 3.5px #b4301f"></span>listening</div>
+</div>
+<div style="padding: 0 22px 0 48px; font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">localhost:3000 · New order · 14 steps</div>
+
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; padding: 20px 22px 0 48px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #5a5d66">You are saying</span>
+<div style="font-style: italic; font-size: 20px; line-height: 1.45; color: #1c3aa9">“This total <span style="display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: #b4301f; color: #ffffff; font: normal 700 11px/18px Charter, Georgia, serif; text-align: center; vertical-align: 3px">1</span> does not match the <span style="white-space: nowrap">quote <span style="display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: #b4301f; color: #ffffff; font: normal 700 11px/18px Charter, Georgia, serif; text-align: center; vertical-align: 3px">2</span><span aria-hidden="true" style="display: inline-block; width: 2px; height: 21px; margin-left: 4px; background: #1c3aa9; vertical-align: -4px"></span></span></div>
+<svg role="img" aria-label="The mic hears you" viewBox="0 0 330 36" style="width: 330px; height: 36px; margin-top: 6px"><path d="M2 18h18c4 0 4-9 8-9s4 16 8 16 4-22 8-22 4 26 8 26 4-18 8-18 4 12 8 12 4-7 8-7 4 5 8 5 4-12 8-12 4 20 8 20 4-15 8-15 4 9 8 9 4-4 8-4 4-10 8-10 4 14 8 14 4-8 8-8 4 6 8 6 4-3 8-3h12" fill="none" stroke="#1a1b1f" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="187" cy="18" r="2.600" fill="#1a1b1f"></circle></svg>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #5a5d66; padding-bottom: 4px">Marked while you talk</span>
+<div style="display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; min-height: 40px; border-top: 1px solid #e3e4e8; font-size: 15px"><span style="width: 22px; height: 22px; border-radius: 50%; background: #b4301f; color: #ffffff; font-weight: 700; font-size: 12px; line-height: 22px; text-align: center">1</span><span>Order total</span><span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">text · 1,284.00</span></div>
+<div style="display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; min-height: 40px; border-top: 1px solid #e3e4e8; border-bottom: 1px solid #e3e4e8; font-size: 15px"><span style="width: 22px; height: 22px; border-radius: 50%; background: #b4301f; color: #ffffff; font-weight: 700; font-size: 12px; line-height: 22px; text-align: center">2</span><span>Quote Q-1042</span><span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">text · 1,254.00</span></div>
+</div>
+
+<p style="margin: 0; font-size: 15.5px; line-height: 1.45">Release the talk key to send. Press Esc to throw it away.</p>
+<div style="flex: 1"></div>
+<p style="margin: 0 0 14px; font-size: 13.5px; line-height: 1.4; font-style: italic; color: #5a5d66">Your voice stays on this device. Only these words go to your AI.</p>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 22px 16px 48px; border-top: 1px solid #e3e4e8">
+<button type="button" aria-pressed="true" style="height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 1.5px solid #1a1b1f; background: #1a1b1f; color: #fbfaf7; font: 700 14.5px Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif">
+<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px" fill="none" stroke="#fbfaf7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"></path></svg>
+Listening</button>
+<span style="font: 12.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #1a1b1f">0:04</span>
+<span style="font-size: 14.5px; font-style: italic; color: #5a5d66">release to send</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":400,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

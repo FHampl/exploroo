@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Exploroo design language</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Franta Hand";src:url(/_blob/0408fb202ecf5969e80a871900932246) format("truetype");font-display:swap}
+body{margin:0}
+.paper{background:#fbfaf7 url(/_blob/c48d355a098112bf1829f855accf02a0)}
+</style>
+</helmet>
+<div class="paper" style="width: 1440px; height: 960px; box-sizing: border-box; position: relative; padding: 40px 64px 36px 124px; font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif; color: #1a1b1f">
+<div aria-hidden="true" style="position: absolute; left: 88px; top: 0; bottom: 0; width: 2px; background: #e9a7a0"></div>
+
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 48px">
+<div>
+<div style="font-family: 'Franta Hand', system-ui, sans-serif; font-size: 68px; line-height: 1.05; -webkit-text-stroke: 0.012em currentColor">Exploroo<span style="color: #b4301f; -webkit-text-stroke: 0.06em currentColor">.</span></div>
+<p style="margin: 10px 0 0; font-size: 25px; line-height: 1.3">The app you test is the typed page. Exploroo is the pen.</p>
+<p style="margin: 6px 0 0; font-size: 15.5px; font-style: italic; color: #5a5d66">The same paper, ink, red pen and margin as fhampl.com. Your handwriting appears once, in the logo.</p>
+</div>
+<div style="flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 6px">
+<div style="width: 92px; height: 92px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #ffffff; border: 1px solid #e3e4e8; box-shadow: 0 6px 18px rgb(26 27 31 / 0.12); transform: rotate(2deg); font-family: 'Franta Hand', system-ui, sans-serif; font-size: 44px; line-height: 1; -webkit-text-stroke: 0.012em currentColor">Ex<span style="color: #b4301f; -webkit-text-stroke: 0.06em currentColor">.</span></div>
+<span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">toolbar icon</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 52px; margin-top: 26px">
+
+<div>
+<h2 style="margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid #e3e4e8; font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5d66">Colour</h2>
+<div style="display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px 14px; align-items: center; font-size: 14px; line-height: 1.35">
+<span aria-hidden="true" style="width: 40px; height: 40px; box-sizing: border-box; background: #fbfaf7; border: 1px solid #d9d6cd"></span>
+<div><strong style="font-size: 15px">Paper</strong> <span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">#fbfaf7</span><br>The sheet. The panel and every card sit on it.</div>
+<span aria-hidden="true" style="width: 40px; height: 40px; background: #1a1b1f"></span>
+<div><strong style="font-size: 15px">Ink</strong> <span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">#1a1b1f</span><br>Set type, and the one main button.</div>
+<span aria-hidden="true" style="width: 40px; height: 40px; background: #b4301f"></span>
+<div><strong style="font-size: 15px">Red pen</strong> <span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">#b4301f</span><br>A bug, or the dot that shows it is on. Nothing else.</div>
+<span aria-hidden="true" style="width: 40px; height: 40px; background: #1c3aa9"></span>
+<div><strong style="font-size: 15px">Blue ink</strong> <span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">#1c3aa9</span><br>Your words, improvements, the pointer, links.</div>
+<span aria-hidden="true" style="width: 40px; height: 40px; background: #e9a7a0"></span>
+<div><strong style="font-size: 15px">Margin</strong> <span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">#e9a7a0</span><br>The margin line down the left of the sheet.</div>
+<span aria-hidden="true" style="width: 40px; height: 40px; background: #5a5d66"></span>
+<div><strong style="font-size: 15px">Pencil</strong> <span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">#5a5d66</span><br>Labels, questions, and facts from the app.</div>
+<span aria-hidden="true" style="width: 40px; height: 40px; background: #e3e4e8"></span>
+<div><strong style="font-size: 15px">Rule</strong> <span style="font: 11.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #5a5d66">#e3e4e8</span><br>Dividers.</div>
+</div>
+
+<h2 style="margin: 26px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e4e8; font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5d66">Type</h2>
+<div style="font-size: 21px; font-weight: 700; line-height: 1.25">Order total is 30.00 higher than the quote</div>
+<p style="margin: 4px 0 14px; font-size: 14px; line-height: 1.4">Charter, then Sitka, Cambria, Georgia. Fonts already on the machine, so the page you test downloads nothing.</p>
+<div style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace">button · Save order</div>
+<p style="margin: 4px 0 14px; font-size: 14px; line-height: 1.4">Monospace for facts taken from the app: addresses, element names, counts.</p>
+<div style="font-family: 'Franta Hand', system-ui, sans-serif; font-size: 30px; line-height: 1.1; -webkit-text-stroke: 0.012em currentColor">Exploroo<span style="color: #b4301f; -webkit-text-stroke: 0.06em currentColor">.</span></div>
+<p style="margin: 4px 0 0; font-size: 14px; line-height: 1.4">Your handwriting, in the logo only. When you update the font, the logo follows.</p>
+</div>
+
+<div>
+<h2 style="margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid #e3e4e8; font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5d66">The marks</h2>
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 18px; align-items: center; font-size: 15px; line-height: 1.35">
+<div style="height: 62px; display: flex; align-items: center; justify-content: center"><span style="position: relative; font: 700 16px system-ui, sans-serif; color: #2b2e35">1,284.00<span aria-hidden="true" style="position: absolute; inset: -8px -16px; border: 2px solid #b4301f; border-radius: 50% 46% 52% 48% / 58% 52% 48% 54%; transform: rotate(-4deg)"></span></span></div>
+<div><strong>Circle.</strong> A bug, drawn around the exact thing.</div>
+<div style="height: 62px; display: flex; align-items: center; justify-content: center"><span style="position: relative; font: 13px system-ui, sans-serif; color: #5f636c">Delivery instruc…<svg aria-hidden="true" viewBox="0 0 300 20" preserveAspectRatio="none" style="position: absolute; left: -4px; bottom: -8px; width: calc(100% + 8px); height: 9px"><path d="M3 13C60 7 140 5 297 8M40 17c70-5 140-6 215-4" fill="none" stroke="#1c3aa9" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg></span></div>
+<div><strong>Underline.</strong> An improvement.</div>
+<div style="height: 62px; display: flex; align-items: center; justify-content: center; gap: 8px">
+<span style="width: 22px; height: 22px; border-radius: 50%; background: #b4301f; color: #ffffff; font-weight: 700; font-size: 12px; line-height: 22px; text-align: center">1</span>
+<span style="width: 22px; height: 22px; border-radius: 50%; background: #b4301f; color: #ffffff; font-weight: 700; font-size: 12px; line-height: 22px; text-align: center">2</span>
+<span style="width: 22px; height: 22px; border-radius: 50%; background: #1c3aa9; color: #ffffff; font-weight: 700; font-size: 12px; line-height: 22px; text-align: center">3</span>
+</div>
+<div><strong>Tag.</strong> Ties each mark to your words, in order.</div>
+<div style="height: 84px; display: flex; align-items: flex-start; justify-content: flex-start; padding: 14px 0 0 8px; box-sizing: border-box"><span style="position: relative; display: inline-block; padding: 7px 14px; border-radius: 5px; background: #2b2e35; color: #ffffff; font: 600 12.5px system-ui, sans-serif">Save order<span aria-hidden="true" style="position: absolute; inset: -5px; border: 1.5px solid #1c3aa9; border-radius: 9px"></span><span style="position: absolute; left: -5px; bottom: -28px; background: #1c3aa9; color: #ffffff; font: 400 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; padding: 3px 7px; border-radius: 4px; white-space: nowrap">button · Save order</span></span></div>
+<div><strong>Outline.</strong> What you point at, named before you mark it.</div>
+<div style="height: 62px; display: flex; align-items: center; justify-content: center"><svg role="img" aria-label="A tally of five" viewBox="0 0 38 20" style="width: 42px; height: 22px"><path d="M5 2.500c.6 4.600.2 9-.4 13M13 2c.8 4.800.4 9.400-.2 13.600M21 2.800c.5 4.400.4 8.600-.3 12.700M29 2.200c.7 4.700.3 9.200-.3 13.400M1.500 14.500C12 11 24 7.500 36 4" fill="none" stroke="#1a1b1f" stroke-width="1.8" stroke-linecap="round"></path></svg></div>
+<div><strong>Tally.</strong> Drafts waiting for you.</div>
+<div style="height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-style: italic; font-size: 14.5px">
+<span style="padding: 0 11px; border: 2px solid #b4301f; border-radius: 50% 46% 52% 48% / 58% 52% 48% 54%; transform: rotate(-4deg); color: #b4301f; line-height: 1.5">bug</span>
+<span><span style="color: #1c3aa9">improvement</span>&nbsp;&nbsp;<span style="color: #5a5d66">question</span></span>
+</div>
+<div><strong>Kind.</strong> Bug in red pen, improvement in blue ink, question in pencil.</div>
+</div>
+
+<h2 style="margin: 16px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #e3e4e8; font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5d66">States</h2>
+<div style="display: grid; grid-template-columns: 22px 122px minmax(0, 1fr); gap: 11px 10px; align-items: center; font-size: 14.5px; line-height: 1.3">
+<span aria-hidden="true" style="justify-self: center; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #1a1b1f"></span><strong>Off</strong><span>Nothing is captured.</span>
+<span aria-hidden="true" style="justify-self: center; width: 10px; height: 10px; border-radius: 50%; background: #b4301f"></span><strong>On</strong><span>Following your path on this site.</span>
+<span aria-hidden="true" style="justify-self: center; width: 9px; height: 9px; border-radius: 50%; background: #b4301f; box-shadow: 0 0 0 2px #fbfaf7, 0 0 0 3.5px #b4301f"></span><strong>Listening</strong><span>Mic open. Your voice stays on this device.</span>
+<svg aria-hidden="true" viewBox="0 0 22 10" style="justify-self: center; width: 22px; height: 10px"><circle cx="3.500" cy="5" r="2.100" fill="#1a1b1f"></circle><circle cx="11" cy="5.500" r="2.500" fill="#1a1b1f"></circle><circle cx="18.500" cy="4.600" r="2" fill="#1a1b1f"></circle></svg><strong>Thinking</strong><span>Your AI is reading the remark.</span>
+<svg aria-hidden="true" viewBox="0 0 18 20" style="justify-self: center; width: 16px; height: 18px"><path d="M5 2.500c.6 4.600.2 9-.4 13M13 2c.8 4.800.4 9.400-.2 13.600" fill="none" stroke="#1a1b1f" stroke-width="1.800" stroke-linecap="round"></path></svg><strong>Waiting for you</strong><span>Drafts need your OK.</span>
+</div>
+<p style="margin: 12px 0 0; font-size: 14px; font-style: italic; color: #5a5d66">While a session is on, its state is always on screen, in the page and in the panel.</p>
+</div>
+
+<div>
+<h2 style="margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e4e8; font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5d66">Voice</h2>
+<div style="font-size: 23px; font-style: italic; line-height: 1.25">“Polite honesty over a fake smile.”</div>
+<p style="margin: 4px 0 12px; font-size: 13.5px; color: #5a5d66">From What I Stand For on fhampl.com. It is how Exploroo talks.</p>
+<p style="margin: 0 0 12px; font-size: 15px; line-height: 1.45">It says what it saw, with the numbers, short enough to say aloud. When it is unsure, it says so.</p>
+<div style="display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px 10px; font-size: 15px; line-height: 1.4">
+<span style="font-style: italic; color: #5a5d66">says</span><span>They differ by 30.00, which is exactly the delivery line.</span>
+<span style="font-style: italic; color: #5a5d66">not</span><span style="text-decoration: line-through; text-decoration-thickness: 1.5px; color: #5a5d66">Oops! Something looks a little off with your totals.</span>
+<span style="font-style: italic; color: #5a5d66">says</span><span>I could not reach your tracker. The draft is safe here.</span>
+<span style="font-style: italic; color: #5a5d66">not</span><span style="text-decoration: line-through; text-decoration-thickness: 1.5px; color: #5a5d66">Something went wrong.</span>
+<span style="font-style: italic; color: #5a5d66">says</span><span>I am not sure this is a bug. The quote may leave delivery out.</span>
+</div>
+
+<h2 style="margin: 26px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e4e8; font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5d66">Motion</h2>
+<ol style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.45">
+<li>A mark is drawn once, in a quarter of a second, then holds still.</li>
+<li>The red dot breathes only while the mic is open.</li>
+<li>A new draft slides in from the margin.</li>
+</ol>
+<p style="margin: 8px 0 0; font-size: 14px; font-style: italic; color: #5a5d66">Nothing else moves. If your system asks for less motion, nothing moves at all.</p>
+
+<h2 style="margin: 26px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e4e8; font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5d66">Never</h2>
+<ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.45">
+<li>Emoji, confetti or a mascot.</li>
+<li>Red for anything but a bug and the dot.</li>
+<li>Handwriting in text you need to read.</li>
+<li>A mark that keeps moving over your app.</li>
+<li>An approval inside the page you test. Approvals live in the panel.</li>
+</ul>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "@exploroo/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "The browser surface: in-page layer, worker and panel.",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@exploroo/protocol": "workspace:*",
+    "@preact/signals": "^2.5.0",
+    "preact": "^10.27.0"
+  }
+}

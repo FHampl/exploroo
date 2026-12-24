@@ -1,0 +1,2 @@
+/** The browser surface. */
+export {};

@@ -1,0 +1,103 @@
+/** The six messages a surface sends to the hub. */
+import { z } from "zod";
+import { DraftText } from "./draft.js";
+import { Place, Step, Trouble, View } from "./journey.js";
+import { SettingChange } from "./settings.js";
+import { Mark, Target } from "./target.js";
+
+const Id = z.string().min(1).max(100);
+const Base64 = z.string().regex(/^[A-Za-z0-9+/]*={0,2}$/);
+
+export const Abilities = z.strictObject({
+  console: z.boolean(),
+  network: z.boolean(),
+  picture: z.boolean(),
+  outline: z.boolean(),
+  microphone: z.boolean(),
+});
+export type Abilities = z.infer<typeof Abilities>;
+
+export const Hello = z.strictObject({
+  type: z.literal("hello"),
+  version: z.literal(1),
+  surface: z.strictObject({ kind: z.string().max(40), name: z.string().max(100), abilities: Abilities }),
+});
+
+export const Session = z.discriminatedUnion("action", [
+  z.strictObject({ type: z.literal("session"), action: z.literal("start"), place: Place, view: View }),
+  z.strictObject({ type: z.literal("session"), action: z.literal("stop") }),
+]);
+
+export const Journey = z.strictObject({
+  type: z.literal("journey"),
+  steps: z.array(Step).max(50),
+  trouble: z.array(Trouble).max(50),
+});
+
+const remark = <P extends string, S extends z.ZodRawShape>(phase: P, shape: S) =>
+  z.strictObject({ type: z.literal("remark"), id: Id, phase: z.literal(phase), ...shape });
+
+export const Remark = z.discriminatedUnion("phase", [
+  remark("begin", {
+    mode: z.enum(["voice", "text"]),
+    at: z.number(),
+    place: Place,
+    view: View,
+    /** Set when this answers a question or corrects a draft. */
+    about: z.strictObject({ kind: z.enum(["ask", "draft"]), id: Id }).optional(),
+  }),
+  // 16 kHz mono signed 16-bit samples. The only message that carries sound, and it ends at the speech engine.
+  remark("audio", { sequence: z.number().int().min(0), samples: Base64.max(400_000) }),
+  remark("mark", { mark: Mark }),
+  // The element the pointer rests on while you talk, so "this" works without a click.
+  remark("rest", { at: z.number().min(0), target: Target }),
+  remark("end", { at: z.number(), text: z.string().max(8000).optional() }),
+  remark("cancel", {}),
+]);
+
+const evidence = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
+  z.strictObject({
+    type: z.literal("evidence"),
+    kind: z.literal(kind),
+    needId: Id.optional(),
+    remarkId: Id.optional(),
+    ...shape,
+  });
+
+export const Evidence = z.discriminatedUnion("kind", [
+  evidence("picture", {
+    format: z.enum(["image/png", "image/jpeg"]),
+    data: Base64.max(20_000_000),
+    width: z.number(),
+    height: z.number(),
+    thumbnail: z.string().max(60_000).optional(),
+    /** How many sensitive fields were painted over. */
+    masked: z.number().int().min(0),
+  }),
+  evidence("outline", { outline: z.array(z.string().max(300)).max(400) }),
+  evidence("element", { target: Target }),
+  evidence("missing", { reason: z.string().max(300) }),
+]);
+
+const decision = <A extends string, S extends z.ZodRawShape>(action: A, shape: S) =>
+  z.strictObject({ type: z.literal("decision"), action: z.literal(action), ...shape });
+
+const Approved = z.strictObject({ id: Id, fingerprint: z.string() });
+
+/** Made by a click or a key press in the panel, never by the tested page or the AI. */
+export const Decision = z.discriminatedUnion("action", [
+  decision("approve", { drafts: z.array(Approved).min(1).max(50) }),
+  decision("edit", { draftId: Id, text: DraftText }),
+  decision("merge", { draftIds: z.array(Id).min(2).max(10) }),
+  decision("dismiss", { draftIds: z.array(Id).min(1).max(50) }),
+  decision("answer", { askId: Id, allow: z.boolean() }),
+  decision("change", { changes: z.array(SettingChange).min(1).max(20) }),
+  decision("undo", { changeId: Id }),
+  decision("retry", { remarkId: Id }),
+]);
+export type Decision = z.infer<typeof Decision>;
+
+export const FromSurface = z.union([Hello, Session, Journey, Remark, Evidence, Decision]);
+export type FromSurface = z.infer<typeof FromSurface>;
+export type RemarkMessage = z.infer<typeof Remark>;
+export type EvidenceMessage = z.infer<typeof Evidence>;

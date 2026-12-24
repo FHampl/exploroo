@@ -1,0 +1,102 @@
+/** What the core needs from the outside. The hub implements these; tests use the fakes in the testkit. */
+import type { ConnectorSettings, EvidenceMessage, NeedMessage, ToolName } from "@exploroo/protocol";
+
+export type Result<T> = { ok: true; value: T } | { ok: false; problem: string; fix?: string };
+
+/** An AI's answer to a tool call. Pictures travel beside the text, never inside it. */
+export interface ToolAnswer {
+  ok: boolean;
+  text: string;
+  picture?: Picture;
+}
+
+export interface Picture {
+  format: "image/png" | "image/jpeg";
+  /** Base64. */
+  data: string;
+  width: number;
+  height: number;
+}
+
+/** The nine tools, as an adapter calls them. Input is checked here, not in the adapter. */
+export interface ToolHost {
+  call(name: ToolName, input: unknown): Promise<ToolAnswer>;
+}
+
+export interface AiPrompt {
+  remarkId: string;
+  /** The context card. Already masked. */
+  card: string;
+  picture?: Picture;
+}
+
+export type AiEvent = { type: "text"; text: string } | { type: "failed"; problem: string; fix?: string };
+
+/** The one call a delivery makes, with every field filled from the approved draft. */
+export interface ConnectorCall {
+  destinationId: string;
+  settings: ConnectorSettings;
+  tool: string;
+  fields: Record<string, unknown>;
+}
+
+/** `unknown` means the call left and no answer came back. It is never repeated on its own. */
+export type CallOutcome =
+  | { status: "done"; link?: string; says: string }
+  | { status: "refused"; problem: string }
+  | { status: "unknown"; problem: string };
+
+export interface AiHealth {
+  ready: boolean;
+  says: string;
+  fix?: string;
+  /** Does this AI ask before each tool call? Without that, approval is not enforced for its own connectors. */
+  asksBeforeTools: boolean;
+}
+
+/** One way to reach an AI. It never approves a tool call and never changes a setting. */
+export interface AiAdapter {
+  start(session: { instructions: string; tools: ToolHost }): Promise<AiHealth>;
+  /** Ends when the AI has finished with this remark. Aborting stops the AI's work on it. */
+  send(prompt: AiPrompt, signal: AbortSignal): AsyncIterable<AiEvent>;
+  /** Only for connectors held by the agent. Lets through this one call and nothing else. */
+  callConnector?(call: ConnectorCall, signal: AbortSignal): Promise<CallOutcome>;
+  stop(): Promise<void>;
+}
+
+/** Turns sound into text on this device. */
+export interface SpeechEngine {
+  listen(onWords: (heard: Heard) => void): SpeechStream;
+}
+
+export interface SpeechStream {
+  /** 16 kHz mono signed 16-bit samples. */
+  hear(samples: Int16Array): void;
+  finish(): Promise<Heard>;
+  cancel(): void;
+}
+
+export interface Heard {
+  text: string;
+  /** Milliseconds since the remark began. */
+  words: { text: string; start: number; end: number }[];
+  final: boolean;
+}
+
+/** Says a reply aloud. Resolves when it ends or is interrupted. */
+export interface Speaker {
+  say(text: string): Promise<void>;
+  hush(): void;
+}
+
+/** Asks the surface for something only it can see. */
+export interface SurfaceEye {
+  need(message: DistributiveOmit<NeedMessage, "type" | "id">): Promise<EvidenceMessage>;
+}
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+export interface Clock {
+  now(): number;
+  id(prefix: string): string;
+}
