@@ -17,6 +17,9 @@ const Health = z.strictObject({
 export const Overview = z.strictObject({
   origin: z.string().optional(),
   sites: z.array(z.string()),
+  /** The sites whose field values may be read, and the person's own words to mask. The page layer needs both. */
+  readValues: z.array(z.string()).default([]),
+  mask: z.array(z.string().max(300)).max(50).default([]),
   ai: Choice.extend({ options: z.array(Choice), health: Health }),
   destination: Choice.extend({
     options: z.array(Choice),

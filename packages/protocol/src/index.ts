@@ -1,4 +1,5 @@
 /** Every shape that crosses a border in Exploroo. */
+export * from "./browser.js";
 export * from "./draft.js";
 export * from "./from-hub.js";
 export * from "./from-surface.js";

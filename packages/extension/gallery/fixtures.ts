@@ -14,6 +14,8 @@ export function overview(changes: Partial<Overview> = {}): Overview {
   return {
     origin: PLACE.origin,
     sites: [PLACE.origin, "https://staging.orders.example"],
+    readValues: [],
+    mask: [],
     ai: {
       id: "claude-code",
       label: "Claude Code, the agent on this computer",
