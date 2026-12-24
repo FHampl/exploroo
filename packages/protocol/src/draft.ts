@@ -31,6 +31,7 @@ export type Words = z.infer<typeof Words>;
 
 export const PictureInfo = z.strictObject({
   id: z.string(),
+  format: z.enum(["image/png", "image/jpeg"]),
   width: z.number(),
   height: z.number(),
   /** A small JPEG as a data address, for the card in the panel. */

@@ -1,0 +1,44 @@
+/** What the delivery desk needs from the hub: a journal on disk, and a courier that makes the call. */
+import type { Draft } from "@exploroo/protocol";
+import type { CallOutcome, Result } from "../ports.js";
+import type { ApprovalRecord, Approvals } from "./approvals.js";
+import type { Fingerprint } from "./fingerprint.js";
+import type { Prepared } from "./prepare.js";
+
+export interface JournalEntry {
+  draft: Draft;
+  /** How often this draft has left. */
+  attempts: number;
+}
+
+/** Undelivered drafts on disk. `put` resolves only when the entry would survive a crash. */
+export interface Journal {
+  put(entry: JournalEntry): Promise<void>;
+  all(): Promise<JournalEntry[]>;
+  remove(draftId: string): Promise<void>;
+}
+
+/**
+ * Takes one approved draft to its destination, through the policy gate. Has its own timeout.
+ * Answers `refused` only when it is certain that no issue was made. A rejected promise counts as `unknown`.
+ */
+export interface Courier {
+  send(
+    draft: Draft,
+    fields: Record<string, unknown> | undefined,
+    approval: ApprovalRecord,
+  ): Promise<CallOutcome>;
+}
+
+export interface DeskOptions {
+  journal: Journal;
+  courier: Courier;
+  approvals: Approvals;
+  fingerprint: Fingerprint;
+  /** Usually `prepareDelivery` with the settings in force and the tool's schema. */
+  prepare(draft: Draft): Result<Prepared> | Promise<Result<Prepared>>;
+  /** The approval switch of a destination. */
+  needsApproval(destinationId: string): boolean;
+  /** Called after every change of a draft, for the panel. Must not throw. */
+  changed?(draft: Draft): void;
+}
