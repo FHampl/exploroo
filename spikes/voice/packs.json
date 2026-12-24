@@ -1,0 +1,393 @@
+{
+ "moonshine-tiny-en": {
+  "repo": "csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27",
+  "revision": "d1e6c30921780b8508d04b492dfb3ce8a51605d4",
+  "bytes": 44243206,
+  "files": [
+   {
+    "name": "decoder_model_merged.ort",
+    "size": 30412256,
+    "sha256": "cf524c4862d36e9e5ab032eddc73637efd822d70e868ac575cf1a46e1e4708a0",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27/resolve/d1e6c30921780b8508d04b492dfb3ce8a51605d4/decoder_model_merged.ort"
+   },
+   {
+    "name": "encoder_model.ort",
+    "size": 13281600,
+    "sha256": "94e90a4654fc45cdfedb77c4c08e1739f48862998e58fada384b25118134f221",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27/resolve/d1e6c30921780b8508d04b492dfb3ce8a51605d4/encoder_model.ort"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 549350,
+    "sha256": "2870d843e14c1e187bf1913a521562a63b53933814bd7f2145120468f494a049",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27/resolve/d1e6c30921780b8508d04b492dfb3ce8a51605d4/tokens.txt"
+   }
+  ]
+ },
+ "moonshine-base-en": {
+  "repo": "csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-02-27",
+  "revision": "8f4d6c58c03d40bcea40043bb7120a878f2bbef6",
+  "bytes": 141300566,
+  "files": [
+   {
+    "name": "decoder_model_merged.ort",
+    "size": 109424400,
+    "sha256": "d9d7b333af34bc552580576ddcf248a1c6c839e0d3b43b09afb9376ed009899d",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-02-27/resolve/8f4d6c58c03d40bcea40043bb7120a878f2bbef6/decoder_model_merged.ort"
+   },
+   {
+    "name": "encoder_model.ort",
+    "size": 31326816,
+    "sha256": "7c66495948d0d08ec1af454cd4b5514862ae6511e94712a60e6d83eaec8dc8cf",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-02-27/resolve/8f4d6c58c03d40bcea40043bb7120a878f2bbef6/encoder_model.ort"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 549350,
+    "sha256": "2870d843e14c1e187bf1913a521562a63b53933814bd7f2145120468f494a049",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-02-27/resolve/8f4d6c58c03d40bcea40043bb7120a878f2bbef6/tokens.txt"
+   }
+  ]
+ },
+ "parakeet-v3": {
+  "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+  "revision": "1b9656b62082e659d631466eedad15e7fa75b2e0",
+  "bytes": 671607391,
+  "files": [
+   {
+    "name": "decoder.int8.onnx",
+    "size": 11845274,
+    "sha256": "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/decoder.int8.onnx"
+   },
+   {
+    "name": "encoder.int8.onnx",
+    "size": 653312901,
+    "sha256": "75746d7d8c3c386eb12e4a853f97bc821c577f2635aba078777ed3466c5dfd2f",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/encoder.int8.onnx"
+   },
+   {
+    "name": "joiner.int8.onnx",
+    "size": 6355277,
+    "sha256": "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/joiner.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 93939,
+    "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/1b9656b62082e659d631466eedad15e7fa75b2e0/tokens.txt"
+   }
+  ]
+ },
+ "parakeet-ultra": {
+  "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8",
+  "revision": "4b0343cafa24552cee726dedd0c36d7aaf97d87d",
+  "bytes": 671607441,
+  "files": [
+   {
+    "name": "decoder.int8.onnx",
+    "size": 11845274,
+    "sha256": "1fab98fe6c12aded87d2da66272cc9e148d0a0044ce3850a12fe56302ec4a922",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/decoder.int8.onnx"
+   },
+   {
+    "name": "encoder.int8.onnx",
+    "size": 653312951,
+    "sha256": "11c856ea0e80397aeff33bdb14ff80e7adf67d331da1797626a9c57b16aa1250",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/encoder.int8.onnx"
+   },
+   {
+    "name": "joiner.int8.onnx",
+    "size": 6355277,
+    "sha256": "8a71aaccfdba3d451775507a889afd2257d2e754463fd81095a8c8f290f924c2",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/joiner.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 93939,
+    "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/tokens.txt"
+   }
+  ]
+ },
+ "parakeet-redux": {
+  "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int8",
+  "revision": "c2089f6290c11263b4426e10d30739766d57125a",
+  "bytes": 670576850,
+  "files": [
+   {
+    "name": "decoder.int8.onnx",
+    "size": 11845274,
+    "sha256": "208eb17e9580245ee596a467045e5bd013e4a4225df30f53b801743406223453",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int8/resolve/c2089f6290c11263b4426e10d30739766d57125a/decoder.int8.onnx"
+   },
+   {
+    "name": "encoder.int8.onnx",
+    "size": 652282360,
+    "sha256": "715c2f8764e2ff08999d01b425f954e525f8bfd0aa81ce7661e7c3a1a2d94a4f",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int8/resolve/c2089f6290c11263b4426e10d30739766d57125a/encoder.int8.onnx"
+   },
+   {
+    "name": "joiner.int8.onnx",
+    "size": 6355277,
+    "sha256": "b37a7e10c1747684caba81f4209068a9dc8427f80ba4a180b9d9b05d045d2e40",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int8/resolve/c2089f6290c11263b4426e10d30739766d57125a/joiner.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 93939,
+    "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-redux-int8/resolve/c2089f6290c11263b4426e10d30739766d57125a/tokens.txt"
+   }
+  ]
+ },
+ "nemotron-en-160": {
+  "repo": "csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25",
+  "revision": "237e551abd7a411ef92d3595454d9f6ab5fe7d6c",
+  "bytes": 661919416,
+  "files": [
+   {
+    "name": "decoder.int8.onnx",
+    "size": 7257753,
+    "sha256": "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25/resolve/237e551abd7a411ef92d3595454d9f6ab5fe7d6c/decoder.int8.onnx"
+   },
+   {
+    "name": "encoder.int8.onnx",
+    "size": 652916849,
+    "sha256": "71111f61b18e1e65e01e369434a5c0434868d2f44892742ae54240600c681209",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25/resolve/237e551abd7a411ef92d3595454d9f6ab5fe7d6c/encoder.int8.onnx"
+   },
+   {
+    "name": "joiner.int8.onnx",
+    "size": 1735862,
+    "sha256": "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25/resolve/237e551abd7a411ef92d3595454d9f6ab5fe7d6c/joiner.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 8952,
+    "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25/resolve/237e551abd7a411ef92d3595454d9f6ab5fe7d6c/tokens.txt"
+   }
+  ]
+ },
+ "nemotron-en-560": {
+  "repo": "csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25",
+  "revision": "52056fdc070914a48dcd68b31b44d6a6f5b85902",
+  "bytes": 661919416,
+  "files": [
+   {
+    "name": "decoder.int8.onnx",
+    "size": 7257753,
+    "sha256": "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25/resolve/52056fdc070914a48dcd68b31b44d6a6f5b85902/decoder.int8.onnx"
+   },
+   {
+    "name": "encoder.int8.onnx",
+    "size": 652916849,
+    "sha256": "7d932213491ad355c6e5576705dc3494731a52af87d7a1b954559340147909d8",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25/resolve/52056fdc070914a48dcd68b31b44d6a6f5b85902/encoder.int8.onnx"
+   },
+   {
+    "name": "joiner.int8.onnx",
+    "size": 1735862,
+    "sha256": "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25/resolve/52056fdc070914a48dcd68b31b44d6a6f5b85902/joiner.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 8952,
+    "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25/resolve/52056fdc070914a48dcd68b31b44d6a6f5b85902/tokens.txt"
+   }
+  ]
+ },
+ "nemotron35-320": {
+  "repo": "csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-320ms-int8-2026-06-11",
+  "revision": "424ce58898995b713f84341f2e1492f9207a26aa",
+  "bytes": 682215471,
+  "files": [
+   {
+    "name": "decoder.int8.onnx",
+    "size": 14978075,
+    "sha256": "19f9c98fc6d0a2c33a65a43b36fdb2e914c26c0aa9764be3aebc502a1e982fb0",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-320ms-int8-2026-06-11/resolve/424ce58898995b713f84341f2e1492f9207a26aa/decoder.int8.onnx"
+   },
+   {
+    "name": "encoder.int8.onnx",
+    "size": 657601518,
+    "sha256": "f79c3fcc149f268b54b7d5754bdc2ba5c47c16b1fc70d15728a56f6efbf60ca5",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-320ms-int8-2026-06-11/resolve/424ce58898995b713f84341f2e1492f9207a26aa/encoder.int8.onnx"
+   },
+   {
+    "name": "joiner.int8.onnx",
+    "size": 9504438,
+    "sha256": "4101c7c679a0bc30483794b27a059e34e79232aa2068d78d51231a22c8b0d7ce",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-320ms-int8-2026-06-11/resolve/424ce58898995b713f84341f2e1492f9207a26aa/joiner.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 131440,
+    "sha256": "729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-320ms-int8-2026-06-11/resolve/424ce58898995b713f84341f2e1492f9207a26aa/tokens.txt"
+   }
+  ]
+ },
+ "nemotron35-560": {
+  "repo": "csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
+  "revision": "ab43d895f5985b1bbab8b6eac8607fcdc05343f3",
+  "bytes": 682215356,
+  "files": [
+   {
+    "name": "decoder.int8.onnx",
+    "size": 14978075,
+    "sha256": "19f9c98fc6d0a2c33a65a43b36fdb2e914c26c0aa9764be3aebc502a1e982fb0",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/ab43d895f5985b1bbab8b6eac8607fcdc05343f3/decoder.int8.onnx"
+   },
+   {
+    "name": "encoder.int8.onnx",
+    "size": 657601403,
+    "sha256": "012e9321373af99021415e0b0eb3ec827b4be3153be6f30d9b448fe65e896e68",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/ab43d895f5985b1bbab8b6eac8607fcdc05343f3/encoder.int8.onnx"
+   },
+   {
+    "name": "joiner.int8.onnx",
+    "size": 9504438,
+    "sha256": "4101c7c679a0bc30483794b27a059e34e79232aa2068d78d51231a22c8b0d7ce",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/ab43d895f5985b1bbab8b6eac8607fcdc05343f3/joiner.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 131440,
+    "sha256": "729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a",
+    "url": "https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/ab43d895f5985b1bbab8b6eac8607fcdc05343f3/tokens.txt"
+   }
+  ]
+ },
+ "fastconformer-480": {
+  "repo": "csukuangfj/sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8",
+  "revision": "df8ed95e44a70924450381e610770f9d656d1e15",
+  "bytes": 136883545,
+  "files": [
+   {
+    "name": "decoder.int8.onnx",
+    "size": 3955864,
+    "sha256": "4f04431988472f8c7b815f942aa6901976929c9e22353029681fcdb262da0164",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8/resolve/df8ed95e44a70924450381e610770f9d656d1e15/decoder.int8.onnx"
+   },
+   {
+    "name": "encoder.int8.onnx",
+    "size": 131507603,
+    "sha256": "100c5616929a131b5b3c8c8ab0d83aaba2cdcae163acd8d190b4e5ffa5f7d051",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8/resolve/df8ed95e44a70924450381e610770f9d656d1e15/encoder.int8.onnx"
+   },
+   {
+    "name": "joiner.int8.onnx",
+    "size": 1408182,
+    "sha256": "d2d8e7290a6a8245a83ed211aa0dd8cdf8effb8a7c64fe392399561111b52f30",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8/resolve/df8ed95e44a70924450381e610770f9d656d1e15/joiner.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 11896,
+    "sha256": "618dc110fc2213886b52e063ff42329bbdf37a266ca7705184090fa5f39f3131",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8/resolve/df8ed95e44a70924450381e610770f9d656d1e15/tokens.txt"
+   }
+  ]
+ },
+ "zipformer-en": {
+  "repo": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26",
+  "revision": "672fbf1b30579d6585301139bb363f42a0ad4a24",
+  "bytes": 144782139,
+  "files": [
+   {
+    "name": "decoder-epoch-99-avg-1-chunk-16-left-128.onnx",
+    "size": 2092621,
+    "sha256": "7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/672fbf1b30579d6585301139bb363f42a0ad4a24/decoder-epoch-99-avg-1-chunk-16-left-128.onnx"
+   },
+   {
+    "name": "encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+    "size": 71083163,
+    "sha256": "563fde436d16cf7607cf408cd6b30909819d03162652ef389c2450ced3f45ac1",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/672fbf1b30579d6585301139bb363f42a0ad4a24/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
+   },
+   {
+    "name": "encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx",
+    "size": 71082637,
+    "sha256": "0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/672fbf1b30579d6585301139bb363f42a0ad4a24/encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
+   },
+   {
+    "name": "joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx",
+    "size": 259335,
+    "sha256": "d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/672fbf1b30579d6585301139bb363f42a0ad4a24/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
+   },
+   {
+    "name": "joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx",
+    "size": 259335,
+    "sha256": "d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/672fbf1b30579d6585301139bb363f42a0ad4a24/joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
+   },
+   {
+    "name": "tokens.txt",
+    "size": 5048,
+    "sha256": "49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/672fbf1b30579d6585301139bb363f42a0ad4a24/tokens.txt"
+   }
+  ]
+ },
+ "whisper-small-en": {
+  "repo": "csukuangfj/sherpa-onnx-whisper-small.en",
+  "revision": "d9533f69affd85061aee349af7fea5cb2996dbbe",
+  "bytes": 375501079,
+  "files": [
+   {
+    "name": "small.en-decoder.int8.onnx",
+    "size": 262223042,
+    "sha256": "710ccf890e10f3faa15f51ec346081a2723c9f3adb6e4da81c6573a5a6f877fb",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small.en/resolve/d9533f69affd85061aee349af7fea5cb2996dbbe/small.en-decoder.int8.onnx"
+   },
+   {
+    "name": "small.en-encoder.int8.onnx",
+    "size": 112442483,
+    "sha256": "8bdac288f369aa94ee2194059238c465ed82ea9d47ee8fa4a8c0a891873e462f",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small.en/resolve/d9533f69affd85061aee349af7fea5cb2996dbbe/small.en-encoder.int8.onnx"
+   },
+   {
+    "name": "small.en-tokens.txt",
+    "size": 835554,
+    "sha256": "306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small.en/resolve/d9533f69affd85061aee349af7fea5cb2996dbbe/small.en-tokens.txt"
+   }
+  ]
+ },
+ "whisper-turbo": {
+  "repo": "csukuangfj/sherpa-onnx-whisper-turbo",
+  "revision": "2ca6ff69fc878651b770880507669577ac41c2ff",
+  "bytes": 1036613791,
+  "files": [
+   {
+    "name": "turbo-decoder.int8.onnx",
+    "size": 361080764,
+    "sha256": "20accd02388482eb3a46bd615631adfdc85e1eb2c7db9ea3f02a40ffe6b81547",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-turbo/resolve/2ca6ff69fc878651b770880507669577ac41c2ff/turbo-decoder.int8.onnx"
+   },
+   {
+    "name": "turbo-encoder.int8.onnx",
+    "size": 674716297,
+    "sha256": "b02dcdf54f348741e93fe732b67d933c8dcb6735655f710640143081db38878b",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-turbo/resolve/2ca6ff69fc878651b770880507669577ac41c2ff/turbo-encoder.int8.onnx"
+   },
+   {
+    "name": "turbo-tokens.txt",
+    "size": 816730,
+    "sha256": "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-turbo/resolve/2ca6ff69fc878651b770880507669577ac41c2ff/turbo-tokens.txt"
+   }
+  ]
+ }
+}

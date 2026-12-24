@@ -1,4 +1,4 @@
-/** The five messages the hub sends to a surface. Each stays under the browser's 1 MB limit. */
+/** The messages the hub sends to a surface. Each stays under the browser's 1 MB limit. */
 import { z } from "zod";
 import { Draft, Kind, Priority } from "./draft.js";
 import { SettingChange } from "./settings.js";
@@ -108,7 +108,18 @@ export const Need = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need]);
+/** One sentence to say aloud, after those before it. Only with a voice that lives on the device. */
+export const Say = z.strictObject({
+  type: z.literal("say"),
+  text: z.string().max(2000),
+  language: z.string(),
+  voice: z.string().optional(),
+});
+
+/** Silence now, and forget what is still to be said. */
+export const Hush = z.strictObject({ type: z.literal("hush") });
+
+export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need, Say, Hush]);
 export type FromHub = z.infer<typeof FromHub>;
 export type StateMessage = z.infer<typeof State>;
 export type ReplyMessage = z.infer<typeof Reply>;

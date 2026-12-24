@@ -5,6 +5,13 @@
   "type": "module",
   "license": "Apache-2.0",
   "description": "The local process that holds the session, talks to the AI and delivers issues.",
+  "bin": {
+    "exploroo": "./dist/exploroo.js"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.LEGAL.txt"
+  ],
   "exports": {
     ".": {
       "source": "./src/index.ts",
@@ -13,9 +20,12 @@
     }
   },
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b && node build.mjs"
   },
   "dependencies": {
+    "sherpa-onnx-node": "2.0.4"
+  },
+  "devDependencies": {
     "@agentclientprotocol/claude-agent-acp": "0.119.2",
     "@agentclientprotocol/codex-acp": "2.17.0",
     "@agentclientprotocol/sdk": "2.16.0",
@@ -24,7 +34,6 @@
     "@exploroo/protocol": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "openai": "^7.82.0",
-    "sherpa-onnx-node": "2.0.4",
     "zod": "^4.6.7"
   }
 }

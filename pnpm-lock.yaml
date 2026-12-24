@@ -74,6 +74,10 @@ importers:
 
   packages/hub:
     dependencies:
+      sherpa-onnx-node:
+        specifier: 2.0.4
+        version: 2.0.4
+    devDependencies:
       '@agentclientprotocol/claude-agent-acp':
         specifier: 0.119.2
         version: 0.119.2(@anthropic-ai/sdk@1.25.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))
@@ -98,9 +102,6 @@ importers:
       openai:
         specifier: ^7.82.0
         version: 7.82.1(zod@4.6.7)
-      sherpa-onnx-node:
-        specifier: 2.0.4
-        version: 2.0.4
       zod:
         specifier: ^4.6.7
         version: 4.6.7

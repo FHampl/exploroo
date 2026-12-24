@@ -1,0 +1,2 @@
+{ "manifest_version": 3, "name": "Exploroo voice spike", "version": "0.0.1", "permissions": ["tts", "offscreen", "sidePanel"],
+  "background": { "service_worker": "worker.js" }, "side_panel": { "default_path": "page.html?side" } }

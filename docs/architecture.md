@@ -39,7 +39,7 @@ Eleven parts, each with one job and one thing it must never do. The first three 
 | Speech | Turns speech into text and replies into speech | The surface or the hub, always on the device | Send audio off the device |
 | Plug-ins | Add tools, and destinations that no connector covers | Their own processes, as MCP servers | Run inside the hub |
 
-A surface and the hub speak one protocol of eleven message kinds. Every message is checked against its schema on arrival, in both directions.
+A surface and the hub speak one protocol of thirteen message kinds. Every message is checked against its schema on arrival, in both directions.
 
 | Direction | Message | Carries |
 |---|---|---|
@@ -108,16 +108,16 @@ One limit is stated plainly: an agent is another program with its own tools and 
 Voice is push to talk, turned into text on the device, and answered aloud in one or two sentences.
 - Push to talk. The microphone is open only while you hold the talk key, or between two presses of it. Other conversations stay out, every remark has a clear start and end, and sound played by the page cannot become a remark.
 - Marks while speaking. A click or a drawn circle while you talk drops a numbered mark at that moment of the transcript. “This” and “that” stay tied to elements.
-- Spoken replies. A spoken remark gets a spoken reply of one or two sentences, read by a voice installed on the device. The full draft appears in the panel, and talking again interrupts the reply. A typed remark gets a written reply.
+- Spoken replies. A spoken remark gets a spoken reply of one or two sentences, read by the extension with a voice installed on the device. The full draft appears in the panel, and talking again interrupts the reply. A typed remark gets a written reply.
 - No stored audio. The speech engine receives audio in memory. Only the transcript moves on.
-Speech to text sits behind one small interface with two candidate engines. The voice spike picks the default on measured accuracy with accented English and on delay.
+Speech to text sits behind one small interface. The voice experiment picked the engine on measured accuracy and delay (`spikes/voice/RESULT.md`).
 
-| Engine | Runs in | Languages | Footprint | Role |
-|---|---|---|---|---|
-| Chrome’s on-device recognition | The browser, on desktop from Chrome 138 | One language pack per language | About 60 MB per language, managed by Chrome | First choice for the English release |
-| Hub engine with model packs | The hub | English with Moonshine. 25 European languages, Czech included, with Parakeet v3 | Moonshine has 34 to 245 million parameters, Parakeet v3 has 600 million | Other browsers, later surfaces, more languages |
+| Pack | Languages | Footprint | Role |
+|---|---|---|---|
+| Parakeet v3, 600 million parameters | English in this release. The pack knows 25 European languages, Czech included | 672 MB on disk, 2 GB of memory while a voice session runs | Default |
+| Moonshine base | English | 141 MB on disk, 0.5 GB of memory | Small computers. Marks are placed less exactly |
 
-Chrome’s version, platforms and pack size come from its intent to ship, which also states the guarantee that neither audio nor text goes to a third party. Adding a language later means adding a pack. Nothing else in the design changes.
+The engine runs in its own process, which the hub starts for a session and stops when it is idle. The microphone records at once and the sound waits in memory while the engine loads. Adding a language later means offering it in the settings.
 
 ## Logging issues: a connector and a hook
 A remark becomes a draft, and a draft becomes an issue only after you approve it. Logging itself takes two things:

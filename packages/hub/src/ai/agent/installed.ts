@@ -1,13 +1,16 @@
 /** Asks an installed agent for its version, and finds the ACP adapter that speaks for it. */
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { findTool, Refusal, runCommand } from "../../platform/index.js";
+import { fileURLToPath } from "node:url";
+import { fileSize, findTool, Refusal, runCommand } from "../../platform/index.js";
 
 const requireHere = createRequire(import.meta.url);
 const QUICK_MS = 15_000;
 
-/** By its folder: the adapters' own export lists do not name the program. */
-export function adapterProgram(name: "claude-agent-acp" | "codex-acp"): string {
+/** Beside the built hub, else in the packages: found by folder, because their export lists do not name the program. */
+export async function adapterProgram(name: "claude-agent-acp" | "codex-acp"): Promise<string> {
+  const built = fileURLToPath(new URL(`./${name}.js`, import.meta.url));
+  if ((await fileSize(built)) > 0) return built;
   try {
     const folder = dirname(requireHere.resolve(`@agentclientprotocol/${name}/package.json`));
     return join(folder, "dist", "index.js");

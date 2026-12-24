@@ -68,7 +68,7 @@ function isSignedIn(output: string): boolean {
 
 export const findClaudeCode: FindAgent = async ({ settings, deps }) => {
   const env = deps.agentEnv ?? {};
-  const program = adapterProgram("claude-agent-acp");
+  const program = await adapterProgram("claude-agent-acp");
   const claude = await installed(
     "claude",
     "Claude Code",

@@ -68,7 +68,7 @@ async function connectorNames(codex: string, env: Record<string, string>, folder
 
 export const findCodex: FindAgent = async ({ settings, deps, folder }) => {
   const env = deps.agentEnv ?? {};
-  const program = adapterProgram("codex-acp");
+  const program = await adapterProgram("codex-acp");
   const codex = await installed(
     "codex",
     "Codex",

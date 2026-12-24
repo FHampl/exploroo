@@ -1,0 +1,80 @@
+/** Gives the engine its couriers: the one call to a connector, a file or a report. The gate has let each one through. */
+import type { Couriers, Result } from "@exploroo/core";
+import type { ConnectorSettings, Settings } from "@exploroo/protocol";
+import {
+  type Connector,
+  createReport,
+  deliverToFile,
+  openConnector,
+  type Report,
+} from "../destinations/index.js";
+import type { Keychain } from "../platform/index.js";
+import { issuesFolder } from "./project-folder.js";
+
+export interface CourierParts {
+  settings(): Settings;
+  keychain: Keychain;
+}
+
+const LIMITS = { startWithinMs: 30_000, answerWithinMs: 90_000 };
+
+/** Opens the connector for one piece of work, and always closes it. */
+export async function withConnector<T>(
+  id: string,
+  { server }: ConnectorSettings,
+  keychain: Keychain,
+  work: (connector: Connector) => Promise<T>,
+): Promise<Result<T>> {
+  if (!server) return { ok: false, problem: "The settings do not say how to reach this connector." };
+  const opened = await openConnector({ id, server, keychain, ...LIMITS });
+  if (!opened.ok) return opened;
+  try {
+    return { ok: true, value: await work(opened.value) };
+  } finally {
+    // Closing can take a second, and the answer is here already.
+    void opened.value.close().catch(() => {});
+  }
+}
+
+export function createCouriers({ settings, keychain }: CourierParts): Couriers {
+  /** One report file for each session and destination. */
+  const reports = new Map<string, Report>();
+  return {
+    async callConnector({ destinationId, settings: connector, tool, fields }, signal) {
+      const called = await withConnector(destinationId, connector, keychain, async (open) =>
+        // Given up while the connector was starting. Nothing has left yet.
+        signal.aborted
+          ? ({
+              status: "refused",
+              problem: "The connector took too long to start. Nothing was sent.",
+            } as const)
+          : open.call(tool, fields, signal),
+      );
+      return called.ok ? called.value : { status: "refused", problem: called.problem };
+    },
+    writeFile: ({ settings: { path }, text, pictures }) =>
+      deliverToFile({ path, folder: issuesFolder(settings()), text, pictures }),
+    writeReport({ destinationId, settings: { folder: into }, name, text, pictures }) {
+      const folder = issuesFolder(settings());
+      const key = JSON.stringify([destinationId, into, folder, name]);
+      const report = reports.get(key) ?? createReport({ into, folder, name });
+      reports.set(key, report);
+      return report.write(text, pictures);
+    },
+    async toolSchema(destinationId, connector) {
+      if (connector.heldBy === "agent") {
+        return {
+          ok: false,
+          problem: "Your agent holds this connector, so Exploroo cannot look at its fields.",
+        };
+      }
+      const asked = await withConnector(destinationId, connector, keychain, (open) => open.tools());
+      const tools = asked.ok ? asked.value : asked;
+      if (!tools.ok) return tools;
+      const found = tools.value.find(({ name }) => name === connector.tool);
+      return found
+        ? { ok: true, value: found.inputSchema }
+        : { ok: false, problem: `The connector has no tool named ${connector.tool}.` };
+    },
+  };
+}
