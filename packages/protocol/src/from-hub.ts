@@ -1,6 +1,6 @@
 /** The five messages the hub sends to a surface. Each stays under the browser's 1 MB limit. */
 import { z } from "zod";
-import { Draft, Kind } from "./draft.js";
+import { Draft, Kind, Priority } from "./draft.js";
 import { SettingChange } from "./settings.js";
 
 export const StateName = z.enum(["off", "on", "listening", "thinking", "waiting"]);
@@ -29,6 +29,8 @@ export const Overview = z.strictObject({
     installing: z.number().min(0).max(1).optional(),
   }),
   words: z.record(Kind, z.string()),
+  priority: z.record(Kind, Priority),
+  labels: z.record(Kind, z.array(z.string())),
   disk: z.strictObject({ usedBytes: z.number(), capBytes: z.number() }),
   settingsFile: z.string(),
 });

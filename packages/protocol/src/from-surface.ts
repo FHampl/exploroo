@@ -94,6 +94,8 @@ export const Decision = z.discriminatedUnion("action", [
   decision("change", { changes: z.array(SettingChange).min(1).max(20) }),
   decision("undo", { changeId: Id }),
   decision("retry", { remarkId: Id }),
+  /** The one download that needs the person's click. */
+  decision("install-voice", {}),
 ]);
 export type Decision = z.infer<typeof Decision>;
 

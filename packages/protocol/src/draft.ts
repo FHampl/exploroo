@@ -58,6 +58,8 @@ export const Draft = z.strictObject({
   staysBehind: z.array(z.string()).default([]),
   /** The exact call or file text, shown on request and always for the first issue to a destination. */
   preview: z.string().max(20_000).optional(),
+  /** Set for the first issue to a destination. The panel then opens the preview before the approval. */
+  firstHere: z.boolean().optional(),
   status: DraftStatus,
   link: z.string().max(2000).optional(),
   problem: z.string().max(1000).optional(),
