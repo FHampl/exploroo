@@ -1,0 +1,35 @@
+/** Where things lie in a picture. */
+import { expect, test } from "vitest";
+import { cropAround, sizeFor } from "./look.js";
+import { nextNumber } from "./marks.js";
+import { troubleOfAnswer, troubleOfFailure } from "./requests.js";
+
+const VIEW = { width: 1200, height: 800 };
+
+test("[CTX-3.c] a crop holds every mark, has room around it and stays inside the window", () => {
+  const box = { x: 1100, y: 700, width: 80, height: 40 };
+  const crop = cropAround([box], VIEW);
+  expect(crop).toEqual({ x: 580, y: 460, width: 620, height: 340 });
+  expect(cropAround([], VIEW)).toEqual({ x: 0, y: 0, ...VIEW });
+  expect(cropAround([box, { x: 0, y: 0, width: 5, height: 5 }], VIEW)).toEqual({ x: 0, y: 0, ...VIEW });
+});
+
+test("[CTX-3.c] a picture is never longer than asked and never blown up", () => {
+  expect(sizeFor({ x: 0, y: 0, ...VIEW }, 2, 1000)).toEqual({ width: 1000, height: 667 });
+  expect(sizeFor({ x: 0, y: 0, width: 600, height: 300 }, 1, 1000)).toEqual({ width: 600, height: 300 });
+});
+
+test("[TLK-1.b] the number of a removed mark is not given again", () => {
+  expect(nextNumber([])).toBe(1);
+  expect(nextNumber([{ number: 1 }, { number: 3 }])).toBe(4);
+});
+
+test("[CTX-3.b] only failed requests are trouble, and their address has no query values", () => {
+  const asked = { method: "GET", url: "http://a.test/x?token=abc#d", timeStamp: 5.4, tabId: 1 };
+  expect(troubleOfAnswer({ ...asked, statusCode: 200 })).toBeUndefined();
+  const trouble = troubleOfAnswer({ ...asked, statusCode: 500 });
+  expect(trouble).toMatchObject({ at: 5, kind: "request", method: "GET", status: 500 });
+  expect(JSON.stringify(trouble)).not.toContain("abc");
+  expect(troubleOfFailure({ ...asked, error: "net::ERR_ABORTED" })).toBeUndefined();
+  expect(troubleOfFailure({ ...asked, error: "net::ERR_FAILED" })?.message).toContain("ERR_FAILED");
+});

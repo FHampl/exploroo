@@ -1,0 +1,38 @@
+/** Turns sound into what the hub takes: 16 kHz mono signed 16-bit, low byte first, as base64. Pure. */
+
+export const RATE = 16_000;
+/** A tenth of a second. Small enough for words to appear while they are spoken. */
+export const PIECE = 1600;
+/** Quieter than this is a silent room. */
+const HEARD_FROM = 0.01;
+
+/** Values beyond the range are cut off, not wrapped around. */
+export function toInt16(samples: Float32Array): Int16Array<ArrayBuffer> {
+  const whole = new Int16Array(samples.length);
+  for (let index = 0; index < samples.length; index++) {
+    const value = Math.max(-1, Math.min(1, samples[index] ?? 0));
+    whole[index] = Math.round(value < 0 ? value * 0x8000 : value * 0x7fff);
+  }
+  return whole;
+}
+
+export function toBase64(samples: Int16Array): string {
+  const bytes = new Uint8Array(samples.length * 2);
+  const view = new DataView(bytes.buffer);
+  for (const [index, sample] of samples.entries()) view.setInt16(index * 2, sample, true);
+  return btoa(String.fromCharCode(...bytes));
+}
+
+export function isHeard(samples: Float32Array): boolean {
+  let sum = 0;
+  for (const sample of samples) sum += sample * sample;
+  return samples.length > 0 && Math.sqrt(sum / samples.length) >= HEARD_FROM;
+}
+
+/** Silence in pieces, for the time between the press and the first sound. The marks are timed from the press. */
+export function silence(ms: number): Int16Array<ArrayBuffer>[] {
+  const pieces: Int16Array<ArrayBuffer>[] = [];
+  for (let left = Math.round((Math.max(0, ms) * RATE) / 1000); left > 0; left -= PIECE)
+    pieces.push(new Int16Array(Math.min(left, PIECE)));
+  return pieces;
+}

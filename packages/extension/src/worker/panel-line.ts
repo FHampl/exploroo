@@ -1,0 +1,32 @@
+/** What the panel and the worker say to each other over one port. Both ends are our own pages. */
+import type { FromHub, FromSurface } from "@exploroo/protocol";
+import type { AnswerTo, Capture, LinkStatus, PageInfo, StartResult, TalkResult } from "../panel/link.js";
+
+export const PANEL_PORT = "panel";
+
+/** The page in the panel's own window, with what the panel needs to ask for its permission. */
+export interface PanelPage {
+  info: PageInfo;
+  tabId: number;
+}
+
+export type FromPanel =
+  /** First message on every port. */
+  | { type: "open"; windowId: number }
+  | { type: "send"; message: FromSurface }
+  | { type: "start"; id: string; tabId: number; origin: string }
+  | { type: "stop" }
+  | { type: "point"; on: boolean }
+  | { type: "talk"; id: string; about?: AnswerTo }
+  | { type: "stop-talking"; how: "send" | "throw-away" }
+  | { type: "remove-mark"; number: number }
+  | { type: "clear-marks" }
+  | { type: "reconnect" };
+
+export type ToPanel =
+  | { type: "hub"; message: FromHub }
+  | { type: "status"; status: LinkStatus }
+  | { type: "page"; page?: PanelPage }
+  | { type: "pointing"; on: boolean }
+  | { type: "capture"; capture?: Capture }
+  | { type: "answer"; id: string; result: StartResult | TalkResult };

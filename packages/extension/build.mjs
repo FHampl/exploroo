@@ -1,4 +1,4 @@
-/** Builds the extension into dist, one line per entry. `--gallery` builds the panel's gallery instead, `--watch` keeps going, `--test` allows the test sites in dist-test. */
+/** Builds the extension into dist, one line per entry. `--gallery` builds the panel's gallery instead, `--watch` keeps going, `--test` allows the test sites and speaks without sound, in dist-test. */
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { context } from "esbuild";
@@ -71,6 +71,7 @@ async function build({ name, scripts, files }) {
     jsxImportSource: "preact",
     minify: !isWatching && !isGallery,
     sourcemap: isWatching || isGallery ? "linked" : false,
+    define: { IS_MUTED: String(isTest) },
     logLevel: "warning",
   });
   await builder.rebuild();

@@ -1,0 +1,194 @@
+/** A spoken remark from the press to the end, whoever pressed: the panel, the key in the page or the shortcut. */
+
+import type { Target } from "@exploroo/protocol";
+import type { AnswerTo, TalkResult } from "../panel/link.js";
+import { sinceStart } from "../wire/rules.js";
+import type { Desk, MarkKeeper } from "./marks.js";
+import type { KeptCapture, KeptSession } from "./memory.js";
+import type { Microphone, Opened } from "./microphone.js";
+import type { Voice } from "./voice.js";
+
+export interface TalkParts extends Desk {
+  marks: MarkKeeper;
+  microphone: Microphone;
+  voice: Voice;
+  /** Opens the tab that asks for the microphone, and ends when the person has answered there. */
+  askForMicrophone(): Promise<boolean>;
+}
+
+/** Shorter than this a press is a tap: the microphone stays open until the next one. As in the panel. */
+const TAP_MS = 350;
+
+export const placeOf = (session: KeptSession) => {
+  const tab = session.tabs.find(({ id }) => id === session.currentTab);
+  return tab?.place && tab.view ? { place: tab.place, view: tab.view } : session.last;
+};
+
+export class Talk {
+  readonly #parts: TalkParts;
+  /** The remark that is just being finished. The next one waits for it. */
+  #ending: Promise<void> = Promise.resolve();
+  #pressedAt = 0;
+
+  constructor(parts: TalkParts) {
+    this.#parts = parts;
+  }
+
+  /** Asked anew every time, because it changes while something is awaited. */
+  #voice(): KeptCapture | undefined {
+    const { capture } = this.#parts.memory.now;
+    return capture?.mode === "voice" && capture.phase !== "ending" ? capture : undefined;
+  }
+
+  async start(about?: AnswerTo): Promise<TalkResult> {
+    const startedAt = Date.now();
+    // Whoever starts to talk is not talked over, whatever the hub has noticed so far.
+    this.#parts.voice.hush();
+    await this.#ending;
+    if (this.#voice()) return "listening";
+    if (!this.#parts.memory.now.session) return "microphone-refused";
+    const before = this.#parts.memory.now.capture;
+    const key = this.#begin(startedAt, about);
+    const opened = await this.#parts.microphone.open(key, startedAt);
+    if (this.#voice()?.key !== key) {
+      // Released before the microphone was there, so nothing was said.
+      if (opened === "opened") await this.#parts.microphone.close(key);
+      return "listening";
+    }
+    if (opened === "opened") this.#listen(key);
+    else return this.#refused(key, before, opened);
+    return "listening";
+  }
+
+  async stop(how: "send" | "throw-away"): Promise<void> {
+    const capture = this.#voice();
+    if (!capture) return;
+    if (how === "send" && capture.phase === "open") {
+      this.#ending = this.#end(capture.key, Date.now());
+      return this.#ending;
+    }
+    const { hub, marks, microphone } = this.#parts;
+    if (capture.phase === "open") hub.send({ type: "remark", id: capture.key, phase: "cancel" });
+    if (how === "throw-away") marks.drop();
+    else this.#backToText(capture.key, capture);
+    this.#ending = microphone.close(capture.key);
+    await this.#ending;
+  }
+
+  /** The key in the page. Held it talks until the release, tapped until the next press. */
+  press(at: number): void {
+    if (this.#voice()) return void this.stop("send");
+    this.#pressedAt = at;
+    void this.start();
+  }
+
+  release(at: number): void {
+    const capture = this.#voice();
+    // The worker may have been stopped since the press. The remark still knows when it began.
+    if (capture && at - (this.#pressedAt || capture.startedAt) >= TAP_MS) void this.stop("send");
+    this.#pressedAt = 0;
+  }
+
+  toggle(): void {
+    if (this.#voice()) void this.stop("send");
+    else void this.start();
+  }
+
+  audio(key: string, sequence: number, samples: string): void {
+    if (this.#parts.memory.now.capture?.key !== key) return;
+    this.#parts.hub.send({ type: "remark", id: key, phase: "audio", sequence, samples });
+  }
+
+  heard(key: string): void {
+    this.#parts.memory.changeCapture(key, { hearing: true });
+  }
+
+  rest(at: number, target: Target): void {
+    const capture = this.#voice();
+    if (capture?.phase !== "open") return;
+    const since = sinceStart(at, capture.startedAt);
+    this.#parts.hub.send({ type: "remark", id: capture.key, phase: "rest", at: since, target });
+  }
+
+  /** After the browser stopped the worker. The hidden document kept recording, so an open remark simply goes on. */
+  async resume(): Promise<void> {
+    const { capture } = this.#parts.memory.now;
+    if (capture?.mode !== "voice") return;
+    if (capture.phase === "opening") return this.stop("send");
+    this.#introduce(capture);
+    if (capture.phase === "open" && (await this.#parts.microphone.isRecording())) return;
+    this.#ending = this.#end(capture.key, Date.now());
+    await this.#ending;
+  }
+
+  /** Marks made before the press belong to the first word. */
+  #begin(startedAt: number, about: AnswerTo | undefined): string {
+    const { memory, album, marks } = this.#parts;
+    const { capture } = memory.now;
+    const key = crypto.randomUUID();
+    if (capture) album.rename(capture.key, key);
+    else void marks.retire();
+    memory.change({
+      capture: {
+        mode: "voice",
+        phase: "opening",
+        key,
+        startedAt,
+        marks: (capture?.marks ?? []).map((mark) => ({ ...mark, at: 0 })),
+        spots: capture?.spots ?? [],
+        hearing: false,
+        about,
+      },
+    });
+    return key;
+  }
+
+  #listen(key: string): void {
+    this.#parts.memory.changeCapture(key, { phase: "open" });
+    const { capture } = this.#parts.memory.now;
+    if (capture) this.#introduce(capture);
+  }
+
+  #introduce({ key, startedAt, marks, about }: KeptCapture): void {
+    const { hub, memory } = this.#parts;
+    const { session } = memory.now;
+    if (!session) return;
+    const begin = { type: "remark", id: key, phase: "begin", mode: "voice", at: startedAt } as const;
+    hub.send({ ...begin, ...placeOf(session), ...(about && { about }) });
+    for (const mark of marks) hub.send({ type: "remark", id: key, phase: "mark", mark });
+  }
+
+  async #end(key: string, at: number): Promise<void> {
+    const { memory, hub, album, camera, marks, microphone } = this.#parts;
+    memory.changeCapture(key, { phase: "ending" });
+    const numbers = (memory.now.capture?.marks ?? []).map(({ number }) => number);
+    const { session } = memory.now;
+    if (session && (numbers.length === 0 || !album.showsAll(key, numbers)))
+      album.add(key, camera.shoot(session.currentTab));
+    await Promise.all([microphone.close(key), marks.settled()]);
+    const { capture } = memory.now;
+    if (capture?.key !== key) return;
+    hub.send({ type: "remark", id: key, phase: "end", at });
+    memory.change({ capture: undefined, settled: { remarkId: key, spots: capture.spots } });
+  }
+
+  async #refused(
+    key: string,
+    before: KeptCapture | undefined,
+    opened: Exclude<Opened, "opened">,
+  ): Promise<TalkResult> {
+    const { memory, askForMicrophone } = this.#parts;
+    if (memory.now.capture) this.#backToText(before?.key ?? key, memory.now.capture);
+    const isAllowed = await askForMicrophone();
+    // Allowed only now. Nobody holds the key any more, so nothing starts by itself.
+    return opened === "ask" && isAllowed ? "listening" : "microphone-refused";
+  }
+
+  /** Nothing was said. The marks stay for a typed remark or the next try. */
+  #backToText(key: string, { key: voiceKey, marks, spots, startedAt }: KeptCapture): void {
+    const { memory, album } = this.#parts;
+    album.rename(voiceKey, key);
+    const text: KeptCapture = { mode: "text", key, startedAt, marks, spots, hearing: false };
+    memory.change({ capture: marks.length > 0 ? text : undefined });
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Exploroo",
+  "version": "0.1.0",
+  "description": "Talk or point at the app you test. The issue is drafted beside it, and logged when you approve.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6yVtE11NLQzIB67x9C6mFvuQUAeu1ukSXnYtEC+kONBKBsdSG6TwCjKV3p1Ar+TK1U6A2jcaRqFMPRjriknVNIvy18Xloe+SN3wSHmo8rdFkwt1+QWe03o6ndqdTLr/hTFcxBSineSMjMHoyYVcgZUQ9jGy/cJtHTDmzv6zZQOFJ34qXqAUga0RJpFNyPhJ0P6NE/FueWe7pbaM+Ll6RYHOv2W53sy3AcVxz7b4XiBufLHAezTC2qJA2q983ZaPqRZKL1pxi3B+OmyNyuz/1zaB9BoKFAlUgkQ4AGF9wHSAU2r07J2G9SzJsyO1zNDAC5PRzRFlXEXBuO+MKBL71AQIDAQAB",
+  "minimum_chrome_version": "138",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Exploroo",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
+  "background": { "service_worker": "worker.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "permissions": [
+    "activeTab",
+    "nativeMessaging",
+    "offscreen",
+    "scripting",
+    "sidePanel",
+    "storage",
+    "tts",
+    "webRequest"
+  ],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "commands": {
+    "open-panel": {
+      "suggested_key": { "default": "Alt+Shift+E" },
+      "description": "Open the panel, and allow pictures of this page"
+    },
+    "toggle-talk": {
+      "suggested_key": { "default": "Alt+Shift+T" },
+      "description": "Start talking, and send when pressed again"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
+}

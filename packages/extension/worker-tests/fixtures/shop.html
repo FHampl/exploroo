@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shop</title>
+    <style>
+      body { margin: 0; background: #ffffff; color: #222222; font: 16px sans-serif; }
+      main { position: relative; height: 640px; }
+      main > * { position: absolute; }
+      #total { left: 60px; top: 60px; font-size: 24px; }
+      #save { left: 60px; top: 120px; width: 140px; height: 44px; }
+      #secret { left: 60px; top: 200px; width: 240px; height: 40px; background: #00ff00; border: 0; }
+      #plain { left: 60px; top: 270px; width: 240px; height: 40px; background: #00c8ff; border: 0; }
+      #foreign { left: 420px; top: 60px; width: 260px; height: 160px; border: 0; }
+      #own { left: 420px; top: 260px; width: 260px; height: 160px; border: 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="total">Total 30.00</h1>
+      <button id="save" type="button">Save order</button>
+      <input id="secret" type="password" value="hunter2hunter2" aria-label="Password" />
+      <input id="plain" type="text" value="Nick" aria-label="Name" />
+    </main>
+    <script src="shop.js"></script>
+  </body>
+</html>

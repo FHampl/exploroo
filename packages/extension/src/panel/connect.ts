@@ -1,34 +1,176 @@
-/** Where the panel gets its link and host in the extension. The worker's ports take this place; until then it waits. */
-import type { HubLink, PanelHost } from "./link.js";
+/** The panel's link and host in the extension: one port to the worker, opened again whenever the browser stops it. */
+import { type FromPanel, PANEL_PORT, type PanelPage, type ToPanel } from "../worker/panel-line.js";
+import type {
+  AnswerTo,
+  Capture,
+  HubLink,
+  LinkStatus,
+  PageInfo,
+  PanelHost,
+  StartResult,
+  TalkResult,
+} from "./link.js";
+import { safeLink } from "./safe.js";
 
-const nothing = () => {};
-const never = () => nothing;
+/** Holds a value and tells it to each new listener at once. */
+function teller<T>(first: T) {
+  let present = first;
+  const listeners = new Set<(value: T) => void>();
+  return {
+    tell(value: T) {
+      present = value;
+      for (const listener of listeners) listener(value);
+    },
+    again() {
+      for (const listener of listeners) listener(present);
+    },
+    on(listener: (value: T) => void) {
+      listeners.add(listener);
+      listener(present);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
 
-/** Shows "connecting" and does nothing else, so an unfinished build never looks like a working one. */
+type Result = StartResult | TalkResult;
+type Question = Extract<FromPanel, { id: string }>;
+type Heard = Exclude<ToPanel, { type: "answer" }>;
+
+class Line {
+  readonly #hear: (message: Heard) => void;
+  readonly #open = new Map<string, { question: Question; answer(result: Result): void }>();
+  #port: chrome.runtime.Port;
+  #windowId: number | undefined;
+
+  constructor(hear: (message: Heard) => void) {
+    this.#hear = hear;
+    this.#port = this.#connect();
+    void chrome.windows.getCurrent().then(({ id }) => {
+      this.#windowId = id;
+      this.#introduce();
+    });
+  }
+
+  tell(message: FromPanel): void {
+    this.#port.postMessage(message);
+  }
+
+  ask(question: Question): Promise<Result> {
+    return new Promise((answer) => {
+      this.#open.set(question.id, { question, answer });
+      this.tell(question);
+    });
+  }
+
+  #connect(): chrome.runtime.Port {
+    const port = chrome.runtime.connect({ name: PANEL_PORT });
+    port.onMessage.addListener((message: ToPanel) => this.#take(message));
+    port.onDisconnect.addListener(() => this.#reconnect());
+    return port;
+  }
+
+  #introduce(): void {
+    if (this.#windowId !== undefined) this.tell({ type: "open", windowId: this.#windowId });
+  }
+
+  /** The browser has stopped the worker. Connecting starts it again. */
+  #reconnect(): void {
+    // Gone while the extension itself is replaced. This page is about to be closed.
+    if (!chrome.runtime?.id) return;
+    this.#port = this.#connect();
+    this.#introduce();
+    for (const [id, { question, answer }] of this.#open) {
+      if (question.type === "start") this.tell(question);
+      else {
+        // Asked again, the microphone would open although nobody presses anything any more.
+        this.#open.delete(id);
+        answer("listening");
+      }
+    }
+  }
+
+  #take(message: ToPanel): void {
+    if (message.type !== "answer") this.#hear(message);
+    else {
+      this.#open.get(message.id)?.answer(message.result);
+      this.#open.delete(message.id);
+    }
+  }
+}
+
+const newId = () => crypto.randomUUID();
+
 export function connect(): { link: HubLink; host: PanelHost } {
+  const status = teller<LinkStatus>("connecting");
+  const page = teller<PageInfo | undefined>(undefined);
+  const pointing = teller(false);
+  const capture = teller<Capture | undefined>(undefined);
+  const hearers = new Set<Parameters<HubLink["onMessage"]>[0]>();
+  let here: PanelPage | undefined;
+  let isTalking = false;
+
+  const takePage = (now: PanelPage | undefined) => {
+    here = now;
+    page.tell(now?.info);
+  };
+
+  const takeCapture = (now: Capture | undefined) => {
+    isTalking = now?.mode === "voice";
+    capture.tell(now);
+  };
+
+  const line = new Line((message) => {
+    if (message.type === "hub") for (const hear of hearers) hear(message.message);
+    else if (message.type === "status") status.tell(message.status);
+    else if (message.type === "pointing") pointing.tell(message.on);
+    else if (message.type === "capture") takeCapture(message.capture);
+    else takePage(message.page);
+  });
+
+  async function startTalking(about?: AnswerTo): Promise<TalkResult> {
+    const result = (await line.ask({ type: "talk", id: newId(), ...(about && { about }) })) as TalkResult;
+    // Nothing is open: the microphone was allowed only now, or the button was let go first. Said again, so that the
+    // panel does not wait for a second press.
+    if (result === "listening" && !isTalking) capture.again();
+    return result;
+  }
+
+  async function startSession(): Promise<StartResult> {
+    if (!here) return "not-here";
+    const { tabId, info } = here;
+    const { origin } = info.place;
+    // The browser shows its prompt only when this is the first thing the click does.
+    const isGranted = await chrome.permissions.request({ origins: [`${origin}/*`] }).catch(() => false);
+    if (!isGranted) return "refused";
+    return (await line.ask({ type: "start", id: newId(), tabId, origin })) as StartResult;
+  }
+
   return {
     link: {
-      send: nothing,
-      onMessage: never,
-      onStatus: (listener) => {
-        listener("connecting");
-        return nothing;
+      send: (message) => line.tell({ type: "send", message }),
+      onMessage(listener) {
+        hearers.add(listener);
+        return () => void hearers.delete(listener);
       },
+      onStatus: status.on,
     },
     host: {
-      startSession: async () => "not-here",
-      stopSession: nothing,
-      setPointing: nothing,
-      startTalking: async () => "microphone-refused",
-      stopTalking: nothing,
-      removeMark: nothing,
-      clearMarks: nothing,
-      openLink: nothing,
-      openShortcuts: nothing,
-      reconnect: nothing,
-      onPage: never,
-      onPointing: never,
-      onCapture: never,
+      startSession,
+      stopSession: () => line.tell({ type: "stop" }),
+      setPointing: (on) => line.tell({ type: "point", on }),
+      startTalking,
+      stopTalking: (how) => line.tell({ type: "stop-talking", how }),
+      removeMark: (number) => line.tell({ type: "remove-mark", number }),
+      clearMarks: () => line.tell({ type: "clear-marks" }),
+      openLink(address) {
+        const safe = safeLink(address);
+        if (safe) void chrome.tabs.create({ url: safe.href });
+      },
+      openShortcuts: () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }),
+      reconnect: () => line.tell({ type: "reconnect" }),
+      onPage: page.on,
+      onPointing: pointing.on,
+      onCapture: capture.on,
     },
   };
 }
