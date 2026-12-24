@@ -1,0 +1,166 @@
+/** The remaining outer edges as fakes: speech, the voice, couriers, plug-ins, health and the log. */
+import type {
+  CallOutcome,
+  ConnectorCall,
+  Heard,
+  Result,
+  Speaker,
+  SpeechEngine,
+  SpeechStream,
+} from "../../ports.js";
+import type {
+  Couriers,
+  FileDelivery,
+  Health,
+  HealthProbes,
+  PluginHolder,
+  ReportDelivery,
+  SessionLog,
+  VoicePacks,
+} from "../ports.js";
+
+const heard = (text: string, final: boolean): Heard => ({ text, words: [], final });
+
+/** Hears what a test says it hears. The samples are only counted, since no fake can understand sound. */
+export class FakeSpeech implements SpeechEngine {
+  samples = 0;
+  streams = 0;
+  canceled = 0;
+  isBroken = false;
+  /** What the open stream has understood so far. */
+  #text = "";
+  #tell: ((heard: Heard) => void) | undefined;
+
+  listen(onWords: (heard: Heard) => void): SpeechStream {
+    if (this.isBroken) throw new Error("no voice pack");
+    this.streams += 1;
+    this.#text = "";
+    this.#tell = onWords;
+    return {
+      hear: (samples) => {
+        this.samples += samples.length;
+      },
+      finish: async () => heard(this.#text, true),
+      cancel: () => {
+        this.canceled += 1;
+      },
+    };
+  }
+
+  /** The person has said this much by now. */
+  understand(text: string): void {
+    this.#text = text;
+    this.#tell?.(heard(text, false));
+  }
+}
+
+export class FakeSpeaker implements Speaker {
+  readonly said: string[] = [];
+  hushes = 0;
+
+  async say(text: string): Promise<void> {
+    this.said.push(text);
+  }
+
+  hush(): void {
+    this.hushes += 1;
+  }
+}
+
+const DONE: CallOutcome = { status: "done", link: "https://tracker.test/issue/1", says: "Created." };
+
+export class FakeCouriers implements Couriers {
+  readonly calls: ConnectorCall[] = [];
+  readonly files: FileDelivery[] = [];
+  readonly reports: ReportDelivery[] = [];
+  /** One outcome per delivery, first in first out. Without one a delivery succeeds. */
+  outcomes: (CallOutcome | "hang")[] = [];
+  schema: Result<unknown> = { ok: true, value: { type: "object", properties: {} } };
+
+  #outcome(): Promise<CallOutcome> {
+    const outcome = this.outcomes.shift() ?? DONE;
+    return outcome === "hang" ? new Promise(() => undefined) : Promise.resolve(outcome);
+  }
+
+  callConnector(call: ConnectorCall): Promise<CallOutcome> {
+    this.calls.push(call);
+    return this.#outcome();
+  }
+
+  writeFile(delivery: FileDelivery): Promise<CallOutcome> {
+    this.files.push(delivery);
+    return this.#outcome();
+  }
+
+  writeReport(delivery: ReportDelivery): Promise<CallOutcome> {
+    this.reports.push(delivery);
+    return this.#outcome();
+  }
+
+  async toolSchema(): Promise<Result<unknown>> {
+    return this.schema;
+  }
+
+  /** Everything that left, whatever the way. */
+  get sent(): number {
+    return this.calls.length + this.files.length + this.reports.length;
+  }
+}
+
+export class FakePlugins implements PluginHolder {
+  readonly held = new Map<string, string>();
+  readonly installed: string[] = [];
+  readonly discarded: string[] = [];
+
+  async hold(id: string, code: string): Promise<Result<string>> {
+    this.held.set(id, code);
+    return { ok: true, value: `code:${code.length}` };
+  }
+
+  async install(id: string): Promise<Result<undefined>> {
+    this.installed.push(id);
+    return { ok: true, value: undefined };
+  }
+
+  async discard(id: string): Promise<void> {
+    this.discarded.push(id);
+    this.held.delete(id);
+  }
+}
+
+const READY: Health = { ready: true, says: "Ready." };
+
+export class FakeHealth implements HealthProbes, VoicePacks {
+  aiHealth = READY;
+  destinationHealth = READY;
+  voiceHealth = READY;
+  installs = 0;
+  /** Set by `install`. A test calls it to end the download. */
+  finishInstall: ((result: Result<undefined>) => void) | undefined;
+  progress: ((done: number) => void) | undefined;
+
+  readonly ai = async () => this.aiHealth;
+  readonly destination = async () => this.destinationHealth;
+  readonly health = async () => this.voiceHealth;
+
+  install(_language: string, onProgress: (done: number) => void): Promise<Result<undefined>> {
+    this.installs += 1;
+    this.progress = onProgress;
+    return new Promise((resolve) => {
+      this.finishInstall = resolve;
+    });
+  }
+}
+
+export class FakeLog implements SessionLog {
+  readonly events: string[] = [];
+  readonly problems: { event: string; error: unknown }[] = [];
+
+  note(event: string): void {
+    this.events.push(event);
+  }
+
+  problem(event: string, error: unknown): void {
+    this.problems.push({ event, error });
+  }
+}

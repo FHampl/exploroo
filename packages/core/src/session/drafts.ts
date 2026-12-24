@@ -1,0 +1,152 @@
+/** Every change of a draft before it is sent: handed in by the AI, corrected, edited, merged, given a picture. */
+import { Draft, type DraftText, type PictureInfo, type ToolInput } from "@exploroo/protocol";
+import type { DeliveryDesk } from "../delivery/desk.js";
+import { sameJson } from "../policy/same-json.js";
+import type { Result, ToolAnswer } from "../ports.js";
+import { correctedDraft, freshDraft, joinPictures, textFor, type Undressed } from "./draft-parts.js";
+import type { Dresser } from "./dresser.js";
+import { inTurn } from "./guard.js";
+import { mergeDrafts } from "./merge.js";
+import type { Shared } from "./shared.js";
+import { allMarks, type Thread } from "./threads.js";
+import { SAYS, TELLS } from "./words.js";
+
+type Handed = ToolInput<"submit_issue_draft">;
+
+export interface DraftParts {
+  desk: DeliveryDesk;
+  dresser: Dresser;
+  thread(remarkId: string): Thread | undefined;
+}
+
+/** `draft` is set when the draft is on the desk although the disk refused it. */
+export type Put = Result<Draft> & { draft?: Draft };
+
+const refuse = (text: string): ToolAnswer => ({ ok: false, text });
+/** Still the person's to change. One that is on its way, logged or of unknown outcome is not. */
+export const isOpen = (draft: Draft) => draft.status === "waiting" || draft.status === "failed";
+
+export class Drafts {
+  readonly #shared: Shared;
+  readonly #parts: DraftParts;
+  /** One change after the other, so that two never write over each other. */
+  readonly #inTurn = inTurn();
+
+  constructor(shared: Shared, parts: DraftParts) {
+    this.#shared = shared;
+    this.#parts = parts;
+  }
+
+  /** `submit_issue_draft`. A draft that names a waiting one takes its place, but never one that left (ISS-5.a). */
+  submit(input: Handed, raw: unknown): Promise<ToolAnswer> {
+    return this.#inTurn(async () => {
+      const made = this.#make(input, raw);
+      if (!made.ok) return refuse(made.problem);
+      const put = await this.#put(made.value);
+      if (!put.ok && put.draft === undefined) return refuse(put.problem);
+      const { id } = made.value;
+      if (!put.ok) return { ok: true, text: TELLS.notStored(id) };
+      const isNew = input.replaces === undefined;
+      const { destinations } = this.#shared.settings();
+      const goesAtOnce = isNew && destinations[put.value.destination.id]?.approval === false;
+      // Only where the person switched approval off. The desk and the gate check that again.
+      if (goesAtOnce) void this.#parts.desk.sendWithoutApproval(id);
+      return { ok: true, text: goesAtOnce ? TELLS.goesAtOnce(id) : TELLS.onDesk(id) };
+    });
+  }
+
+  /** The person's own edit. Their words stay as they were (ISS-3.a). */
+  edit(draftId: string, text: DraftText): Promise<Put> {
+    return this.#inTurn(async () => {
+      const draft = this.#parts.desk.get(draftId);
+      if (!draft) return { ok: false, problem: SAYS.draft.gone };
+      return this.#put({ ...draft, text });
+    });
+  }
+
+  /** In line with the other changes, so a picture that comes late never brings a dismissed draft back. */
+  dismiss(draftId: string): Promise<Result<void>> {
+    return this.#inTurn(() => this.#parts.desk.dismiss(draftId));
+  }
+
+  /** A picture that came after the draft was made. */
+  attach(remarkId: string, picture: PictureInfo): Promise<void> {
+    return this.#inTurn(async () => {
+      for (const draft of this.#parts.desk.drafts) {
+        const isMissing = !draft.pictures.some(({ id }) => id === picture.id);
+        if (!isOpen(draft) || !draft.remarkIds.includes(remarkId) || !isMissing) continue;
+        await this.#put({ ...draft, pictures: joinPictures(draft.pictures, [picture]) });
+      }
+    });
+  }
+
+  /** The settings changed: waiting drafts get the destination, the exact text and the fingerprint of now (CHO-1.c). */
+  refresh(): Promise<void> {
+    return this.#inTurn(async () => {
+      for (const draft of this.#parts.desk.drafts) {
+        if (!isOpen(draft)) continue;
+        const dressed = await this.#parts.dresser.dress(draft);
+        const now = this.#parts.desk.get(draft.id);
+        if (!now || !isOpen(now)) continue;
+        const isSame = sameJson({ ...dressed, fingerprint: "" }, { ...now, fingerprint: "" });
+        if (!isSame) await this.#parts.desk.put(dressed);
+      }
+    });
+  }
+
+  /** The originals are dismissed only after the merged draft is stored. */
+  merge(draftIds: readonly string[]): Promise<Result<Draft>> {
+    return this.#inTurn(async () => {
+      const { desk } = this.#parts;
+      const drafts = [...new Set(draftIds)].flatMap((id) => desk.get(id) ?? []);
+      if (drafts.length < 2 || drafts.length !== new Set(draftIds).size || !drafts.every(isOpen)) {
+        return { ok: false, problem: SAYS.draft.mergeOnlyWaiting };
+      }
+      const merged = mergeDrafts(this.#shared.ports.clock.id("draft"), drafts);
+      if (!merged.ok) return merged;
+      const put = await this.#put(merged.value);
+      if (!put.ok) {
+        if (put.draft) await desk.dismiss(put.draft.id);
+        return { ok: false, problem: SAYS.draft.mergeNotStored };
+      }
+      for (const draft of drafts) await desk.dismiss(draft.id);
+      return put;
+    });
+  }
+
+  #make(input: Handed, raw: unknown): Result<Undressed> {
+    const thread = this.#parts.thread(input.remarkId);
+    if (!thread) return { ok: false, problem: TELLS.noRemark };
+    const known = allMarks(thread).map(({ number }) => number);
+    if (!input.marks.every((number) => known.includes(number))) {
+      return { ok: false, problem: TELLS.marks(known) };
+    }
+    const settings = this.#shared.settings();
+    if (input.replaces === undefined) {
+      const id = this.#shared.ports.clock.id("draft");
+      return { ok: true, value: freshDraft(id, thread, textFor(input, raw, settings), input.marks) };
+    }
+    const before = this.#parts.desk.get(input.replaces);
+    const waiting = this.#parts.desk.drafts.filter(isOpen).map(({ id }) => id);
+    if (!before) return { ok: false, problem: TELLS.noSuchDraft(waiting) };
+    if (!isOpen(before)) return { ok: false, problem: TELLS.draftBusy };
+    const text = textFor(input, raw, settings, before);
+    return { ok: true, value: correctedDraft(before, thread, text, input.marks) };
+  }
+
+  async #put(bare: Undressed): Promise<Put> {
+    const dressed = Draft.safeParse(await this.#parts.dresser.dress(bare));
+    if (!dressed.success) {
+      this.#shared.log.note("draft.unfit");
+      return { ok: false, problem: TELLS.failed };
+    }
+    const { desk } = this.#parts;
+    const before = desk.get(bare.id);
+    const hasLeft = before?.status === "sending" || before?.status === "logged";
+    const put = await desk.put(dressed.data);
+    if (put.ok || hasLeft) return put;
+    // The desk holds a draft even when the disk refuses it.
+    const draft = desk.get(bare.id);
+    return draft ? { ...put, draft } : put;
+  }
+}

@@ -1,0 +1,202 @@
+/** Builds the parts of one engine and ties them to each other. Nothing here decides anything. */
+import type { Abilities, Draft, FromHub } from "@exploroo/protocol";
+import { Approvals } from "../delivery/approvals.js";
+import { DeliveryDesk } from "../delivery/desk.js";
+import { entry } from "../policy/same-json.js";
+import type { ToolHost } from "../ports.js";
+import { AiRunner } from "./ai-runner.js";
+import { Asks } from "./asks.js";
+import { cardFor } from "./cards.js";
+import { Conversation } from "./conversation.js";
+import { SessionCourier } from "./courier.js";
+import { Drafts } from "./drafts.js";
+import { Dresser } from "./dresser.js";
+import { fitForSurface } from "./fit.js";
+import { createGuard, quietLog } from "./guard.js";
+import { HealthWatch } from "./health.js";
+import { Journey } from "./journey.js";
+import { type Late, late } from "./late.js";
+import { Needs } from "./needs.js";
+import { overviewOf } from "./overview.js";
+import { Pictures } from "./pictures.js";
+import { PluginProposals } from "./plugin-proposals.js";
+import type { EnginePorts } from "./ports.js";
+import { PromptQueue } from "./prompt-queue.js";
+import { ReadingTools } from "./reading-tools.js";
+import { RemarkIntake } from "./remark-intake.js";
+import { Remarks } from "./remarks.js";
+import { Changes } from "./settings-changes.js";
+import type { Shared } from "./shared.js";
+import { Voice } from "./speak.js";
+import { type StateFacts, StateTeller } from "./state.js";
+import { Threads } from "./threads.js";
+import { SessionTools } from "./tool-host.js";
+import { Turns } from "./turns.js";
+import { SAYS } from "./words.js";
+
+const NO_ABILITIES: Abilities = {
+  console: false,
+  network: false,
+  picture: false,
+  outline: false,
+  microphone: false,
+};
+
+/** What the parts need from the whole, which exists only after them. */
+export interface Whole {
+  settingsChanged(): void;
+  /** Nothing needs the AI any more. */
+  rest(): void;
+}
+
+interface Lates {
+  state: Late<StateTeller>;
+  tools: Late<ToolHost>;
+  remarks: Late<Remarks>;
+}
+
+type Basics = ReturnType<typeof basics>;
+type DeskSide = ReturnType<typeof deskSide>;
+type AiSide = ReturnType<typeof aiSide>;
+export type Parts = Basics & DeskSide & AiSide & { state: StateTeller };
+
+function basics(ports: EnginePorts, lates: Lates) {
+  const log = quietLog(ports.log);
+  const guard = createGuard(ports.timers, log);
+  const send = (message: FromHub) => {
+    const fitting = fitForSurface(message);
+    if (fitting) guard.attempt("surface.send", () => ports.send(fitting));
+    else log.note("surface.too-large", { type: message.type });
+  };
+  const talk = new Conversation(send);
+  const touch = () => lates.state.get().publish();
+  const shared: Shared = { ports, guard, talk, send, log, settings: () => ports.settings.current, touch };
+  return {
+    shared,
+    surface: { abilities: NO_ABILITIES },
+    threads: new Threads(),
+    journey: new Journey(ports.gate, () => shared.settings().privacy.mask),
+    needs: new Needs({ send, clock: ports.clock, timers: ports.timers }),
+    voice: new Voice(ports.speaker, guard),
+    asks: new Asks(send, touch),
+    health: new HealthWatch(shared),
+    dresser: new Dresser(shared),
+  };
+}
+
+/** A draft that left for good takes its pictures along. The first one to arrive somewhere is remembered. */
+function deskSide(base: Basics, lates: Lates, whole: Whole) {
+  const { shared, threads, dresser, surface } = base;
+  const { ports, guard } = shared;
+  const ai = new AiRunner(shared, { tools: () => lates.tools.get(), abilities: () => surface.abilities });
+  const courier = new SessionCourier(shared, ai);
+  const changed = (draft: Draft) => {
+    shared.send({ type: "draft", draft });
+    if (draft.status === "logged" || draft.status === "dismissed") pictures.release(draft.remarkIds);
+    if (draft.status === "logged") {
+      guard.run("delivered.note", () =>
+        dresser.noteDelivered(draft.destination.id).then(() => drafts.refresh()),
+      );
+    }
+    if (draft.status !== "sending") whole.rest();
+    shared.touch();
+  };
+  const desk = new DeliveryDesk({
+    journal: ports.drafts,
+    courier,
+    approvals: new Approvals({ fingerprint: ports.fingerprint, clock: ports.clock }),
+    fingerprint: ports.fingerprint,
+    prepare: (draft) => dresser.prepare(draft),
+    needsApproval: (id) => entry(shared.settings().destinations, id)?.approval !== false,
+    changed: (draft) => void guard.attempt("draft.changed", () => changed(draft)),
+  });
+  const drafts = new Drafts(shared, { desk, dresser, thread: (id) => threads.get(id) });
+  const holdsOpen = (id: string) =>
+    desk.drafts.some((d) => d.status !== "logged" && d.remarkIds.includes(id));
+  const pictures = new Pictures(shared, {
+    isNeeded: (id) => threads.isOpen(id) || holdsOpen(id),
+    stored: async (thread, picture) => {
+      lates.remarks.get().note(thread);
+      await drafts.attach(thread.id, picture);
+    },
+  });
+  return { ai, courier, desk, drafts, pictures };
+}
+
+function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
+  const { shared, threads, journey, needs, voice, asks, surface } = base;
+  const { ai, desk, drafts, pictures } = desks;
+  const thread = (id: string) => threads.get(id);
+  const abilities = () => surface.abilities;
+  const queue = new PromptQueue(
+    (job) => turns.run(job),
+    () => {
+      shared.touch();
+      whole.rest();
+    },
+  );
+  const remarks = new Remarks(shared, { threads, journey, asks, queue, needs, pictures, desk, abilities });
+  const turns = new Turns(shared, {
+    ai,
+    voice,
+    thread,
+    cardFor: (one, isKnown) =>
+      cardFor(one, { isKnown, abilities: abilities(), settings: shared.settings(), drafts: desk.drafts }),
+    readPicture: (id) => pictures.read(id),
+    waitsAgain: (id) => queue.isWaiting(id),
+    hasQuestion: (id) => asks.question?.remarkId === id,
+    settled: (one) => remarks.settled(one),
+  });
+  const changes = new Changes(shared, { asks, changed: () => whole.settingsChanged() });
+  const plugins = new PluginProposals(shared, asks, changes);
+  const reading = new ReadingTools(shared, { journey, eye: needs, abilities, thread });
+  const turn = () => turns.live;
+  const tools = new SessionTools(shared, { reading, drafts, asks, changes, plugins, voice, turn, thread });
+  const intake = new RemarkIntake(shared, {
+    voice,
+    refusal: (begin) => remarks.refusal(begin),
+    rootOf: (begin) => remarks.rootOf(begin),
+    finished: (remark, root, endedAt) => remarks.finished(remark, root, endedAt),
+  });
+  lates.tools.set(tools);
+  lates.remarks.set(remarks);
+  return { queue, remarks, turns, changes, plugins, intake };
+}
+
+const needsPerson = ({ status }: Draft) =>
+  status === "waiting" || status === "failed" || status === "unknown";
+
+function factsOf(parts: Basics & DeskSide & AiSide): StateFacts {
+  const { shared, journey, health, asks, ai, desk, pictures, queue, intake } = parts;
+  const started = ai.health;
+  const voice = health.voice;
+  return {
+    isOn: journey.on,
+    isListening: intake.isListening,
+    steps: journey.log.count,
+    drafting: queue.size,
+    waiting: desk.drafts.filter(needsPerson).length,
+    asks: asks.count,
+    overview: overviewOf({
+      settings: shared.settings(),
+      origin: journey.origin,
+      ai: started ?? health.ai,
+      aiAsksBeforeTools: started?.asksBeforeTools,
+      destination: health.destination,
+      voice: health.installing === undefined ? voice : { ...voice, says: SAYS.voice.installing },
+      installing: health.installing,
+      usedBytes: pictures.usedBytes,
+      settingsFile: shared.ports.settingsFile,
+    }),
+  };
+}
+
+export function assemble(ports: EnginePorts, whole: Whole): Parts {
+  const lates: Lates = { state: late("state"), tools: late("tools"), remarks: late("remarks") };
+  const base = basics(ports, lates);
+  const desks = deskSide(base, lates, whole);
+  const parts = { ...base, ...desks, ...aiSide(base, desks, lates, whole) };
+  const state = new StateTeller(base.shared.send, ports.timers, () => factsOf(parts));
+  lates.state.set(state);
+  return { ...parts, state };
+}

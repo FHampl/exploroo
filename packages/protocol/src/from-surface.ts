@@ -94,6 +94,8 @@ export const Decision = z.discriminatedUnion("action", [
   decision("change", { changes: z.array(SettingChange).min(1).max(20) }),
   decision("undo", { changeId: Id }),
   decision("retry", { remarkId: Id }),
+  /** Throws away a remark that could not be drafted, with its evidence. */
+  decision("forget", { remarkId: Id }),
   /** The one download that needs the person's click. */
   decision("install-voice", {}),
 ]);

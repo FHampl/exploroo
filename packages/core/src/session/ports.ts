@@ -1,0 +1,137 @@
+/** What the session engine needs from the hub. Tests use the fakes in `testing`. */
+import type { AiSettings, ConnectorSettings, DestinationSettings, FromHub } from "@exploroo/protocol";
+import type { Journal } from "../delivery/desk-ports.js";
+import type { Fingerprint } from "../delivery/fingerprint.js";
+import type { PolicyGate } from "../policy/gate.js";
+import type { JsonObject } from "../policy/same-json.js";
+import type {
+  AiAdapter,
+  CallOutcome,
+  Clock,
+  ConnectorCall,
+  Picture,
+  Result,
+  Speaker,
+  SpeechEngine,
+} from "../ports.js";
+import type { SettingsBook } from "../settings/book.js";
+import type { KeptRemark } from "./kept-remark.js";
+
+/** Runs something later. The returned function calls it off. */
+export interface Timers {
+  after(ms: number, run: () => void): () => void;
+}
+
+export interface Health {
+  ready: boolean;
+  says: string;
+  fix?: string;
+}
+
+/** Pictures of open remarks. Refuses past the cap and keeps nothing then (SPD-3.b). */
+export interface EvidenceStore {
+  /** Gives the picture's id. */
+  keep(remarkId: string, picture: Picture): Promise<Result<string>>;
+  read(pictureId: string): Promise<Picture | undefined>;
+  /** Removes every picture of these remarks. */
+  drop(remarkIds: readonly string[]): Promise<void>;
+  /** Removes what a crash left behind. */
+  dropAllExcept(openRemarkIds: readonly string[]): Promise<void>;
+  usedBytes(): Promise<number>;
+}
+
+/** Remarks that are not drafted yet, on disk. `put` resolves only when the remark would survive a crash. */
+export interface RemarkJournal {
+  put(remark: KeptRemark): Promise<void>;
+  all(): Promise<KeptRemark[]>;
+  remove(remarkId: string): Promise<void>;
+}
+
+/** A picture and where the rendered text looks for it, seen from the file with the text. */
+export interface PlacedPicture {
+  path: string;
+  picture: Picture;
+}
+
+export interface FileDelivery {
+  destinationId: string;
+  settings: Extract<DestinationSettings, { kind: "file" }>;
+  /** One rendered issue, to add at the end of the file. */
+  text: string;
+  pictures: PlacedPicture[];
+}
+
+export interface ReportDelivery {
+  destinationId: string;
+  settings: Extract<DestinationSettings, { kind: "report" }>;
+  /** Such as `2026-12-24-1530-shop-test`, without an ending. The same for every issue of one session. */
+  name: string;
+  /** The whole report so far. */
+  text: string;
+  pictures: PlacedPicture[];
+}
+
+/** They make the one call or write the file that the gate has let through already, and decide nothing. */
+export interface Couriers {
+  /** A connector that Exploroo holds. */
+  callConnector(call: ConnectorCall, signal: AbortSignal): Promise<CallOutcome>;
+  writeFile(delivery: FileDelivery, signal: AbortSignal): Promise<CallOutcome>;
+  writeReport(delivery: ReportDelivery, signal: AbortSignal): Promise<CallOutcome>;
+  /** The JSON Schema of the fields of the destination's tool. It is data, never instructions. */
+  toolSchema(destinationId: string, settings: ConnectorSettings): Promise<Result<unknown>>;
+}
+
+/** Keeps AI-written code apart until the person has approved exactly that code. */
+export interface PluginHolder {
+  /** Gives the fingerprint of the code. Nothing runs. */
+  hold(id: string, code: string): Promise<Result<string>>;
+  install(id: string, fingerprint: string): Promise<Result<undefined>>;
+  discard(id: string, fingerprint: string): Promise<void>;
+}
+
+export interface VoicePacks {
+  health(language: string): Promise<Health>;
+  /** The one download. Progress goes from 0 to 1. Resolves when the pack can be used, or says why not. */
+  install(language: string, onProgress: (done: number) => void): Promise<Result<undefined>>;
+}
+
+/** Looks without starting anything, for the overview before a session. */
+export interface HealthProbes {
+  ai(id: string, settings: AiSettings): Promise<Health>;
+  destination(id: string, settings: DestinationSettings): Promise<Health>;
+}
+
+/** Fixed event names with numbers and codes. No remark, page or draft text ever goes in. */
+export interface SessionLog {
+  note(event: string, facts?: Record<string, number | boolean | string>): void;
+  problem(event: string, error: unknown): void;
+}
+
+export interface EnginePorts {
+  /** To the surface. Each message fits the protocol. */
+  send(message: FromHub): void;
+  clock: Clock;
+  timers: Timers;
+  fingerprint: Fingerprint;
+  settings: Pick<SettingsBook, "current" | "file" | "propose" | "approve" | "decline" | "undo">;
+  /** Writes `settings.file` after every applied change and undo. */
+  saveSettings(file: JsonObject): Promise<Result<undefined>>;
+  /** Where the settings file lies, to show in the panel. */
+  settingsFile: string;
+  gate: Pick<PolicyGate, "decide" | "openHook">;
+  /** Undelivered drafts. */
+  drafts: Journal;
+  remarks: RemarkJournal;
+  evidence: EvidenceStore;
+  openAi(settings: AiSettings): AiAdapter;
+  speech: SpeechEngine;
+  voicePacks: VoicePacks;
+  speaker: Speaker;
+  couriers: Couriers;
+  plugins: PluginHolder;
+  probes: HealthProbes;
+  /** Has an issue gone to this destination before? The key changes with the destination's tool and mapping. */
+  deliveredBefore(destinationKey: string): Promise<boolean>;
+  noteDelivered(destinationKey: string): Promise<void>;
+  log: SessionLog;
+}

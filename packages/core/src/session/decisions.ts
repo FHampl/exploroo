@@ -1,0 +1,108 @@
+/** What the person decided in the panel, each taken to the part that carries it out. */
+import type { Decision } from "@exploroo/protocol";
+import type { Result } from "../ports.js";
+import type { Parts } from "./assemble.js";
+import { SAYS } from "./words.js";
+
+type Choice<A extends Decision["action"]> = Extract<Decision, { action: A }>;
+type Refusal = Extract<Result<never>, { ok: false }>;
+
+export class Decisions {
+  readonly #parts: Parts;
+
+  constructor(parts: Parts) {
+    this.#parts = parts;
+  }
+
+  /** Begins at once. What takes time goes on behind, and its failure stops nothing else. */
+  take(decision: Decision): void {
+    this.#parts.shared.guard.run(`decision.${decision.action}`, () => this.#carryOut(decision));
+  }
+
+  async #carryOut(decision: Decision): Promise<void> {
+    const { changes, remarks, health, state } = this.#parts;
+    switch (decision.action) {
+      case "approve":
+        return this.#approve(decision);
+      case "edit":
+        return this.#edit(decision);
+      case "merge":
+        return this.#merge(decision);
+      case "dismiss":
+        return this.#dismiss(decision);
+      case "answer":
+        return this.#answer(decision);
+      case "change":
+        return this.#change(decision);
+      case "undo":
+        return changes.undo(decision.changeId);
+      case "retry":
+        return remarks.retry(decision.remarkId);
+      case "install-voice":
+        health.installVoice();
+        // The panel waits for a state before it lets the button be pressed again.
+        return state.resend();
+    }
+  }
+
+  /** SEC-4: only this click sends, and only the text it was given for. */
+  async #approve({ drafts }: Choice<"approve">): Promise<void> {
+    const results = await this.#parts.desk.approveAll(drafts);
+    results.forEach((result, index) => {
+      const id = drafts[index]?.id;
+      if (!result.ok && id !== undefined) this.#refused(id, result);
+    });
+  }
+
+  async #edit({ draftId, text }: Choice<"edit">): Promise<void> {
+    const edited = await this.#parts.drafts.edit(draftId, text);
+    if (edited.ok) return;
+    const problem = edited.draft ? SAYS.draft.notStored : SAYS.draft.notChanged(edited.problem);
+    this.#refused(draftId, { ok: false, problem });
+  }
+
+  async #merge({ draftIds }: Choice<"merge">): Promise<void> {
+    const { shared, desk, drafts } = this.#parts;
+    const merged = await drafts.merge(draftIds);
+    if (merged.ok) return;
+    for (const draft of draftIds.flatMap((id) => desk.get(id) ?? [])) shared.send({ type: "draft", draft });
+    shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: merged.problem });
+  }
+
+  async #dismiss({ draftIds }: Choice<"dismiss">): Promise<void> {
+    for (const id of draftIds) {
+      const dismissed = await this.#parts.drafts.dismiss(id);
+      if (!dismissed.ok) this.#refused(id, dismissed);
+    }
+  }
+
+  async #answer({ askId, allow }: Choice<"answer">): Promise<void> {
+    const { shared, asks, changes, plugins, remarks } = this.#parts;
+    const ask = asks.get(askId);
+    if (ask?.kind === "change") return changes.answer(askId, allow);
+    if (ask?.kind === "plugin") return plugins.answer(askId, allow);
+    if (ask?.kind !== "question") return;
+    // A question is answered in words. "No" means: go on without an answer.
+    if (allow) shared.send(ask.message);
+    else remarks.skip(askId);
+  }
+
+  async #change({ changes }: Choice<"change">): Promise<void> {
+    const { shared } = this.#parts;
+    const changed = await this.#parts.changes.byPerson(changes);
+    if (!changed.ok) shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: changed.problem });
+  }
+
+  /** Says why nothing happened, and shows the draft again so the panel stops waiting for it. */
+  #refused(draftId: string, { problem, fix }: Refusal): void {
+    const { shared, desk } = this.#parts;
+    const draft = desk.get(draftId);
+    // A delivery that failed is told on the draft itself.
+    if (draft?.problem === problem) return;
+    if (draft) shared.send({ type: "draft", draft });
+    shared.talk.exploroo({
+      id: shared.ports.clock.id("reply"),
+      text: [problem, fix].filter(Boolean).join(" "),
+    });
+  }
+}

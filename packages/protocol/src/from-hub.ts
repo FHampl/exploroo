@@ -58,6 +58,8 @@ export const Reply = z.strictObject({
   /** False while words are still arriving. A later message with the same id replaces the text. */
   final: z.boolean(),
   aloud: z.boolean().default(false),
+  /** The remark was thrown away: take this reply off the panel. */
+  gone: z.boolean().optional(),
   /** A problem reply can offer to try the remark again. */
   problem: z.boolean().default(false),
   /** Present when something was changed at once and can be taken back. */
