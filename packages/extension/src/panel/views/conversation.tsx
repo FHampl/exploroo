@@ -10,6 +10,7 @@ import { DiskLine } from "./disk-line.js";
 import { Earlier, ExchangeView, Thinking } from "./exchange.js";
 import { FirstRemark } from "./first-remark.js";
 import { Logged } from "./logged.js";
+import { Outside } from "./outside.js";
 
 function isUntouched(store: Store, state: StateMessage): boolean {
   const { replies, drafts, asks } = store.model.value;
@@ -40,8 +41,9 @@ export function Conversation({ state }: { state: StateMessage }) {
   const logged = <Logged drafts={loggedDrafts(store.model.value)} />;
   return (
     <>
+      {store.isOutside.value && <Outside />}
       <Unhealthy state={state} />
-      {isUntouched(store, state) && <FirstRemark />}
+      {isUntouched(store, state) && !store.isOutside.value && <FirstRemark />}
       <Earlier exchanges={all.slice(0, -1)} />
       {latest && !isOnDesk && <ExchangeView exchange={latest} />}
       <Thinking drafting={state.drafting} />

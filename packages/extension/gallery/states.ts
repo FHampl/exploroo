@@ -219,6 +219,17 @@ export const STATES: Record<string, Scene> = {
       store.selectedId.value = undefined;
     },
   ),
+  outside: then(three, (panel) =>
+    panel.page({
+      ...PAGE,
+      place: {
+        origin: "https://mail.example.com",
+        address: "https://mail.example.com/inbox",
+        title: "Inbox",
+      },
+    }),
+  ),
+  "outside-first": then(on(state("on", { steps: 1 })), (panel) => panel.page(undefined)),
   "off-signed-out": on(state("off", {}, signedOut)),
   "settings-signed-out": then(on(state("on", {}, signedOut)), (_, store) => {
     store.screen.value = "settings";

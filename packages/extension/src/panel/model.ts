@@ -29,7 +29,9 @@ export function receive(model: Model, message: FromHub): Model {
     case "state":
       return receiveState(model, message);
     case "reply":
-      return { ...model, replies: put(model.replies, message) };
+      return message.gone
+        ? { ...model, replies: model.replies.filter(({ id }) => id !== message.id) }
+        : { ...model, replies: put(model.replies, message) };
     case "draft":
       return message.draft.status === "dismissed"
         ? { ...model, drafts: model.drafts.filter(({ id }) => id !== message.draft.id) }
@@ -39,6 +41,8 @@ export function receive(model: Model, message: FromHub): Model {
         ? { ...model, asks: put(model.asks, message) }
         : { ...model, asks: model.asks.filter(({ id }) => id !== message.id) };
     case "need":
+    case "say":
+    case "hush":
       return model;
   }
 }

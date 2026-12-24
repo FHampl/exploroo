@@ -23,7 +23,8 @@ export function aState(state: StateName): FromHub {
     drafting: 0,
     waiting: 0,
     overview: {
-      sites: [],
+      origin: place.origin,
+      sites: [place.origin],
       ai: choice,
       destination: { ...choice, approval: "enforced" },
       voice: { language: "en", health: choice.health },

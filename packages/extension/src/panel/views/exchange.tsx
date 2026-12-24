@@ -2,7 +2,7 @@
 import type { ReplyMessage } from "@exploroo/protocol";
 import { Drawing } from "../../design/icons.js";
 import { Dots } from "../../design/signs.js";
-import { retry, undo } from "../actions.js";
+import { forget, retry, undo } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Said } from "../parts/said.js";
 import type { Exchange } from "../reading.js";
@@ -33,6 +33,7 @@ export function Changed({ made }: { made: NonNullable<ReplyMessage["undo"]> }) {
 export function Answer({ reply }: { reply: ReplyMessage }) {
   const store = useStore();
   const { remarkId } = reply;
+  const isWaiting = !canAct(store) || store.busy.value.has(reply.id);
   return (
     <div class="speech">
       <span class="label label-row">
@@ -41,14 +42,24 @@ export function Answer({ reply }: { reply: ReplyMessage }) {
       </span>
       <p class="answer">{reply.text}</p>
       {reply.problem && remarkId && (
-        <button
-          type="button"
-          class="side"
-          disabled={!canAct(store) || store.busy.value.has(reply.id)}
-          onClick={() => retry(store, reply.id, remarkId)}
-        >
-          {talk.retry}
-        </button>
+        <div class="buttons">
+          <button
+            type="button"
+            class="side"
+            disabled={isWaiting}
+            onClick={() => retry(store, reply.id, remarkId)}
+          >
+            {talk.retry}
+          </button>
+          <button
+            type="button"
+            class="link"
+            disabled={isWaiting}
+            onClick={() => forget(store, reply.id, remarkId)}
+          >
+            {talk.forget}
+          </button>
+        </div>
       )}
       {reply.undo && <Changed made={reply.undo} />}
     </div>

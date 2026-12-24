@@ -1,6 +1,7 @@
 /** Before a session: what it will use, the one button that starts it, and what happens while it is on. */
 import type { Overview } from "@exploroo/protocol";
 import { start } from "../actions.js";
+import { isAllowed } from "../coverage.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
 import { HealthNote, VoiceInstall } from "../parts/health.js";
@@ -63,7 +64,7 @@ export function Off({ overview }: { overview: Overview }) {
           {store.isStarting.value ? off.starting : off.start}
         </button>
         {store.notice.value && <p role="alert">{store.notice.value}</p>}
-        {origin && site && !overview.sites.includes(origin) && !store.notice.value && (
+        {origin && site && !isAllowed(overview, origin) && !store.notice.value && (
           <p class="note">{off.willAsk(site)}</p>
         )}
       </div>

@@ -1,9 +1,11 @@
 /** The panel's memory: signals fed by the hub and the browser. Views read it, `actions.ts` acts on it. */
 import type { AskMessage, Draft, FromHub } from "@exploroo/protocol";
 import { batch, computed, type Signal, signal } from "@preact/signals";
+import { isElsewhere } from "./coverage.js";
 import type { AnswerTo, Capture, HubLink, LinkStatus, PageInfo, PanelHost } from "./link.js";
 import { EMPTY, type Model, receive } from "./model.js";
 import { newsOf, openDrafts } from "./reading.js";
+import { WORDS } from "./words.js";
 
 /** Marks the voice download as asked for. It has no id of its own. */
 export const VOICE_INSTALL = "install-voice";
@@ -14,11 +16,14 @@ function createSignals() {
   const model = signal<Model>(EMPTY);
   const selectedId = signal<string | undefined>(undefined);
   const drafts = computed(() => openDrafts(model.value));
+  const page = signal<PageInfo | undefined>(undefined);
   return {
     model,
     drafts,
     status: signal<LinkStatus>("connecting"),
-    page: signal<PageInfo | undefined>(undefined),
+    page,
+    /** The tab shows a site outside the session, so nothing is captured there. */
+    isOutside: computed(() => isElsewhere(model.value.state, page.value)),
     /** The last page seen, so a correction can be typed from another tab. */
     lastPage: signal<PageInfo | undefined>(undefined),
     pointing: signal(false),
@@ -54,6 +59,8 @@ export interface Store extends Signals {
   caret: { at: number };
   /** When the talk button went down. Undefined while it is up. */
   press: { at: number | undefined };
+  /** The latest decision on each id, so that only its own wait can end. */
+  waits: Map<string, object>;
   dispose(): void;
 }
 
@@ -139,6 +146,7 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     host,
     caret: { at: 0 },
     press: { at: undefined },
+    waits: new Map(),
     dispose: () => {},
   };
   const stops = [
@@ -149,12 +157,15 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     }),
     host.onPage((page) => {
       signals.page.value = page;
-      if (page) signals.lastPage.value = page;
+      if (page && !signals.isOutside.value) signals.lastPage.value = page;
     }),
     host.onPointing((on) => {
       signals.pointing.value = on;
     }),
     host.onCapture((capture) => onCapture(store, capture)),
+    signals.isOutside.subscribe((isOutside) => {
+      if (isOutside) signals.news.value = WORDS.outside.news;
+    }),
   ];
   store.dispose = () => {
     for (const stop of stops) stop();
@@ -176,4 +187,6 @@ export function aboutOf(store: Store): AnswerTo | undefined {
 }
 
 export const canAct = (store: Store) => store.status.value === "connected";
+/** Talking and pointing need a page of the session. */
+export const canCapture = (store: Store) => canAct(store) && !store.isOutside.value;
 export const isListening = (store: Store) => store.capture.value?.mode === "voice";

@@ -1,5 +1,5 @@
 /** Push to talk: hold and release, or tap once to start and once to send. The microphone never stays open by accident. */
-import { canAct, isListening, openQuestion, type Store } from "./store.js";
+import { canCapture, isListening, openQuestion, type Store } from "./store.js";
 import { WORDS } from "./words.js";
 
 /** A press shorter than this is a tap. Nobody says a remark in it. */
@@ -29,7 +29,7 @@ export function pressTalk(store: Store, now: number): void {
     close(store, "send");
     return;
   }
-  if (!canAct(store) || store.press.at !== undefined) return;
+  if (!canCapture(store) || store.press.at !== undefined) return;
   store.press.at = now;
   void open(store);
 }
@@ -48,7 +48,7 @@ export function toggleTalk(store: Store): void {
     close(store, "send");
     return;
   }
-  if (!canAct(store)) return;
+  if (!canCapture(store)) return;
   store.isLatched.value = true;
   void open(store);
 }

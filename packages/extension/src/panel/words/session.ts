@@ -69,6 +69,16 @@ export const SESSION_WORDS = {
     ],
   },
 
+  outside: {
+    title: "This site is not part of the session",
+    nothing: "Nothing is captured here, so talking and pointing are off. Your drafts still work.",
+    news: "This site is not part of the session. Nothing is captured here.",
+    add: "Add this site",
+    refused:
+      "Chrome did not get your permission for this site, so it was not added. Press Add this site to be asked again.",
+    notHere: "This page cannot be added. Open the app you want to test in this tab.",
+  },
+
   link: {
     connecting: "Connecting to Exploroo on this computer.",
     missingLead: "One step is left: connect this panel to your computer.",
@@ -117,6 +127,7 @@ export const SESSION_WORDS = {
         : "Your AI is reading the remark. Keep testing.",
     earlier: (amount: number) => `Earlier, ${count(amount, "remark")}`,
     retry: "Try again",
+    forget: "Throw it away",
     undo: "Undo",
     undoOf: (what: string) => `Undo: ${what}`,
   },

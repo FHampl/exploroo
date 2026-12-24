@@ -4,7 +4,7 @@ import { useEffect } from "preact/hooks";
 import { Drawing } from "../../design/icons.js";
 import type { Capture } from "../link.js";
 import { useStore } from "../parts/context.js";
-import { canAct, isListening } from "../store.js";
+import { canCapture, isListening } from "../store.js";
 import { pressTalk, releaseTalk, throwAwayTalk, toggleTalk } from "../talk.js";
 import { WORDS } from "../words.js";
 
@@ -30,7 +30,7 @@ export function TalkButton() {
       type="button"
       class="talk"
       aria-pressed={isOpen}
-      disabled={!canAct(store)}
+      disabled={!isOpen && !canCapture(store)}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);

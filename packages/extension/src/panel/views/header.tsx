@@ -15,7 +15,8 @@ function presentState(store: Store): { state: StateName; word: string } {
 }
 
 function whereOf(store: Store): { site: string; title: string } {
-  const place = store.page.value?.place;
+  // The title of a page outside the session is not ours to show beside the session's site.
+  const place = store.isOutside.value ? undefined : store.page.value?.place;
   const origin = store.model.value.state?.overview.origin ?? place?.origin ?? "";
   return { site: origin.replace(/^https?:\/\//, ""), title: place?.title ?? "" };
 }

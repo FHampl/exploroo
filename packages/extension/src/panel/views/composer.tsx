@@ -4,7 +4,15 @@ import { Drawing } from "../../design/icons.js";
 import { MarkTag } from "../../design/kind.js";
 import { clearTyped, removeMark, sendTyped } from "../actions.js";
 import { useStore } from "../parts/context.js";
-import { aboutOf, canAct, hasTypedWords, isListening, openQuestion, type Store } from "../store.js";
+import {
+  aboutOf,
+  canAct,
+  canCapture,
+  hasTypedWords,
+  isListening,
+  openQuestion,
+  type Store,
+} from "../store.js";
 import { WORDS } from "../words.js";
 import { TalkButton, TalkTimer } from "./talk-button.js";
 
@@ -109,7 +117,7 @@ function Typing({ isWriting }: { isWriting: boolean }) {
         type="button"
         class="point"
         aria-pressed={isPointing}
-        disabled={!canAct(store)}
+        disabled={!canCapture(store)}
         onClick={() => store.host.setPointing(!isPointing)}
       >
         <Drawing of="point" />
@@ -147,7 +155,9 @@ export function Composer() {
       {store.notice.value && <p role="alert">{store.notice.value}</p>}
       {!isOpen && <About />}
       {!isOpen && <Marks />}
-      {!isOpen && store.pointing.value && !isWriting && <p class="note">{say.pointing}</p>}
+      {!isOpen && store.pointing.value && !store.isOutside.value && !isWriting && (
+        <p class="note">{say.pointing}</p>
+      )}
       <div class={isWriting ? "bar-row bar-writing" : "bar-row"}>
         {(isOpen || !hasTypedWords(store)) && <TalkButton />}
         {isOpen && capture ? <TalkTimer capture={capture} /> : <Typing isWriting={isWriting} />}

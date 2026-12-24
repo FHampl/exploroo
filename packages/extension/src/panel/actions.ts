@@ -1,13 +1,28 @@
 /** What a person can do in the panel, each as the one protocol message or browser call it stands for. */
 import type { AskMessage, Decision, Draft, DraftText, SettingChange } from "@exploroo/protocol";
 import { batch } from "@preact/signals";
+import { covers } from "./coverage.js";
 import { canApproveUnopened } from "./first-look.js";
+import type { PageInfo } from "./link.js";
 import { aboutOf, canAct, type Store, VOICE_INSTALL, without } from "./store.js";
 import { WORDS } from "./words.js";
 
 type Choice<A extends Decision["action"]> = Omit<Extract<Decision, { action: A }>, "type">;
 
-/** Sends a decision once. What it touches stays busy until the hub answers, so a second click does nothing. */
+/** Long enough for any answer that names the decision. A refusal may come as a reply that does not. */
+const LONGEST_WAIT_MS = 5000;
+
+function endWaitLater(store: Store, ids: string[]): void {
+  const wait = {};
+  for (const id of ids) store.waits.set(id, wait);
+  setTimeout(() => {
+    const own = ids.filter((id) => store.waits.get(id) === wait);
+    for (const id of own) store.waits.delete(id);
+    store.busy.value = new Set([...store.busy.value].filter((id) => !own.includes(id)));
+  }, LONGEST_WAIT_MS);
+}
+
+/** Sends a decision once. What it touches stays busy until the hub answers or the wait ends, so a second click does nothing. */
 function decide(
   store: Store,
   choice: { [A in Decision["action"]]: Choice<A> }[Decision["action"]],
@@ -16,6 +31,7 @@ function decide(
   const isBusy = ids.some((id) => store.busy.value.has(id));
   if (!canAct(store) || isBusy) return false;
   store.busy.value = new Set([...store.busy.value, ...ids]);
+  if (ids.length > 0) endWaitLater(store, ids);
   store.link.send({ type: "decision", ...choice } as Decision);
   return true;
 }
@@ -82,6 +98,11 @@ export function retry(store: Store, replyId: string, remarkId: string): void {
   decide(store, { action: "retry", remarkId }, [replyId]);
 }
 
+/** Throws away the remark that a problem had kept. */
+export function forget(store: Store, replyId: string, remarkId: string): void {
+  decide(store, { action: "forget", remarkId }, [replyId]);
+}
+
 export function choose(store: Store, id: string, isChosen: boolean): void {
   const chosen = store.chosen.value ?? new Set<string>();
   store.chosen.value = isChosen ? new Set([...chosen, id]) : without(chosen, id);
@@ -107,19 +128,32 @@ export function installVoice(store: Store): void {
   decide(store, { action: "install-voice" }, [VOICE_INSTALL]);
 }
 
-export async function start(store: Store): Promise<void> {
+async function askToStart(store: Store, says: { refused: string; notHere: string }): Promise<void> {
   store.notice.value = "";
   store.isStarting.value = true;
   const result = await store.host.startSession();
   store.isStarting.value = false;
-  if (result === "refused") store.notice.value = WORDS.off.refused;
-  if (result === "not-here") store.notice.value = WORDS.off.notHere;
+  if (result === "refused") store.notice.value = says.refused;
+  if (result === "not-here") store.notice.value = says.notHere;
+}
+
+export const start = (store: Store) => askToStart(store, WORDS.off);
+
+/** Starting on a page outside the running session adds its site. */
+export const addSite = (store: Store) => askToStart(store, WORDS.outside);
+
+/** The page a typed remark belongs to. From a page outside the session it is the last one inside, never the one in front. */
+function pageOfTyped(store: Store): PageInfo | undefined {
+  const { state } = store.model.value;
+  const isInside = (page: PageInfo | undefined) =>
+    page && (!state || state.state === "off" || covers(state, page));
+  return [store.page.value, store.lastPage.value].find(isInside);
 }
 
 /** Sends the typed remark as a begin, its marks and an end. */
 export function sendTyped(store: Store): void {
   const text = store.typed.value.trim();
-  const page = store.page.value ?? store.lastPage.value;
+  const page = pageOfTyped(store);
   if (!text || !canAct(store)) return;
   if (!page) {
     store.notice.value = WORDS.input.noPage;

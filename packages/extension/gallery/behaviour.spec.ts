@@ -120,7 +120,7 @@ test("[CHO-1.c] the AI is switched in settings and the drafts are still there", 
   await page.getByRole("button", { name: "Remove https://staging" }).click();
   expect(await sentBy(page)).toMatchObject([
     { action: "change", changes: [{ path: ["ai"], value: "codex" }] },
-    { action: "change", changes: [{ path: ["sites", "1"], value: null }] },
+    { action: "change", changes: [{ path: ["sites", "https://staging.orders.example"], value: null }] },
   ]);
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("article")).toContainText("Order total");
@@ -142,4 +142,25 @@ test("[SPD-5.b] a missing sign-in shows its command, and a missing voice one but
   await expect(page.locator(".command code").first()).toHaveText("exploroo connect team");
   await page.getByRole("button", { name: "Install the voice" }).click();
   expect(await sentBy(page)).toEqual([{ type: "decision", action: "install-voice" }]);
+});
+
+test("[SEC-1.a] outside the session's sites talk and point are off, drafts work and the site can be added", async ({
+  page,
+}) => {
+  await openState(page, "outside");
+  await expect(page.getByRole("heading", { name: "This site is not part of the session" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hold to talk" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Point" })).toBeDisabled();
+  await expect(page.locator("header")).not.toContainText("Inbox");
+  await page.getByRole("button", { name: "Add this site" }).click();
+  expect(await callsBy(page)).toEqual(["start"]);
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  expect(await sentBy(page)).toMatchObject([{ action: "approve", drafts: [{ id: "total" }] }]);
+});
+
+test("[CHO-1.d] a remark kept by a problem can be thrown away", async ({ page }) => {
+  await openState(page, "failed");
+  await page.getByRole("button", { name: "Throw it away" }).click();
+  expect(await sentBy(page)).toEqual([{ type: "decision", action: "forget", remarkId: "r9" }]);
+  await expect(page.getByRole("button", { name: "Try again" })).toBeDisabled();
 });

@@ -31,6 +31,8 @@ const NAMES = [
   "settings",
   "first-here",
   "first-in-list",
+  "outside",
+  "outside-first",
   "off-signed-out",
   "settings-signed-out",
   "settings-changed",

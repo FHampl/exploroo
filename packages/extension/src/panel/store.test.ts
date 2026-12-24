@@ -1,6 +1,6 @@
 /** Proves that what a person does becomes exactly the right protocol message, once. */
 import { FromSurface } from "@exploroo/protocol";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import {
   approve,
   approveAll,
@@ -8,16 +8,20 @@ import {
   clearTyped,
   dismiss,
   edit,
+  forget,
   installVoice,
   merge,
   openDraft,
   removeMark,
+  retry,
   sendTyped,
   start,
 } from "./actions.js";
 import { markSeen } from "./first-look.js";
 import { issueChanges } from "./settings/issue-words.js";
 import { aDraft, aMark, aQuestion, aReply, aSession, aState } from "./test-kit.js";
+
+afterEach(() => vi.useRealTimers());
 
 test("[SEC-4.b] an approval names the fingerprint that was shown, not a newer one", () => {
   const { panel, store } = aSession();
@@ -195,4 +199,37 @@ test("[CUS-2.a] settings send only what differs, and emptied labels are removed"
     { path: ["issue", "labels", "bug"], value: [] },
     { path: ["issue", "priority", "improvement"], value: "low" },
   ]);
+});
+
+test("[ISS-5.c] a draft whose approval got only a problem reply can be approved again after a few seconds", () => {
+  vi.useFakeTimers();
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"));
+  approve(store, store.drafts.value);
+  panel.say(aReply("p", "That draft changed since you saw it.", { problem: true }));
+  approve(store, store.drafts.value);
+  expect(panel.sent).toHaveLength(1);
+  vi.advanceTimersByTime(6000);
+  approve(store, store.drafts.value);
+  expect(panel.sent).toHaveLength(2);
+});
+
+test("[ISS-5.d] an earlier wait does not cut a later one short", () => {
+  vi.useFakeTimers();
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"));
+  approve(store, store.drafts.value);
+  vi.advanceTimersByTime(4000);
+  panel.say(aDraft("a", { status: "failed" }));
+  approve(store, store.drafts.value);
+  vi.advanceTimersByTime(3000);
+  expect(store.busy.value.has("a")).toBe(true);
+});
+
+test("[CHO-1.d] a kept remark is thrown away once, and not retried on the way", () => {
+  const { panel, store } = aSession();
+  panel.say(aReply("p", "Your AI is signed out.", { problem: true, remarkId: "r1" }));
+  forget(store, "p", "r1");
+  retry(store, "p", "r1");
+  expect(panel.sent).toEqual([{ type: "decision", action: "forget", remarkId: "r1" }]);
 });

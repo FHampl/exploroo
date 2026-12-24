@@ -72,3 +72,11 @@ test("[SPD-4.a] a new draft, a failure and a new state are announced once, with 
   expect(newsOf(after(aState("on")), after(aState("thinking")), aState("thinking"))).toBe("thinking");
   expect(openDrafts(waiting)).toHaveLength(1);
 });
+
+test("[TLK-1.a] the live words of a remark that was thrown away leave the panel, unannounced", () => {
+  const words = aReply("w", "This tot", { from: "you", final: false });
+  const gone = aReply("w", "", { gone: true });
+  const model = after(words, aReply("other", "Stays"), gone);
+  expect(model.replies.map(({ id }) => id)).toEqual(["other"]);
+  expect(newsOf(after(words), model, gone)).toBe("");
+});

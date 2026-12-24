@@ -45,12 +45,14 @@ export function newsOf(before: Model, after: Model, message: FromHub): string {
     case "state":
       return before.state?.state === message.state ? "" : WORDS.state[message.state];
     case "reply":
-      return message.from === "exploroo" && message.final ? message.text : "";
+      return message.from === "exploroo" && message.final && !message.gone ? message.text : "";
     case "draft":
       return draftNews(before, after, message.draft);
     case "ask":
       return message.open ? WORDS.news.ask(message.kind, message.title) : "";
     case "need":
+    case "say":
+    case "hush":
       return "";
   }
 }

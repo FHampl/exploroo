@@ -14,20 +14,20 @@ const { settings: say } = WORDS;
 
 export function Sites({ sites }: { sites: string[] }) {
   const store = useStore();
-  // Removed by place in the list, so what is set for the other sites stays as it is.
-  const remove = (place: number) => change(store, [{ path: ["sites", String(place)], value: null }]);
+  // Named by its address, so a list that changed meanwhile never loses another site.
+  const remove = (site: string) => change(store, [{ path: ["sites", site], value: null }]);
   return (
     <Section title={say.sites.title}>
       {sites.length > 0 && (
         <ul class="rows">
-          {sites.map((site, place) => (
+          {sites.map((site) => (
             <li key={site} class="option">
               <span class="site">{site}</span>
               <button
                 type="button"
                 class="link"
                 aria-label={say.sites.remove(site)}
-                onClick={() => remove(place)}
+                onClick={() => remove(site)}
               >
                 {say.remove}
               </button>
