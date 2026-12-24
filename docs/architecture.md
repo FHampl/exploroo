@@ -30,7 +30,7 @@ Eleven parts, each with one job and one thing it must never do. The first three 
 | In-page layer | Highlights the element under the pointer, draws marks, records the path and what you point at | A content script on allowed sites, isolated from the page’s own scripts | Hold secrets, call the network or show an approval |
 | Panel | Shows the conversation, drafts, approvals, settings and what Exploroo is doing | Chrome’s side panel, an extension page the tested page cannot touch | Load remote code |
 | Worker | Routes messages, takes screenshots, opens the microphone, holds the connection to the hub | The extension’s service worker and a hidden extension document | Keep session data once the hub has it |
-| Session | Keeps the path, the queue of remarks and the evidence | Hub, in memory | Write to disk, except the pending journal |
+| Session | Keeps the path, the queue of remarks and the evidence | Hub, in memory. The browser starts a small relay, and the hub runs beside it, so a session survives a restart of the extension's worker | Write to disk, except the pending journal |
 | Context builder | Builds the context card and answers the AI’s requests for detail | Hub | Send data that has not passed redaction |
 | AI adapters | Speak to the agent on your machine or to a model over an API | Hub | Approve a tool call or change a setting itself |
 | Policy gate | Answers allow, ask or deny for every side effect | Hub, one module | Be bypassed. Nothing else may let a connector call through, call a plug-in or write settings |
@@ -167,7 +167,7 @@ Each of the nine boundaries in the requirements is enforced in code and proved b
 
 | Boundary | Enforced by | Proved by |
 |---|---|---|
-| Captures only while a session is visibly on, and only in the apps and sites you allowed | Chrome grants access to each site through its own prompt, and the in-page layer runs only there. Screenshots need Chrome’s active-tab grant, which exists only where you invoked the extension. The hub drops events from any other origin. The state indicator is drawn whenever capture is on | A site that is not allowed produces no events. Capture ends with the session |
+| Captures only while a session is visibly on, and only in the apps and sites you allowed | Chrome grants access to each site through its own prompt, and the in-page layer runs only there. Screenshots need Chrome’s active-tab grant, which exists only where you invoked the extension. After a move to another site the panel asks for that click again, and until then a draft goes without a picture and says so. The hub drops events from any other origin. The state indicator is drawn whenever capture is on | A site that is not allowed produces no events. Capture ends with the session |
 | Your voice stays on the device | Speech engines run on the device only. No AI adapter and no connector call has a message type for audio | A voice session still transcribes with the network cut. A schema check shows adapters cannot carry audio |
 | Data goes only to the AI and destination you chose, with no telemetry | The hub’s outbound calls pass one module with an allow-list built from your settings. The extension declares no remote hosts and holds no analytics code | A session behind a recording proxy shows only the chosen hosts. CI checks the manifest and the dependency list |
 | Nothing is logged until you approve | Only the delivery hook can have a connector’s issue tool called, and it fires only with an approval record for the exact text of the draft. The gate refuses that tool at any other time. With a connector on an agent, this holds where the agent asks before each tool call | An unapproved draft never reaches a fake connector, whether the hub or an agent makes the call. Text changed after approval is refused |
@@ -211,7 +211,7 @@ Twelve budgets define fast and small. They are targets to validate in the spikes
 | Memory | The last 200 steps of the path, and evidence only for open remarks | Unit test |
 | Disk after delivery | 0 MB | Browser test |
 | Disk while remarks wait | 200 MB cap by default | Browser test |
-| Hub when no session is on | No process. Chrome starts it on demand | Browser test |
+| Hub when no session is on | No process. Chrome starts it on demand, and it ends within seconds of the last connection | Browser test |
 | Install size | 50 MB for the hub without speech packs | Release check |
 
 Two mechanisms carry the responsiveness. Capture never waits for the AI: the mark, the transcript and the screenshot are taken locally at the moment you act. The AI works through a queue, so a slow reply delays a draft and never your next remark.

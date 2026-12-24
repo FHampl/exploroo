@@ -1,0 +1,11 @@
+<!doctype html><title>errors</title><body><img src="/missing?img"><script nonce="x">
+console.error('early console.error', { a: 1 });
+console.warn('a warning');
+setTimeout(() => { throw new TypeError('uncaught boom'); }, 20);
+Promise.reject(new Error('rejected boom'));
+fetch('/missing?fetch'); fetch('/boom?fetch'); fetch('/reset?fetch').catch(() => {});
+fetch('http://127.0.0.1:1/refused').catch(() => {});
+fetch(`http://b.test:${location.port}/missing?cross`, { mode: 'no-cors' });
+fetch(`http://b.test:${location.port}/missing?cors`).catch(() => {});
+const x = new XMLHttpRequest(); x.open('GET', '/missing?xhr'); x.send();
+</script></body>

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Exploroo bridge spike",
+  "version": "0.0.1",
+  "minimum_chrome_version": "116",
+  "background": { "service_worker": "worker.js" },
+  "action": { "default_title": "Exploroo" },
+  "side_panel": { "default_path": "panel.html" },
+  "permissions": ["activeTab", "scripting", "sidePanel", "nativeMessaging", "offscreen", "storage", "webRequest", "tabs", "tabCapture"],
+  "optional_host_permissions": ["http://*/*", "https://*/*", "<all_urls>"],
+  "commands": { "talk": { "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y" }, "description": "Talk" } }
+}
