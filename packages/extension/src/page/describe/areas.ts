@@ -25,9 +25,13 @@ export function keyIn(data: unknown): string | undefined {
   return typeof key === "string" && key.length > 0 && key.length <= 100 ? key : undefined;
 }
 
+/** Not `randomUUID`, which is missing on every plain http site except localhost. */
+const freshKey = () =>
+  Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join("-");
+
 /** The key goes into the frame, and only the layer inside knows what to do with it. */
 function areaOf(frame: HTMLIFrameElement): FrameArea {
-  const key = crypto.randomUUID();
+  const key = freshKey();
   frame.contentWindow?.postMessage({ explorooFrame: key }, "*");
   const box = boxOf(frame);
   const style = getComputedStyle(frame);

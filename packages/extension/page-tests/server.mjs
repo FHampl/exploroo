@@ -1,4 +1,4 @@
-/** Serves the fixture pages. One server, three hosts: localhost and 127.0.0.1 are covered, blocked.localhost is not. */
+/** Serves the fixture pages. One server, four hosts: of these only blocked.localhost is not covered. */
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 

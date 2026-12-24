@@ -72,7 +72,8 @@ test("[TLK-1.b] [DSN-1.b] pointing and marking work by keyboard alone", async ({
   await expect.poll(async () => (await tab.marks()).map(({ number }) => number)).toEqual(["1"]);
   expect((await tab.said("mark"))[0]).toMatchObject({ how: "picked", target: { testId: "refresh" } });
   expect((await seenByApp(tab)).filter((key) => !["Shift"].includes(key))).toEqual([]);
-  expect(await tab.steps()).toEqual(["open Orders"]);
+  // Steps are sent together after a moment, and this test can be quicker.
+  await expect.poll(() => tab.steps()).toEqual(["open Orders"]);
 });
 
 test("[DSN-1.b] the keyboard finds its way into a frame and back", async ({ open }) => {

@@ -44,6 +44,17 @@ describe("places", () => {
     expect(tag.y).toBeGreaterThanOrEqual(2);
   });
 
+  test("[DSN-1.a] a circle stays within 6 px of an icon button and leaves words more room", () => {
+    const icon = strokeBox({ x: 100, y: 100, width: 30, height: 30 }, "bug", view);
+    expect(icon).toEqual({ x: 94, y: 94, width: 42, height: 42 });
+    expect(strokeBox({ x: 100, y: 100, width: 70, height: 20 }, "bug", view)).toEqual({
+      x: 84,
+      y: 92,
+      width: 102,
+      height: 36,
+    });
+  });
+
   test("[CTX-3.c] a number does not cover the number of a neighbour", () => {
     const stroke = strokeBox(box, "bug", view);
     const first = tagSpot(stroke, [], view);

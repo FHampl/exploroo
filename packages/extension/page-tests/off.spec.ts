@@ -1,7 +1,7 @@
 /** A session that is off leaves nothing in the page, and one that is on always shows it. */
 // biome-ignore-all lint/suspicious/noConsole: the page's console is what is tested
 
-import { expect, POINTING, RUNNING, type Tab, test } from "./open.js";
+import { expect, launch, openTab, POINTING, RUNNING, type Tab, test } from "./open.js";
 
 /** What the page itself can notice of the layer. */
 const footprint = (tab: Tab) =>
@@ -106,4 +106,15 @@ test("[SEC-1.a] a page from the back-forward cache asks again whether the sessio
   await tab.page.goBack();
   await expect.poll(() => tab.page.title()).toBe("Orders");
   await expect.poll(() => tab.looks()).toEqual([]);
+});
+
+test("[SEC-1.a] when the extension is replaced, its old layer leaves a page nobody touches", async () => {
+  const browser = await launch();
+  const tab = await openTab(browser, "app.html", { state: POINTING });
+  await expect.poll(async () => (await tab.look())?.isUp).toBe(true);
+  // Told only now, so nothing is left to send and only the layer's own look can notice.
+  await expect.poll(() => tab.steps()).toEqual(["open Orders"]);
+  await browser.worker.evaluate(() => chrome.runtime.reload()).catch(() => undefined);
+  await expect.poll(async () => (await footprint(tab)).children).toEqual(CLEAN.children);
+  await browser.close();
 });

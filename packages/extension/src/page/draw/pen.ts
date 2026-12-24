@@ -55,9 +55,14 @@ export function strokeFor(kind: Kind, size: Pick<Box, "width" | "height">, seed:
   return kind === "question" ? wave(size.width, size.height) : circle(size.width, size.height, seed);
 }
 
-/** How far a mark reaches beyond what it marks. */
-export function reachOf(kind: Kind): { x: number; y: number } {
-  return kind === "bug" ? { x: 16, y: 8 } : { x: 4, y: 8 };
+/** Up to this width a thing is small, such as an icon button with others right beside it. */
+const SMALL = 40;
+
+/** How far a mark reaches beyond what it marks. A circle leaves words more room than it leaves an icon. */
+export function reachOf(kind: Kind, width: number): { x: number; y: number } {
+  if (kind !== "bug") return { x: 4, y: 8 };
+  const room = Math.max(0, width - SMALL);
+  return { x: Math.min(16, 6 + room / 2), y: Math.min(8, 6 + room / 10) };
 }
 
 const SVG = "http://www.w3.org/2000/svg";

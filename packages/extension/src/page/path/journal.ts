@@ -11,11 +11,13 @@ const PATIENCE = 20;
 
 export type NewStep = Pick<Step, "kind" | "target">;
 
-/** The title appears a moment after the address. While the address is the same, the newest title is the right one. */
-function withTitle(step: Step): Step {
-  const place = placeNow();
-  const isPage = step.kind === "open" || step.kind === "navigate";
-  return isPage && step.place.address === place.address ? { ...step, place } : step;
+const isPage = ({ kind }: Pick<Step, "kind">) => kind === "open" || kind === "navigate";
+
+/** The title appears a moment after the address, so the newest title is the last page's. Earlier pages keep theirs. */
+function withTitle(steps: Step[]): Step[] {
+  const last = steps.findLastIndex(isPage);
+  const { title } = placeNow();
+  return steps.map((step, index) => (index === last ? { ...step, place: { ...step.place, title } } : step));
 }
 
 export class Journal {
@@ -30,7 +32,9 @@ export class Journal {
   }
 
   step(step: NewStep): void {
-    this.#steps = [...this.#steps.map(withTitle), { at: Date.now(), place: placeNow(), ...step }];
+    this.#steps = [...withTitle(this.#steps), { at: Date.now(), place: placeNow(), ...step }];
+    // The title of a new page needs the whole wait, also when something before it is about to be sent.
+    if (step.kind === "navigate") this.#stopWaiting();
     if (this.#steps.length >= MOST) this.flush();
     else this.#soon();
   }
@@ -43,12 +47,16 @@ export class Journal {
   }
 
   flush(): void {
-    clearTimeout(this.#timer);
-    this.#timer = 0;
+    this.#stopWaiting();
     if (this.#steps.length === 0 && this.#trouble.length === 0) return;
-    this.#send(this.#steps.map(withTitle), this.#trouble);
+    this.#send(withTitle(this.#steps), this.#trouble);
     this.#steps = [];
     this.#trouble = [];
+  }
+
+  #stopWaiting(): void {
+    clearTimeout(this.#timer);
+    this.#timer = 0;
   }
 
   #soon(): void {

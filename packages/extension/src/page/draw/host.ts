@@ -2,6 +2,7 @@
 import { shadowOf } from "../dom/tree.js";
 import { layerSheet } from "./styles.js";
 
+const LOOKS_PER_PROBE = 4;
 const FIGHT = { removals: 5, within: 2000 };
 
 function make(id: string): HTMLDivElement {
@@ -33,6 +34,8 @@ export class Host {
   #isHiding = false;
   #isRunning = false;
   #isRaising = false;
+  #under: Element | null = null;
+  #looks = 0;
 
   constructor() {
     const root = this.element.attachShadow({ mode: "closed" });
@@ -108,8 +111,16 @@ export class Host {
     });
   }
 
-  /** Makes the ruler hittable for one synchronous question: is something drawn above us here? */
+  /**
+   * Whether something is drawn above us here. The ruler becomes hittable for one synchronous question, and that makes
+   * the browser draw a frame. So while the same thing of the page lies here, it asks only every few looks.
+   */
   isCovered(x: number, y: number): boolean {
+    const under = document.elementFromPoint(x, y);
+    this.#looks += 1;
+    if (under === this.#under && this.#looks < LOOKS_PER_PROBE) return false;
+    this.#under = under;
+    this.#looks = 0;
     this.#ruler.className = "probe";
     const top = document.elementFromPoint(x, y);
     this.#ruler.className = "";

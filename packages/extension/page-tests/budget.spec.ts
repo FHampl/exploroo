@@ -78,11 +78,13 @@ test("[SPD-1.b] standing still costs under 1% of the main thread, with marks and
   await tab.page.mouse.move(x, y);
   const cdp = await tab.page.context().newCDPSession(tab.page);
   await cdp.send("Performance.enable");
-  // A measurement needs its time. This is the one wait of the suite that is fixed.
-  const withMarks = await busy(cdp, 2500);
+  // A measurement needs its time. This is the one wait of the suite that is fixed. The first part is still the arriving
+  // pointer and not rest, so it does not count.
+  await busy(cdp, 700);
+  const withMarks = await busy(cdp, 2000);
   await tab.change(RUNNING);
   await tab.stop();
-  const without = await busy(cdp, 2500);
+  const without = await busy(cdp, 1500);
   console.log(`idle: ${withMarks.toFixed(2)}% with three marks, ${without.toFixed(2)}% with the session off`);
   expect(withMarks - without).toBeLessThan(1);
 });

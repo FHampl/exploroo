@@ -7,7 +7,7 @@ import { createPen, type Point, smooth, strokeFor } from "./pen.js";
 import { isInView, strokeBox, TAG, tagSpot } from "./place.js";
 import { wholeOf } from "./region.js";
 
-/** As long as `--drawn`, with room for a busy page. Afterwards nothing can start the stroke again. */
+/** Longer than `--drawn`, for a stroke whose end is never reported, such as with reduced motion. */
 const DRAWN_MS = 400;
 
 export interface NewMark {
@@ -153,7 +153,9 @@ export class Marks {
   #dress({ node, tag, kind }: Mark): void {
     node.className = `mark mark-${kind} fresh`;
     tag.className = `tag tag-large tag-${kind}`;
-    setTimeout(() => node.classList.remove("fresh"), DRAWN_MS);
+    const settle = () => node.classList.remove("fresh");
+    node.addEventListener("animationend", settle, { once: true });
+    setTimeout(settle, DRAWN_MS);
   }
 
   #place(mark: Mark): boolean {

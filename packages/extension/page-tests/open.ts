@@ -20,12 +20,14 @@ declare const harness: Harness;
 
 export const SITE = `http://localhost:${PORT}`;
 export const OTHER_SITE = `http://127.0.0.1:${PORT}`;
+/** Plain http and not localhost, so everything that browsers keep for secure pages is missing. */
+export const PLAIN_SITE = `http://plain.test:${PORT}`;
 export const SHOTS = fileURLToPath(new URL("./.out/shots/", import.meta.url));
 const EXTENSION = fileURLToPath(new URL("./.out/extension", import.meta.url));
 
 export const RUNNING: RunningState = {
   on: true,
-  sites: [SITE, OTHER_SITE],
+  sites: [SITE, OTHER_SITE, PLAIN_SITE],
   readValues: [],
   mask: [],
   pointing: false,
@@ -50,6 +52,7 @@ export async function launch(scale = 1): Promise<Browser & { close(): Promise<vo
       `--disable-extensions-except=${EXTENSION}`,
       `--load-extension=${EXTENSION}`,
       `--force-device-scale-factor=${scale}`,
+      "--host-resolver-rules=MAP *.test 127.0.0.1",
       "--mute-audio",
     ],
     ...(scale === 1 ? {} : { deviceScaleFactor: scale }),
@@ -153,7 +156,7 @@ export async function openTab(
   const tab = new Tab(worker, page, id);
   await opening.before?.(page);
   if ("state" in opening && opening.state) await tab.start(opening.state);
-  await page.goto(`${SITE}/${path}`);
+  await page.goto(new URL(path, SITE).href);
   return tab;
 }
 

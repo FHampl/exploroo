@@ -1,19 +1,10 @@
 /** The five states and the tally: each has its own shape and its word, so colour is never the only sign. */
 import type { StateName } from "@exploroo/protocol";
+import { DOTS, TALLY, TALLY_HEIGHT, tallyWidth } from "./shapes.js";
 
-const STROKES = [
-  "M4 2.500c.6 4.600.2 9-.4 13",
-  "M11 2c.8 4.800.4 9.400-.2 13.600",
-  "M18 2.800c.5 4.400.4 8.600-.3 12.700",
-  "M25 2.200c.7 4.700.3 9.200-.3 13.400",
-];
-const CROSSING = "M.5 14.500C9 11 18 7.500 28 4";
 const GROUP = 32;
 
-function strokesOf(count: number): string {
-  const inGroup = STROKES.slice(0, Math.min(count, 4)).join("");
-  return count >= 5 ? inGroup + CROSSING : inGroup;
-}
+const strokesOf = (count: number) => TALLY.slice(0, count).join("");
 
 /** Tally strokes in groups of five. Decorative: the words beside it say the number. */
 export function Tally({ count }: { count: number }) {
@@ -23,13 +14,13 @@ export function Tally({ count }: { count: number }) {
     path: strokesOf(shown - index * 5),
   }));
   const last = shown % 5 || 5;
-  const width = (groups.length - 1) * GROUP + (last >= 4 ? 29 : last * 7 + 5);
+  const width = (groups.length - 1) * GROUP + tallyWidth(last);
   return (
     <svg
       class="stroke"
-      viewBox={`0 0 ${width} 18`}
+      viewBox={`0 0 ${width} ${TALLY_HEIGHT}`}
       width={width}
-      height="18"
+      height={TALLY_HEIGHT}
       stroke-width="1.8"
       aria-hidden="true"
     >
@@ -43,9 +34,9 @@ export function Tally({ count }: { count: number }) {
 export function Dots() {
   return (
     <svg class="dots" viewBox="0 0 22 10" width="22" height="10" aria-hidden="true">
-      <circle cx="3.5" cy="5" r="2.1" />
-      <circle cx="11" cy="5.5" r="2.5" />
-      <circle cx="18.5" cy="4.6" r="2" />
+      {DOTS.map((dot) => (
+        <circle key={dot.cx} {...dot} />
+      ))}
     </svg>
   );
 }

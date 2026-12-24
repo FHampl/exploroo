@@ -17,8 +17,10 @@ export class Link {
   }
 
   /** Notices the end also when there is nothing to say. A newer copy of the layer may already be on its way. */
-  check(): void {
-    if (!isAlive()) this.#onLost();
+  check(): boolean {
+    if (isAlive()) return true;
+    this.#onLost();
+    return false;
   }
 
   listen(answer: (message: ToPage) => Answer): void {

@@ -125,7 +125,7 @@ async function areas(tabId: number, frameId = 0): Promise<Areas | undefined> {
 }
 
 const SCRIPT_ID = "errors";
-const MATCHES = ["http://localhost/*", "http://127.0.0.1/*"];
+const MATCHES = ["http://localhost/*", "http://127.0.0.1/*", "http://plain.test/*"];
 
 /** As the wire asks: the script in the page's own world exists only while a session is on. */
 async function registerErrors(isOn: boolean): Promise<void> {

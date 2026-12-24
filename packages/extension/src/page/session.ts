@@ -140,7 +140,7 @@ export class Session {
   }
 
   #look(): void {
-    this.#link.check();
+    if (!this.#link.check()) return;
     this.#gate.arm();
     this.#host.keep();
     this.#host.calibrate();

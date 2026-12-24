@@ -1,4 +1,5 @@
 /** The path and the trouble: what the person did and what broke, by name, in order and without a value. */
+// biome-ignore-all lint/suspicious/noConsole: the page's console is what is tested
 import { expect, RUNNING, type Tab, test } from "./open.js";
 
 const troubles = async (tab: Tab) => (await tab.said("journey")).flatMap(({ trouble }) => trouble);
@@ -51,6 +52,43 @@ test("[CTX-1.a] a new route is told with its address and title, without query an
   await expect
     .poll(async () => (await tab.said("moved")).at(-1)?.place)
     .toMatchObject({ address: expect.stringMatching(/\/reports\/7$/), title: "Report 7" });
+});
+
+test("[CTX-2.a] a route keeps its own title when something before it is just being sent", async ({
+  open,
+}) => {
+  const tab = await open("app.html");
+  await expect.poll(() => tab.steps()).toEqual(["open Orders"]);
+  await tab.page.evaluate(() => {
+    const go = (name: string) => {
+      history.pushState({}, "", `/${name}`);
+      setTimeout(() => {
+        document.title = name;
+      }, 60);
+    };
+    // The error starts the wait. The route comes shortly before its end, the title after it.
+    console.error("first");
+    setTimeout(go, 90, "late-title");
+  });
+  await expect.poll(() => tab.steps()).toEqual(["open Orders", "navigate late-title"]);
+});
+
+test("[CTX-2.a] two routes in quick succession keep each their own title", async ({ open }) => {
+  const tab = await open("app.html");
+  await expect.poll(() => tab.steps()).toEqual(["open Orders"]);
+  await tab.page.evaluate(() => {
+    const go = (address: string, title: string) => {
+      history.pushState({}, "", address);
+      setTimeout(() => {
+        document.title = title;
+      }, 5);
+    };
+    go("/list", "List");
+    setTimeout(go, 30, "/list#/detail", "Detail");
+    setTimeout(go, 60, "/other", "Other");
+  });
+  const expected = ["open Orders", "navigate List", "navigate Detail", "navigate Other"];
+  await expect.poll(() => tab.steps()).toEqual(expected);
 });
 
 test("[CTX-2.a] a click that leaves the page is still told", async ({ open }) => {

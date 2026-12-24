@@ -8,7 +8,7 @@ const EDGE = 4;
 
 /** The stroke's box around `box`, kept inside the window. */
 export function strokeBox(box: Box, kind: Kind | "drawn", view: { width: number; height: number }): Box {
-  const reach = kind === "drawn" ? { x: 0, y: 0 } : reachOf(kind);
+  const reach = kind === "drawn" ? { x: 0, y: 0 } : reachOf(kind, box.width);
   const around = {
     x: box.x - reach.x,
     y: box.y - reach.y,
