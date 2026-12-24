@@ -1,0 +1,131 @@
+/* The drawn parts: logo, state signs, kind words, numbered tags and the tally. */
+.logo {
+  display: block;
+  width: var(--logo-width);
+  aspect-ratio: 3900 / 1015;
+  overflow: visible;
+}
+
+.logo path,
+.monogram path {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 12;
+}
+
+.logo .dot,
+.monogram .dot {
+  fill: var(--red-pen);
+  stroke: var(--red-pen);
+  stroke-width: 60;
+}
+
+.state {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--size-detail);
+  font-style: italic;
+}
+
+.sign {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.sign-off {
+  border: 1.5px solid var(--ink);
+}
+
+.sign-on,
+.sign-listening {
+  background: var(--red-pen);
+}
+
+.sign-listening {
+  margin: 0 3px;
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 3.5px var(--red-pen);
+}
+
+.stroke {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dots {
+  flex: none;
+  fill: currentColor;
+}
+
+.tag {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--red-pen);
+  color: var(--card);
+  font: 700 11px / 18px var(--serif);
+  text-align: center;
+  vertical-align: 2px;
+}
+
+.tag-large {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  line-height: 22px;
+  vertical-align: 0;
+}
+
+.tag-improvement,
+.tag-question {
+  background: var(--blue-ink);
+}
+
+.kind {
+  font-size: 14.5px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.kind-bug {
+  color: var(--red-pen);
+}
+
+.kind-improvement {
+  color: var(--blue-ink);
+}
+
+.kind-question {
+  color: var(--pencil);
+}
+
+.kind-drawn.kind-bug {
+  display: inline-block;
+  padding: 0 11px;
+  border: 2px solid var(--red-pen);
+  border-radius: var(--drawn-circle);
+  transform: rotate(-4deg);
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Motion exists only for people who have not asked for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  .sign-listening {
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+}

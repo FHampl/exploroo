@@ -1,0 +1,54 @@
+/* Every colour, font and size of Exploroo. Nothing outside this folder names a colour or a font. */
+:root {
+  --paper: #fbfaf7;
+  --card: #ffffff;
+  --ink: #1a1b1f;
+  --red-pen: #b4301f;
+  --blue-ink: #1c3aa9;
+  --margin: #e9a7a0;
+  --pencil: #5a5d66;
+  --rule: #e3e4e8;
+  --edge: #b9bcc4;
+  --blank: #f4f3ef;
+  --lift: 0 6px 18px rgb(26 27 31 / 0.12);
+
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --size-label: 11px;
+  --size-fact: 11.5px;
+  --size-note: 13.5px;
+  --size-detail: 14px;
+  --size-body: 15px;
+  --size-reply: 15.5px;
+  --size-words: 17px;
+  --size-title: 18.5px;
+  --size-lead: 20px;
+
+  --logo-width: 156px;
+  --target: 44px;
+  --main-inset: 22px;
+  --side-inset: 16px;
+  --card-inset: 18px;
+  --term-width: 78px;
+  --button-gap: 10px;
+  --margin-line: 30px;
+  --gutter-left: 48px;
+  --gutter-right: 22px;
+  --drawn-circle: 50% 46% 52% 48% / 58% 52% 48% 54%;
+  --drawn: 250ms;
+}
+
+@media (max-width: 359px) {
+  :root {
+    --margin-line: 16px;
+    --gutter-left: 28px;
+    --gutter-right: 14px;
+    --logo-width: 136px;
+    --main-inset: 16px;
+    --side-inset: 12px;
+    --card-inset: 14px;
+    --term-width: 66px;
+    --button-gap: 8px;
+  }
+}

@@ -1,0 +1,148 @@
+/** Proves that what a person does becomes exactly the right protocol message, once. */
+import { FromSurface } from "@exploroo/protocol";
+import { expect, test } from "vitest";
+import {
+  approve,
+  approveAll,
+  change,
+  clearTyped,
+  dismiss,
+  edit,
+  merge,
+  openDraft,
+  removeMark,
+  sendTyped,
+  start,
+} from "./actions.js";
+import { aDraft, aMark, aQuestion, aReply, aSession, aState } from "./test-kit.js";
+
+test("[SEC-4.b] an approval names the fingerprint that was shown, not a newer one", () => {
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"));
+  const shown = store.drafts.value;
+  panel.say(aDraft("a", { fingerprint: "changed-meanwhile" }));
+  approve(store, shown);
+  expect(panel.sent).toEqual([
+    { type: "decision", action: "approve", drafts: [{ id: "a", fingerprint: "print-a" }] },
+  ]);
+});
+
+test("[ISS-5.d] a second click before the hub answers sends nothing", () => {
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"));
+  approve(store, store.drafts.value);
+  approve(store, store.drafts.value);
+  dismiss(store, ["a"]);
+  expect(panel.sent).toHaveLength(1);
+  panel.say(aDraft("a", { status: "failed" }));
+  approve(store, store.drafts.value);
+  expect(panel.sent).toHaveLength(2);
+});
+
+test("[ISS-5.d] approving all leaves out a draft whose outcome is unknown", () => {
+  const { panel, store } = aSession();
+  panel.say(
+    aDraft("a"),
+    aDraft("b", { status: "unknown" }),
+    aDraft("c", { status: "failed" }),
+    aDraft("d", { status: "sending" }),
+  );
+  approveAll(store);
+  expect(panel.sent[0]).toMatchObject({ drafts: [{ id: "a" }, { id: "c" }] });
+});
+
+test("nothing is decided while the connection is lost", () => {
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"));
+  panel.status("lost");
+  approve(store, store.drafts.value);
+  change(store, [{ path: ["ai"], value: "codex" }]);
+  expect(panel.sent).toEqual([]);
+  expect(store.selected.value?.id).toBe("a");
+});
+
+test("[ISS-5.a] edit and merge send what the protocol accepts, and an unchanged edit sends nothing", () => {
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"), aDraft("b"));
+  const [draft] = store.drafts.value;
+  if (!draft) throw new Error("no draft");
+  edit(store, draft, { ...draft.text });
+  expect(panel.sent).toEqual([]);
+  edit(store, draft, { ...draft.text, title: "A better title" });
+  panel.say(aDraft("a", { fingerprint: "2" }));
+  merge(store, ["a", "b"]);
+  expect(panel.sent.map((message) => FromSurface.safeParse(message).success)).toEqual([true, true]);
+});
+
+test("[TLK-1.b] [TLK-1.c] a typed remark carries its marks where the caret was", () => {
+  const { panel, store } = aSession();
+  store.typed.value = "The total is wrong";
+  store.caret.at = "The total".length;
+  panel.capture({ mode: "text", startedAt: 5, marks: [aMark(1)], hearing: false });
+  expect(store.typed.value).toBe("The total [1] is wrong");
+  sendTyped(store);
+  expect(panel.sent.map((message) => FromSurface.safeParse(message).success)).toEqual([true, true, true]);
+  expect(panel.sent.map((message) => message.type === "remark" && message.phase)).toEqual([
+    "begin",
+    "mark",
+    "end",
+  ]);
+  expect(panel.sent[2]).toMatchObject({ text: "The total [1] is wrong" });
+  expect(store.typed.value).toBe("");
+  expect(panel.calls).toContain("clear-marks");
+});
+
+test("[TLK-1.b] a removed mark leaves the text and the page", () => {
+  const { panel, store } = aSession();
+  panel.capture({ mode: "text", startedAt: 5, marks: [aMark(1), aMark(2)], hearing: false });
+  removeMark(store, 1);
+  expect(store.typed.value).toBe("[2] ");
+  expect(store.capture.value?.marks.map(({ number }) => number)).toEqual([2]);
+  clearTyped(store);
+});
+
+test("[ISS-5.a] typed text corrects the open draft, unless the person says it is a new remark", () => {
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"));
+  store.typed.value = "no, I meant the label";
+  sendTyped(store);
+  expect(panel.sent[0]).toMatchObject({ about: { kind: "draft", id: "a" } });
+  store.typed.value = "another thing";
+  store.isNewRemark.value = true;
+  sendTyped(store);
+  expect(panel.sent[2]).not.toHaveProperty("about");
+});
+
+test("[ISS-4.a] typed text answers the open question first", () => {
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"), aQuestion("q"));
+  store.typed.value = "the first one";
+  sendTyped(store);
+  expect(panel.sent[0]).toMatchObject({ about: { kind: "ask", id: "q" } });
+});
+
+test("a later draft never takes the place of the one being read, and a failed one comes back when nothing is", () => {
+  const { panel, store } = aSession();
+  panel.say(aDraft("a"), aDraft("b"));
+  expect(store.selectedId.value).toBe("a");
+  openDraft(store, "b");
+  approve(store, store.drafts.value.slice(1));
+  expect(store.selected.value).toBeUndefined();
+  panel.say(aDraft("b", { status: "failed", problem: "Refused." }));
+  expect(store.selectedId.value).toBe("b");
+});
+
+test("a stopped session drops the half-typed remark with it", () => {
+  const { panel, store } = aSession();
+  panel.say(aReply("1", "Hello"));
+  store.typed.value = "half a rem";
+  panel.say(aState("off"));
+  expect(store.typed.value).toBe("");
+});
+
+test("[SEC-1.a] a refused site says that nothing started", async () => {
+  const { store } = aSession({ start: "refused", talk: "listening" });
+  await start(store);
+  expect(store.notice.value).toContain("nothing started");
+  expect(store.isStarting.value).toBe(false);
+});

@@ -1,0 +1,177 @@
+/* The sheet of paper and the plain elements on it: text, links, buttons and fields. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  background: var(--paper);
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .38 0 0 0 0 .3 .22 0 0 0 -.07'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23p)'/%3E%3C/svg%3E");
+  color: var(--ink);
+  font: var(--size-body) / 1.45 var(--serif);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+pre,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue-ink);
+  outline-offset: 2px;
+}
+
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+a,
+.link {
+  color: var(--blue-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a {
+  display: inline-block;
+  padding: 12px 0;
+  margin: -12px 0;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.main,
+.side {
+  min-height: var(--target);
+  padding: 8px var(--side-inset);
+  border-radius: 0;
+  line-height: 1.25;
+}
+
+.main {
+  padding-inline: var(--main-inset);
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.side {
+  border: 1px solid var(--edge);
+  background: var(--card);
+}
+
+.main:disabled,
+.side:disabled {
+  border: 1px dashed var(--edge);
+  background: none;
+  color: var(--pencil);
+}
+
+.link {
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.link:disabled {
+  color: var(--pencil);
+  text-decoration: none;
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  width: 100%;
+  min-height: var(--target);
+  padding: 9px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  font: var(--size-body) / 1.4 var(--serif);
+}
+
+textarea {
+  display: block;
+  field-sizing: content;
+  resize: vertical;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+::placeholder {
+  color: var(--pencil);
+  opacity: 1;
+}
+
+.label {
+  display: block;
+  color: var(--pencil);
+  font-size: var(--size-label);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
+.note {
+  color: var(--pencil);
+  font-size: var(--size-note);
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.fact {
+  color: var(--pencil);
+  font: var(--size-fact) / 1.5 var(--mono);
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

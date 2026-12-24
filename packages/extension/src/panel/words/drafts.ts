@@ -1,0 +1,107 @@
+/** The words around drafts, approvals and logged issues. */
+import type { Trouble } from "@exploroo/protocol";
+import { count, drafts } from "./count.js";
+
+const TROUBLE: Record<Trouble["kind"], [string, string]> = {
+  request: ["failed request", "failed requests"],
+  console: ["console error", "console errors"],
+  uncaught: ["uncaught error", "uncaught errors"],
+};
+
+export const DRAFT_WORDS = {
+  draft: {
+    position: (at: number, of: number) => `draft ${at} of ${of}`,
+    happened: "Happened",
+    expected: "Expected",
+    path: "Path",
+    evidence: "Evidence",
+    stays: "Stays here",
+    priority: "Priority",
+    labels: "Labels",
+    none: "No picture and no errors.",
+    pictures: (amount: number) => count(amount, "picture"),
+    trouble: (kind: Trouble["kind"], amount: number) => count(amount, ...TROUBLE[kind]),
+    picture: (at: number, of: number) => `Picture ${at} of ${of}, as it was when you spoke`,
+    everything: "Page, elements and errors",
+    everythingAndText: "Everything, with the exact text",
+    page: "Page",
+    elements: "Marked",
+    errors: "Errors",
+    preview: "Exactly what will be sent",
+    goesTo: (place: string) => `Goes to ${place}.`,
+    notEnforced: (place: string) =>
+      `Your AI can log to ${place} without your OK, because it does not ask before it uses a tool.`,
+    notEnforcedFix:
+      "Remove its always-allow rule for that connector, or let Exploroo hold the connector in Settings.",
+    approve: "Approve",
+    again: "Send again",
+    edit: "Edit",
+    dismiss: "Dismiss",
+    sending: (place: string) => `Sending to ${place}`,
+    failed: "Not logged. The draft is safe here.",
+    unknown: (place: string) => `No answer came back from ${place}, so it may be logged already.`,
+    unknownNext: "Look there first. If it is missing, send it again. If it is there, dismiss this draft.",
+    saving: "Saving your change",
+    save: "Save",
+    cancel: "Cancel",
+    title: "Title",
+    kind: "Kind",
+    steps: "Steps, one on each line",
+    labelsHint: "Labels, with commas between",
+    tooShort: "A draft needs a title of at least 3 letters, and what happened.",
+    moved: "This draft changed while you were editing. Saving puts your version in its place.",
+  },
+
+  waiting: {
+    title: "Waiting for you",
+    drafts,
+    all: (amount: number) =>
+      amount === 2 ? "Approve both" : amount === 1 ? "Approve" : `Approve all ${amount}`,
+    oneByOne: "One by one",
+    openIt: "Open it",
+    choose: "Choose several",
+    chosen: (amount: number) => `${amount} chosen`,
+    approve: (amount: number) => `Approve ${amount}`,
+    merge: "Merge into one",
+    dismiss: (amount: number) => `Dismiss ${amount}`,
+    done: "Done",
+    states: { failed: "not logged", unknown: "unclear", sending: "sending" },
+  },
+
+  logged: {
+    title: "Logged",
+    more: (amount: number) => `${amount} more`,
+    open: "Open it there",
+    opens: (title: string, where: string) => `Open it there: ${title}, at ${where}`,
+    handedOver: "Evidence handed over, then deleted from this computer.",
+  },
+
+  disk: {
+    on: (used: string, cap: string, waiting: number) =>
+      `on disk: ${used} MB of ${cap} MB${waiting > 0 ? `, for ${count(waiting, "waiting draft")}` : ""}`,
+    idle: "nothing running",
+    empty: "nothing on disk",
+    kept: (used: string, waiting: number) =>
+      `${used} MB on disk${waiting > 0 ? `, for ${count(waiting, "waiting draft")}` : ""}`,
+  },
+
+  ask: {
+    needsApproval: "Needs your approval",
+    question: "One question",
+    why: "Why ask",
+    before: "Before",
+    after: "After",
+    receives: "It receives",
+    mayCall: "It may call",
+    nothing: "nothing",
+    code: "The code",
+    approve: "Approve",
+    install: "Approve and install",
+    decline: "Decline",
+    yoursAlone: "The AI cannot approve this for itself.",
+    type: "Type the answer",
+    skip: "Skip it",
+    talkToo: "Or hold the talk key and say it.",
+    value: { nothing: "not set", on: "on", off: "off" },
+  },
+} as const;

@@ -1,0 +1,44 @@
+/** What the hub has told the panel, and how each message changes it. Pure, so every step can be tested. */
+import type { AskMessage, Draft, FromHub, ReplyMessage, StateMessage } from "@exploroo/protocol";
+
+export interface Model {
+  state: StateMessage | undefined;
+  replies: readonly ReplyMessage[];
+  drafts: readonly Draft[];
+  asks: readonly AskMessage[];
+}
+
+export const EMPTY: Model = { state: undefined, replies: [], drafts: [], asks: [] };
+
+/** A later message with the same id takes the place of the earlier one. */
+function put<T extends { id: string }>(list: readonly T[], item: T): T[] {
+  const at = list.findIndex((existing) => existing.id === item.id);
+  return at < 0 ? [...list, item] : list.with(at, item);
+}
+
+export const needsYou = (draft: Draft) => draft.status !== "logged" && draft.status !== "dismissed";
+
+function receiveState(model: Model, state: StateMessage): Model {
+  const hasStopped = state.state === "off" && model.state !== undefined && model.state.state !== "off";
+  if (!hasStopped) return { ...model, state };
+  return { state, replies: [], asks: [], drafts: model.drafts.filter(needsYou) };
+}
+
+export function receive(model: Model, message: FromHub): Model {
+  switch (message.type) {
+    case "state":
+      return receiveState(model, message);
+    case "reply":
+      return { ...model, replies: put(model.replies, message) };
+    case "draft":
+      return message.draft.status === "dismissed"
+        ? { ...model, drafts: model.drafts.filter(({ id }) => id !== message.draft.id) }
+        : { ...model, drafts: put(model.drafts, message.draft) };
+    case "ask":
+      return message.open
+        ? { ...model, asks: put(model.asks, message) }
+        : { ...model, asks: model.asks.filter(({ id }) => id !== message.id) };
+    case "need":
+      return model;
+  }
+}

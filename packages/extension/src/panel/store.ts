@@ -1,0 +1,172 @@
+/** The panel's memory: signals fed by the hub and the browser. Views read it, `actions.ts` acts on it. */
+import type { AskMessage, Draft, FromHub } from "@exploroo/protocol";
+import { batch, computed, type Signal, signal } from "@preact/signals";
+import type { AnswerTo, Capture, HubLink, LinkStatus, PageInfo, PanelHost } from "./link.js";
+import { EMPTY, type Model, receive } from "./model.js";
+import { newsOf, openDrafts } from "./reading.js";
+
+export type Screen = "session" | "settings";
+
+function createSignals() {
+  const model = signal<Model>(EMPTY);
+  const selectedId = signal<string | undefined>(undefined);
+  const drafts = computed(() => openDrafts(model.value));
+  return {
+    model,
+    drafts,
+    status: signal<LinkStatus>("connecting"),
+    page: signal<PageInfo | undefined>(undefined),
+    /** The last page seen, so a correction can be typed from another tab. */
+    lastPage: signal<PageInfo | undefined>(undefined),
+    pointing: signal(false),
+    capture: signal<Capture | undefined>(undefined),
+    screen: signal<Screen>("session"),
+    selectedId,
+    selected: computed<Draft | undefined>(() => drafts.value.find(({ id }) => id === selectedId.value)),
+    editingId: signal<string | undefined>(undefined),
+    /** Ids picked with the checkboxes. Undefined when not choosing. */
+    chosen: signal<ReadonlySet<string> | undefined>(undefined),
+    /** Drafts and asks with a decision on its way to the hub. */
+    busy: signal<ReadonlySet<string>>(new Set()),
+    typed: signal(""),
+    /** Set when the person said the typed remark is a new one, not about the selected draft. */
+    isNewRemark: signal(false),
+    news: signal(""),
+    /** A problem that belongs to the last thing the person did in this panel. */
+    notice: signal(""),
+    isStarting: signal(false),
+    /** A short tap keeps the microphone open until the next one, for hands that cannot hold a key. */
+    isLatched: signal(false),
+  };
+}
+
+type Signals = ReturnType<typeof createSignals>;
+
+export interface Store extends Signals {
+  link: HubLink;
+  host: PanelHost;
+  /** Where the caret was in the typed remark, so a new mark lands there. */
+  caret: { at: number };
+  /** When the talk button went down. Undefined while it is up. */
+  press: { at: number | undefined };
+  dispose(): void;
+}
+
+export function without(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  return new Set([...ids].filter((existing) => existing !== id));
+}
+
+/** The first draft to wait opens by itself, and so does one that failed. Nothing takes the place of what the person reads. */
+function openFirstDraft(signals: Signals, before: Model, message: FromHub): void {
+  if (message.type !== "draft" || signals.selected.value || signals.chosen.value) return;
+  const { id, status } = message.draft;
+  const isFirst = status === "waiting" && openDrafts(before).length === 0;
+  if (isFirst || status === "failed" || status === "unknown") signals.selectedId.value = id;
+}
+
+function forgetSession(signals: Signals): void {
+  signals.typed.value = "";
+  signals.notice.value = "";
+  signals.isNewRemark.value = false;
+  signals.capture.value = undefined;
+}
+
+function settle(busy: Signal<ReadonlySet<string>>, message: FromHub): void {
+  if (message.type === "draft") busy.value = without(busy.value, message.draft.id);
+  if (message.type === "ask") busy.value = without(busy.value, message.id);
+  if (message.type === "reply") {
+    const settled = without(busy.value, message.id);
+    busy.value = message.undo ? without(settled, message.undo.changeId) : settled;
+  }
+}
+
+function onMessage(signals: Signals, message: FromHub): void {
+  batch(() => {
+    const before = signals.model.value;
+    const after = receive(before, message);
+    signals.model.value = after;
+    settle(signals.busy, message);
+    openFirstDraft(signals, before, message);
+    const hasStopped =
+      before.state !== undefined && before.state.state !== "off" && after.state?.state === "off";
+    if (hasStopped) forgetSession(signals);
+    const news = newsOf(before, after, message);
+    if (news) signals.news.value = news;
+  });
+}
+
+const TAGS = /\[\d{1,2}\] ?/g;
+const withoutTags = (text: string) => text.replace(TAGS, "").trimStart();
+
+/** Marks alone are not a typed remark yet: the person may still pick up the talk button. */
+export const hasTypedWords = (store: Store) => withoutTags(store.typed.value).trim() !== "";
+
+const tagFor = (number: number) => `[${number}]`;
+
+/** A mark made while typing appears in the text where the caret was, so the words and the thing stay together. */
+function onCapture(store: Store, capture: Capture | undefined): void {
+  const before = store.capture.peek();
+  store.capture.value = capture;
+  if (capture?.mode !== "voice") store.isLatched.value = false;
+  // What was marked before talking goes with the spoken remark, so its tags leave the typed text.
+  if (capture?.mode === "voice" && before?.mode !== "voice")
+    store.typed.value = withoutTags(store.typed.peek());
+  if (capture?.mode !== "text") return;
+  const known = before?.mode === "text" ? before.marks : [];
+  for (const { number } of capture.marks) {
+    if (known.some((mark) => mark.number === number)) continue;
+    const text = store.typed.peek();
+    const at = Math.min(store.caret.at, text.length);
+    const lead = at === 0 || text[at - 1] === " " ? "" : " ";
+    const added = `${lead}${tagFor(number)} `;
+    store.typed.value = text.slice(0, at) + added + text.slice(at).trimStart();
+    store.caret.at = at + added.length;
+  }
+}
+
+export function createStore(link: HubLink, host: PanelHost): Store {
+  const signals = createSignals();
+  const store: Store = {
+    ...signals,
+    link,
+    host,
+    caret: { at: 0 },
+    press: { at: undefined },
+    dispose: () => {},
+  };
+  const stops = [
+    link.onMessage((message) => onMessage(signals, message)),
+    link.onStatus((status) => {
+      signals.status.value = status;
+      if (status === "lost") signals.busy.value = new Set();
+    }),
+    host.onPage((page) => {
+      signals.page.value = page;
+      if (page) signals.lastPage.value = page;
+    }),
+    host.onPointing((on) => {
+      signals.pointing.value = on;
+    }),
+    host.onCapture((capture) => onCapture(store, capture)),
+  ];
+  store.dispose = () => {
+    for (const stop of stops) stop();
+  };
+  return store;
+}
+
+/** The open question, one at a time. */
+export const openQuestion = (store: Store): AskMessage | undefined =>
+  store.model.value.asks.find(({ kind }) => kind === "question");
+
+/** What a typed remark is about: the open question first, then the draft on the desk, unless it is a new remark. */
+export function aboutOf(store: Store): AnswerTo | undefined {
+  if (store.isNewRemark.value) return undefined;
+  const question = openQuestion(store);
+  if (question) return { kind: "ask", id: question.id };
+  const draft = store.selected.value;
+  return draft ? { kind: "draft", id: draft.id } : undefined;
+}
+
+export const canAct = (store: Store) => store.status.value === "connected";
+export const isListening = (store: Store) => store.capture.value?.mode === "voice";

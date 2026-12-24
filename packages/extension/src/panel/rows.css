@@ -1,0 +1,101 @@
+/* Rows under a label: drafts that wait, issues that were logged, changes and marks. */
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.waiting .buttons {
+  margin-top: 6px;
+}
+
+.rows {
+  list-style: none;
+}
+
+.rows > li {
+  border-top: 1px solid var(--rule);
+}
+
+.rows > li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row .kind {
+  flex: none;
+  width: 92px;
+  line-height: 1.35;
+}
+
+.row-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+button.row:hover .row-title {
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+
+.logged,
+.changed {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 12px 0;
+}
+
+.logged > .stroke {
+  margin-top: 2px;
+}
+
+.logged-title {
+  font-size: var(--size-reply);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.logged-where {
+  margin: 4px 0;
+  font-size: 14.5px;
+}
+
+.changed {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  align-self: stretch;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0;
+  border-block: 1px solid var(--rule);
+}
+
+.changed .link {
+  text-align: right;
+}
+
+.mark-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(0, auto);
+  gap: 0 10px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 0;
+}

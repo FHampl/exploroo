@@ -1,0 +1,112 @@
+/** A link and a host in memory, for tests and the gallery. It records what the panel does and says what it is told to. */
+import type { FromHub, FromSurface } from "@exploroo/protocol";
+import type { Capture, HubLink, LinkStatus, PageInfo, PanelHost, StartResult, TalkResult } from "./link.js";
+
+/** Holds a value and tells it to each new listener at once, as the real host does. */
+function teller<T>(first: T) {
+  let present = first;
+  const listeners = new Set<(value: T) => void>();
+  return {
+    get: () => present,
+    tell(value: T) {
+      present = value;
+      for (const listener of listeners) listener(value);
+    },
+    on(listener: (value: T) => void) {
+      listeners.add(listener);
+      listener(present);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
+
+export interface FakeAnswers {
+  start: StartResult;
+  talk: TalkResult;
+}
+
+export interface FakePanel {
+  link: HubLink;
+  host: PanelHost;
+  sent: FromSurface[];
+  calls: string[];
+  say(...messages: FromHub[]): void;
+  status(value: LinkStatus): void;
+  page(value: PageInfo | undefined): void;
+  capture(value: Capture | undefined): void;
+}
+
+export function createFakePanel(answers: FakeAnswers = { start: "started", talk: "listening" }): FakePanel {
+  const sent: FromSurface[] = [];
+  const calls: string[] = [];
+  const status = teller<LinkStatus>("connecting");
+  const page = teller<PageInfo | undefined>(undefined);
+  const pointing = teller(false);
+  const capture = teller<Capture | undefined>(undefined);
+  const hearers = new Set<(message: FromHub) => void>();
+  const note =
+    (name: string) =>
+    (detail: unknown = "") =>
+      void calls.push(`${name} ${typeof detail === "string" ? detail : JSON.stringify(detail)}`.trim());
+
+  const link: HubLink = {
+    send: (message) => void sent.push(message),
+    onMessage(listener) {
+      hearers.add(listener);
+      return () => void hearers.delete(listener);
+    },
+    onStatus: status.on,
+  };
+
+  const host: PanelHost = {
+    startSession: async () => {
+      note("start")();
+      return answers.start;
+    },
+    stopSession: () => note("stop")(),
+    setPointing(on) {
+      note("point")(String(on));
+      pointing.tell(on);
+    },
+    async startTalking(about) {
+      note("talk")(about);
+      if (answers.talk === "listening") {
+        capture.tell({ mode: "voice", remarkId: "live", startedAt: Date.now(), marks: [], hearing: false });
+      }
+      return answers.talk;
+    },
+    stopTalking(how) {
+      note("stop-talking")(how);
+      capture.tell(undefined);
+    },
+    removeMark(number) {
+      note("remove-mark")(String(number));
+      const present = capture.get();
+      if (present)
+        capture.tell({ ...present, marks: present.marks.filter((mark) => mark.number !== number) });
+    },
+    clearMarks() {
+      note("clear-marks")();
+      capture.tell(undefined);
+    },
+    openLink: note("open"),
+    openShortcuts: () => note("shortcuts")(),
+    reconnect: () => note("reconnect")(),
+    onPage: page.on,
+    onPointing: pointing.on,
+    onCapture: capture.on,
+  };
+
+  return {
+    link,
+    host,
+    sent,
+    calls,
+    say(...messages: FromHub[]) {
+      for (const message of messages) for (const hear of hearers) hear(message);
+    },
+    status: status.tell,
+    page: page.tell,
+    capture: capture.tell,
+  };
+}

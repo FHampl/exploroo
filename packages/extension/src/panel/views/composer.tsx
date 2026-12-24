@@ -1,0 +1,157 @@
+/** The bottom of the sheet: hold to talk, point at things, or type a remark with its marks. */
+import { useLayoutEffect, useRef } from "preact/hooks";
+import { Drawing } from "../../design/icons.js";
+import { MarkTag } from "../../design/kind.js";
+import { clearTyped, removeMark, sendTyped } from "../actions.js";
+import { useStore } from "../parts/context.js";
+import { aboutOf, canAct, hasTypedWords, isListening, openQuestion, type Store } from "../store.js";
+import { WORDS } from "../words.js";
+import { TalkButton, TalkTimer } from "./talk-button.js";
+
+export const REMARK_FIELD = "remark";
+const { input: say } = WORDS;
+
+const marksOf = (store: Store) => (store.capture.value?.mode === "text" ? store.capture.value.marks : []);
+
+/** Says plainly when a typed remark will change a draft or answer a question, and offers the other way. */
+function About() {
+  const store = useStore();
+  const about = aboutOf(store);
+  if (!about || !store.typed.value) return null;
+  const title = about.kind === "ask" ? openQuestion(store)?.title : store.selected.value?.text.title;
+  return (
+    <div class="about">
+      <p class="note">
+        {about.kind === "ask" ? say.answers : say.corrects} “{title}”
+      </p>
+      <button type="button" class="link" onClick={() => (store.isNewRemark.value = true)}>
+        {say.newInstead}
+      </button>
+    </div>
+  );
+}
+
+function Marks() {
+  const store = useStore();
+  const marks = marksOf(store);
+  if (marks.length === 0) return null;
+  return (
+    <ul class="mark-chips" aria-label={say.marks}>
+      {marks.map(({ number, target }) => (
+        <li key={number}>
+          <button
+            type="button"
+            class="chip"
+            aria-label={say.remove(number, target.name)}
+            onClick={() => removeMark(store, number)}
+          >
+            <MarkTag number={number} />
+            <span class="chip-name">{target.name || target.role}</span>
+            <Drawing of="cross" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function placeholderFor(store: Store): string {
+  const about = aboutOf(store);
+  if (about?.kind === "ask") return say.answer;
+  return about ? say.correct : say.placeholder;
+}
+
+function RemarkField() {
+  const store = useStore();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const text = store.typed.value;
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (!element || document.activeElement !== element || element.selectionStart === store.caret.at) return;
+    element.setSelectionRange(store.caret.at, store.caret.at);
+  }, [text, store]);
+  const rememberCaret = (element: HTMLTextAreaElement) => {
+    store.caret.at = element.selectionStart;
+  };
+  return (
+    <>
+      <label for={REMARK_FIELD} class="unseen">
+        {say.remark}
+      </label>
+      <textarea
+        ref={field}
+        id={REMARK_FIELD}
+        rows={1}
+        maxLength={8000}
+        placeholder={placeholderFor(store)}
+        value={text}
+        onInput={(event) => {
+          rememberCaret(event.currentTarget);
+          store.typed.value = event.currentTarget.value;
+        }}
+        onSelect={(event) => rememberCaret(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+          event.preventDefault();
+          sendTyped(store);
+        }}
+      />
+    </>
+  );
+}
+
+function Typing({ isWriting }: { isWriting: boolean }) {
+  const store = useStore();
+  const isPointing = store.pointing.value;
+  return (
+    <>
+      <button
+        type="button"
+        class="point"
+        aria-pressed={isPointing}
+        disabled={!canAct(store)}
+        onClick={() => store.host.setPointing(!isPointing)}
+      >
+        <Drawing of="point" />
+        <span>{say.point}</span>
+      </button>
+      <RemarkField />
+      {isWriting && (
+        <div class="send">
+          <button type="button" class="link" onClick={() => clearTyped(store)}>
+            {say.clear}
+          </button>
+          {hasTypedWords(store) && (
+            <button
+              type="button"
+              class="main"
+              disabled={!canAct(store) || !store.typed.value.trim()}
+              onClick={() => sendTyped(store)}
+            >
+              {say.send}
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Composer() {
+  const store = useStore();
+  const capture = store.capture.value;
+  const isOpen = isListening(store);
+  const isWriting = !isOpen && (store.typed.value !== "" || marksOf(store).length > 0);
+  return (
+    <footer class="bar">
+      {store.notice.value && <p role="alert">{store.notice.value}</p>}
+      {!isOpen && <About />}
+      {!isOpen && <Marks />}
+      {!isOpen && store.pointing.value && !isWriting && <p class="note">{say.pointing}</p>}
+      <div class={isWriting ? "bar-row bar-writing" : "bar-row"}>
+        {(isOpen || !hasTypedWords(store)) && <TalkButton />}
+        {isOpen && capture ? <TalkTimer capture={capture} /> : <Typing isWriting={isWriting} />}
+      </div>
+    </footer>
+  );
+}

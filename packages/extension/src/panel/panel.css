@@ -1,0 +1,246 @@
+/* The panel as a sheet: margin line, header, scrolling content and the bar at the bottom. */
+@import "../design/tokens.css";
+@import "../design/base.css";
+@import "../design/marks.css";
+@import "./cards.css";
+@import "./rows.css";
+@import "./bar.css";
+@import "./settings/settings.css";
+
+html,
+body,
+#panel {
+  height: 100%;
+}
+
+#panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+}
+
+#panel::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: var(--margin-line);
+  width: 2px;
+  background: var(--margin);
+  content: "";
+  pointer-events: none;
+}
+
+.top {
+  flex: none;
+  padding: 16px var(--gutter-right) 6px var(--gutter-left);
+}
+
+.top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.where {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 38px;
+}
+
+.where-facts {
+  min-width: 0;
+}
+
+.where-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  font-size: var(--size-detail);
+}
+
+.where-actions .link {
+  text-align: right;
+}
+
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 12px var(--gutter-right) 14px var(--gutter-left);
+  overflow: hidden auto;
+}
+
+.sheet > * {
+  flex: none;
+}
+
+.flow,
+.flow-tight,
+.group,
+.speech {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group,
+.flow-tight {
+  gap: 8px;
+}
+
+.speech {
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.lead {
+  font-size: var(--size-lead);
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.said {
+  color: var(--blue-ink);
+  font-size: var(--size-words);
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.said-live {
+  font-size: var(--size-lead);
+}
+
+.said .tag {
+  font-style: normal;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 21px;
+  margin-left: 4px;
+  background: var(--blue-ink);
+  vertical-align: -4px;
+}
+
+.answer {
+  font-size: var(--size-reply);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ink {
+  display: inline-flex;
+  color: var(--ink);
+}
+
+.steps {
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
+.steps li + li {
+  margin-top: 4px;
+}
+
+.site {
+  font: 13px / 1.6 var(--mono);
+}
+
+.wide {
+  min-height: 50px;
+  font-size: 16.5px;
+}
+
+.health,
+.outcome,
+.notice {
+  padding-left: 10px;
+  border-left: 2px solid var(--ink);
+}
+
+.health {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--size-detail);
+}
+
+.notice .health {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.notice-title {
+  font-size: var(--size-reply);
+}
+
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-style: italic;
+}
+
+.disk {
+  margin-top: auto;
+}
+
+.at-end {
+  margin-top: auto;
+}
+
+.command {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.command code {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  font: 13px / 1.4 var(--mono);
+}
+
+summary {
+  display: list-item;
+  min-height: var(--target);
+  padding: 11px 0;
+  color: var(--blue-ink);
+  font-size: var(--size-detail);
+  cursor: pointer;
+}
+
+.sheet > details {
+  margin: -8px 0;
+}
+
+details > .flow {
+  padding-bottom: 8px;
+}

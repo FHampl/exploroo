@@ -1,0 +1,26 @@
+/* The gallery page: every state side by side. */
+@import "../src/design/tokens.css";
+
+body {
+  margin: 24px;
+  background: var(--rule);
+  color: var(--ink);
+  font: var(--size-body) var(--serif);
+}
+
+#states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+figure {
+  margin: 0;
+}
+
+iframe {
+  width: 400px;
+  height: 720px;
+  border: 0;
+  box-shadow: var(--lift);
+}

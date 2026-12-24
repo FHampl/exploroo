@@ -1,0 +1,125 @@
+/** Drives the real panel the way a person does, by keyboard and by pointer. */
+import { expect, type Page, test } from "@playwright/test";
+import { callsBy, openState, sentBy } from "./open.js";
+
+/** Tabs until the control with this name has the focus, as a person without a mouse would. */
+async function tabTo(page: Page, name: RegExp): Promise<void> {
+  for (let presses = 0; presses < 40; presses++) {
+    await page.keyboard.press("Tab");
+    const focused = page.locator(":focus");
+    const label = (await focused.getAttribute("aria-label")) ?? (await focused.innerText());
+    if (name.test(label)) return;
+  }
+  throw new Error(`Tab never reached ${name}`);
+}
+
+test("[DSN-1.b] [ISS-5.b] a draft is edited, approved and the next one opened by keyboard only", async ({
+  page,
+}) => {
+  await openState(page, "draft");
+  await tabTo(page, /^Edit$/);
+  expect(await page.locator(":focus").evaluate((element) => getComputedStyle(element).outlineStyle)).toBe(
+    "solid",
+  );
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Title")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Total ignores the quote");
+  await tabTo(page, /^Save$/);
+  await page.keyboard.press("Enter");
+  expect(await sentBy(page)).toMatchObject([
+    { action: "edit", draftId: "total", text: { title: "Total ignores the quote", kind: "bug" } },
+  ]);
+  await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
+  await page.evaluate(() => {
+    const draft = window.store.drafts.value[0];
+    if (draft) window.panel.say({ type: "draft", draft: { ...draft, fingerprint: "print-2" } });
+  });
+  await tabTo(page, /^Approve$/);
+  await page.keyboard.press("Enter");
+  expect((await sentBy(page))[1]).toMatchObject({
+    action: "approve",
+    drafts: [{ id: "total", fingerprint: "print-2" }],
+  });
+  await expect(page.locator("main")).toBeFocused();
+  await tabTo(page, /Delivery instructions/);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("article")).toContainText("Delivery instructions label is cut off");
+});
+
+test("[TLK-1.a] holding Space on the button talks, letting go sends, Esc throws away", async ({ page }) => {
+  await openState(page, "first-remark");
+  await tabTo(page, /Hold to talk/);
+  await page.keyboard.down("Space");
+  await expect(page.getByText("You are saying")).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.keyboard.up("Space");
+  await expect(page.getByText("You are saying")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Hold to talk" })).toBeFocused();
+  await page.keyboard.down("Space");
+  await page.keyboard.press("Escape");
+  await page.keyboard.up("Space");
+  expect(await callsBy(page)).toEqual(["talk", "stop-talking send", "talk", "stop-talking throw-away"]);
+});
+
+test("[TLK-1.a] holding the button with the pointer talks, and letting go outside it still sends", async ({
+  page,
+}) => {
+  await openState(page, "first-remark");
+  await page.getByRole("button", { name: "Hold to talk" }).hover();
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  await page.mouse.move(200, 100);
+  await page.mouse.up();
+  expect(await callsBy(page)).toEqual(["talk", "stop-talking send"]);
+});
+
+test("[ISS-5.a] several drafts are chosen and merged", async ({ page }) => {
+  await openState(page, "draft");
+  await page.getByRole("button", { name: "Choose several" }).click();
+  await page.getByLabel(/Order total/).check();
+  await page.getByLabel(/Should Save/).check();
+  await page.getByRole("button", { name: "Merge into one" }).click();
+  expect(await sentBy(page)).toEqual([{ type: "decision", action: "merge", draftIds: ["total", "save"] }]);
+});
+
+test("[ISS-3.a] your own words stay above the draft while it is edited", async ({ page }) => {
+  await openState(page, "editing");
+  await page.getByLabel("Title").fill("Something else entirely");
+  await expect(page.locator(".said").first()).toContainText("does not match the quote");
+});
+
+test("[SEC-6.a] text from a page is shown as text, never as markup", async ({ page }) => {
+  await openState(page, "draft");
+  const attack = '<img src=x onerror="document.title=1"><b>hi</b>';
+  await page.evaluate((text) => {
+    const draft = window.store.drafts.value[0];
+    if (!draft) return;
+    const link = "javascript:document.title=1";
+    window.panel.say({ type: "draft", draft: { ...draft, text: { ...draft.text, title: text } } });
+    window.panel.say({ type: "draft", draft: { ...draft, id: "x", status: "logged", link } });
+  }, attack);
+  await expect(page.getByRole("heading", { name: attack })).toBeVisible();
+  await expect(page.locator(".logged a")).toHaveCount(0);
+  await expect(page).toHaveTitle("Exploroo");
+});
+
+test("[CUS-2.b] a guarded change is applied only by the person's own press", async ({ page }) => {
+  await openState(page, "approval");
+  expect(await sentBy(page)).toEqual([]);
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  expect(await sentBy(page)).toEqual([{ type: "decision", action: "answer", askId: "k1", allow: true }]);
+});
+
+test("[CHO-1.c] the AI is switched in settings and the drafts are still there", async ({ page }) => {
+  await openState(page, "draft");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Use Codex" }).click();
+  await page.getByRole("button", { name: "Remove https://staging" }).click();
+  expect(await sentBy(page)).toMatchObject([
+    { action: "change", changes: [{ path: ["ai"], value: "codex" }] },
+    { action: "change", changes: [{ path: ["sites", "1"], value: null }] },
+  ]);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("article")).toContainText("Order total");
+});
