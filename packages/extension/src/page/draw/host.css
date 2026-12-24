@@ -1,0 +1,55 @@
+/* The host element. For !important rules the shadow tree wins over the page, so no page style can beat these. */
+/* biome-ignore-all lint/complexity/noImportantStyles: only !important rules of a shadow tree win over the page */
+:host {
+  all: initial !important;
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  rotate: none !important;
+  filter: none !important;
+  clip-path: none !important;
+  mask: none !important;
+  mix-blend-mode: normal !important;
+  content-visibility: visible !important;
+  transition: none !important;
+  animation: none !important;
+  contain: none !important;
+  z-index: 2147483647 !important;
+  direction: ltr !important;
+}
+
+:host::backdrop {
+  display: none !important;
+}
+
+#ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100px;
+  height: 100px;
+  visibility: hidden;
+}
+
+#ruler.probe {
+  width: 100vw;
+  height: 100vh;
+  visibility: visible;
+  pointer-events: auto;
+}

@@ -1,0 +1,135 @@
+/* What the layer draws over the app. The host itself is styled in host.css, out of the page's reach. */
+#stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  color: var(--ink);
+  font: 400 var(--size-detail) / 1.3 var(--serif);
+}
+
+.outline[hidden],
+.name[hidden] {
+  display: none;
+}
+
+.outline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--blue-ink);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1.5px var(--paper),
+    inset 0 0 0 1px var(--paper);
+  will-change: transform;
+}
+
+.name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 7px;
+  border-radius: 4px;
+  outline: 1px solid var(--paper);
+  background: var(--blue-ink);
+  color: var(--card);
+  font: 400 11px / 15px var(--mono);
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.mark.away {
+  visibility: hidden;
+}
+
+.mark.behind {
+  opacity: 0.35;
+}
+
+.mark svg,
+.sketch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.mark path,
+.sketch path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.halo {
+  stroke: var(--paper);
+  stroke-opacity: 0.85;
+  stroke-width: 5.5;
+}
+
+.pen {
+  stroke: var(--red-pen);
+  stroke-width: 2.2;
+}
+
+.mark-improvement .pen {
+  stroke: var(--blue-ink);
+}
+
+.mark-question .pen {
+  stroke: var(--pencil);
+}
+
+.mark .tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-shadow: 0 0 0 1.5px var(--paper);
+  vertical-align: 0;
+}
+
+.chip {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--lift);
+  white-space: nowrap;
+}
+
+#corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fresh path {
+    stroke-dasharray: 1;
+    animation: draw var(--drawn) ease-out both;
+  }
+}

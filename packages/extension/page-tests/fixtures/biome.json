@@ -1,0 +1,7 @@
+{
+  "root": false,
+  "extends": "//",
+  "overrides": [
+    { "includes": ["**/*.html"], "linter": { "enabled": false }, "formatter": { "enabled": false } }
+  ]
+}

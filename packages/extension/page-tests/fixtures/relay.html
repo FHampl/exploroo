@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Partner</title>
+<p>A frame of a site that is not covered. It passes every message on to a frame of one that is.</p>
+<iframe id="inner" title="Relayed" width="300" height="160"></iframe>
+<script>
+const inner = document.querySelector("#inner");
+inner.src = `http://127.0.0.1:${location.port}/pay.html`;
+addEventListener("message", (event) => inner.contentWindow.postMessage(event.data, "*"));
+</script>
+</html>

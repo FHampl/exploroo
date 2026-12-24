@@ -1,5 +1,5 @@
-/** Builds the extension into dist, one line per entry. `--gallery` builds the panel's gallery instead, `--watch` keeps going. */
-import { cp, mkdir } from "node:fs/promises";
+/** Builds the extension into dist, one line per entry. `--gallery` builds the panel's gallery instead, `--watch` keeps going, `--test` allows the test sites in dist-test. */
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { context } from "esbuild";
 
@@ -11,6 +11,22 @@ const ENTRIES = [
     name: "panel",
     scripts: { panel: "src/panel/main.tsx", "panel.styles": "src/panel/panel.css" },
     files: { "panel.html": "src/panel/panel.html", icons: "src/design/icons" },
+  },
+  {
+    name: "page",
+    scripts: { page: "src/page/main.ts", "page-errors": "src/page/errors-main.ts" },
+    files: {},
+  },
+  { name: "worker", scripts: { worker: "src/worker/main.ts" }, files: { "manifest.json": "manifest.json" } },
+  {
+    name: "offscreen",
+    scripts: { offscreen: "src/offscreen/main.ts", "mic-worklet": "src/offscreen/worklet.ts" },
+    files: { "offscreen.html": "src/offscreen/offscreen.html" },
+  },
+  {
+    name: "welcome",
+    scripts: { welcome: "src/welcome/main.tsx", "welcome.styles": "src/welcome/welcome.css" },
+    files: { "welcome.html": "src/welcome/welcome.html" },
   },
 ];
 
@@ -29,7 +45,15 @@ const GALLERY = [
 
 const isGallery = process.argv.includes("--gallery");
 const isWatching = process.argv.includes("--watch");
-const outdir = here(isGallery ? "gallery/.out" : "dist");
+const isTest = process.argv.includes("--test");
+const outdir = here(isGallery ? "gallery/.out" : isTest ? "dist-test" : "dist");
+
+/** The test sites need no prompt. Pictures still do need the icon, because only `<all_urls>` would hide that. */
+async function allowTestSites() {
+  const file = `${outdir}/manifest.json`;
+  const manifest = JSON.parse(await readFile(file, "utf8"));
+  await writeFile(file, JSON.stringify({ ...manifest, host_permissions: ["http://*.test/*"] }, null, 2));
+}
 
 async function build({ name, scripts, files }) {
   const entryPoints = Object.entries(scripts).map(([out, path]) => ({
@@ -59,3 +83,4 @@ async function build({ name, scripts, files }) {
 
 await mkdir(outdir, { recursive: true });
 await Promise.all((isGallery ? GALLERY : ENTRIES).map(build));
+if (isTest && !isGallery) await allowTestSites();

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>New order</title>
+<style>
+body { margin: 0; padding: 40px 60px; font: 15px/1.5 system-ui, sans-serif; color: #2b2e35; background: #fff }
+body.dark { color: #e8e9ee; background: #14161c }
+body.busy { color: #111; background: repeating-linear-gradient(45deg, #e4572e 0 14px, #f3a712 14px 28px, #29335c 28px 42px, #a8c686 42px 56px) }
+.busy .line, .busy h1 { background: #fffd; padding: 4px 8px }
+.line { display: flex; justify-content: space-between; width: 420px; margin: 26px 0 }
+button { font: 600 14px system-ui; padding: 12px 22px; border: 0; border-radius: 6px; background: #2b2e35; color: #fff }
+.dark button { background: #e8e9ee; color: #14161c }
+</style>
+<h1>New order</h1>
+<div class="line"><span>Order total</span><b data-t="total">1,284.00</b></div>
+<div class="line"><span data-t="label">Delivery instruc…</span><span>Ring twice</span></div>
+<div class="line"><span>Quote Q-1042</span><span data-t="quote">1,254.00</span></div>
+<button data-t="save">Save order</button>
+<script>document.body.className = location.search.slice(1);</script>
+</html>

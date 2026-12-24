@@ -31,6 +31,7 @@ canvas is https://claude.ai/artifact/84k98pnUHQGjvTEEKjBNLQ. The values live in 
 |---|---|
 | Red circle, drawn by hand around the exact thing | A bug |
 | Blue underline, two strokes | An improvement |
+| Pencil wave under the thing | A question |
 | Numbered tag, red or blue like its mark | Ties the mark to your words, in order |
 | Blue outline with a mono label | What you point at, named before you mark it |
 | Tally strokes | Drafts waiting for you |

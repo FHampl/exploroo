@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Orders</title>
+<style>
+body { margin: 0; padding: 24px; font: 15px/1.5 system-ui, sans-serif }
+.item, label { display: block; margin: 10px 0 }
+#fold { height: 40px; overflow: auto }
+</style>
+<nav aria-label="Main"><a href="#/orders/new?draft=hush" data-t="new">New order</a> <a href="/frame.html" data-t="away">Leave</a></nav>
+<main>
+<h1>Orders</h1>
+<button type="button" data-testid="refresh" data-t="refresh">Refresh</button>
+<button type="button" accesskey="t" data-t="route">Open report</button>
+<form id="search" aria-label="Search orders"><label>Find <input name="find" data-t="find"></label><button>Search</button></form>
+<label>Customer <input name="customer" data-t="customer"></label>
+<label>Password <input type="password" name="password" data-t="password"></label>
+<label><input type="checkbox" data-t="rush"> Rush order</label>
+<label>Window <select data-t="window"><option>Morning</option><option>Evening</option></select></label>
+<div contenteditable="true" aria-label="Note" data-t="note" class="item">Write here</div>
+<div class="item" data-t="group"><span>Order total</span> <b data-t="total">1,284.00</b></div>
+<iframe src="/frame.html" title="Passenger details" width="400" height="220"></iframe>
+</main>
+<script src="/app.js"></script>
+</html>

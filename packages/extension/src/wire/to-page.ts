@@ -1,0 +1,44 @@
+/** What the worker tells the in-page layer, with `chrome.tabs.sendMessage(tabId, message, { frameId })`. */
+import type { Kind, StateName, Target } from "@exploroo/protocol";
+import type { Measurement } from "./from-page.js";
+
+/**
+ * The whole truth for one frame, sent whenever any of it changes and as the answer to `here`. The page converges on
+ * the newest one, so a lost or a repeated message does no harm.
+ */
+export type PageState = { on: false } | RunningState;
+
+export interface RunningState {
+  on: true;
+  /** Origins the session covers. A frame of another origin stays off, whatever `on` says. */
+  sites: string[];
+  /** Origins where values of ordinary fields may be read. Secret fields are never read. */
+  readValues: string[];
+  /** The person's own strings to hide, from `settings.privacy.mask`. `*` stands for a run without a space. */
+  mask: string[];
+  /** Clicks make marks and the app does not see them. Keep it on while talking, or a click reaches the app. */
+  pointing: boolean;
+  /** The page reports rests while this is on. */
+  talking: boolean;
+  /** Drawn in the top frame only. */
+  sign: { state: Exclude<StateName, "off">; waiting: number };
+}
+
+export type ToPage =
+  | { type: "state"; state: PageState }
+  /** The pointer is in another frame now. */
+  | { type: "leave" }
+  | { type: "remove-mark"; number: number }
+  | { type: "clear-marks" }
+  /** The AI has said what it is. Until then a mark is a red circle. */
+  | { type: "mark-kind"; number: number; kind: Kind }
+  | { type: "measure" }
+  | { type: "outline" }
+  | { type: "element"; number: number };
+
+/** What the page answers. The other messages have no answer. `element` is null in frames without that mark. */
+export interface PageAnswers {
+  measure: Measurement;
+  outline: string[];
+  element: Target | null;
+}

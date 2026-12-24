@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Trip planner</title>
+<style>body{margin:0;font:14px/1.45 system-ui,sans-serif;color:#22303a;background:#f7f9fa}main{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:20px 26px}h1{grid-column:span 2;margin:0;font-size:22px}iframe{width:100%;height:250px;border:1px solid #cdd6dc;border-radius:8px;background:#fff}h2{font-size:15px;margin:0 0 6px}</style>
+<main><h1>Trip planner</h1>
+<trip-card data-testid="trip-prague" city="Prague" price="420" nights="3"></trip-card>
+<trip-card data-testid="trip-lisbon" city="Lisbon" price="-610" nights="5"></trip-card>
+<section aria-label="Passenger form"><h2>Passenger</h2><iframe src="/frame.html" title="Passenger details"></iframe></section>
+<section aria-label="Payment"><h2>Payment</h2><iframe id="cross" title="Payment form"></iframe></section>
+<section aria-label="Map"><h2>Map</h2><iframe id="blocked" title="Partner map"></iframe></section>
+
+<iframe srcdoc="<input type=password value=x>" title="Written in place"></iframe>
+</main>
+<script src="/components.js"></script>
+</html>
