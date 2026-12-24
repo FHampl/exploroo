@@ -1,0 +1,164 @@
+/** Builds the context card: what one remark tells the AI, in at most 800 estimated tokens. */
+import type { Abilities, Draft, Step, Trouble } from "@exploroo/protocol";
+import { asWords, type Facts, factsWith } from "./as-data.js";
+import {
+  ago,
+  bareAddress,
+  describeMark,
+  describeStep,
+  describeTrouble,
+  type MarkLimits,
+} from "./describe.js";
+import type { Remark } from "./remark-recorder.js";
+import { clip, clipMiddle, estimateTokens } from "./text.js";
+
+export const CARD_TOKENS = 800;
+const LONGEST_ID = 40;
+
+export interface CardInput {
+  remark: Remark;
+  /** The newest steps, oldest first. The card shows eight. */
+  path: Step[];
+  /** What went wrong since the last remark, in any order. */
+  trouble: Trouble[];
+  /** How many there were, when `trouble` holds only some of them. */
+  troubleTotal: number;
+  abilities: Abilities;
+  /** The waiting draft this remark corrects. */
+  draft?: Pick<Draft, "id" | "text">;
+  /** The question this remark answers. */
+  question?: string;
+  waiting: { id: string; title: string }[];
+  /** The person's own strings to hide. */
+  mask?: string[];
+}
+
+/** Everything in estimated tokens, except `steps`, `troubles` and `waiting`, which count entries. */
+interface Limits extends MarkLimits {
+  words: number;
+  where: number;
+  steps: number;
+  step: number;
+  troubles: number;
+  message: number;
+  waiting: number;
+  draft: number;
+}
+
+const FULL: Limits = {
+  words: 400,
+  where: 40,
+  name: 30,
+  selector: 40,
+  state: 15,
+  around: 20,
+  position: true,
+  steps: 8,
+  step: 12,
+  troubles: 5,
+  message: 40,
+  waiting: 8,
+  draft: 200,
+};
+
+/**
+ * What goes first when the card is too long, one line at a time: what the AI can ask for again (surroundings, other
+ * drafts, old steps, error texts), then the length of names, and the person's own words last.
+ */
+const CUTS: Partial<Limits>[] = [
+  { around: 8, waiting: 4 },
+  { message: 20, step: 8 },
+  { around: 0, waiting: 2, troubles: 3 },
+  { name: 15, selector: 20, state: 6, where: 25 },
+  { troubles: 1, step: 5, draft: 120 },
+  { steps: 4, waiting: 0, words: 300 },
+  { name: 8, selector: 12, draft: 60, where: 15 },
+  { words: 200, message: 8, state: 3 },
+  { steps: 2, name: 5, selector: 7, draft: 25, where: 10 },
+  { words: 100, name: 4, selector: 5, position: false, state: 0, steps: 1 },
+  // Only twenty marks with hostile names get this far.
+  { selector: 0, draft: 8, where: 6 },
+];
+
+function whereRow({ remark }: CardInput, facts: Facts, limits: Limits): string {
+  const { place, view } = remark;
+  const parts = [
+    facts.data("App", place.origin, limits.where),
+    facts.data("page", place.title, limits.where),
+    facts.data("address", bareAddress(place.address), limits.where),
+    `window ${Math.round(view.width)}x${Math.round(view.height)}`,
+  ];
+  return parts.join(", ");
+}
+
+function pathRow({ path }: CardInput, facts: Facts, limits: Limits): string {
+  const steps = path.slice(-limits.steps).map((step) => describeStep(step, facts, limits.step));
+  return steps.length > 0 ? `Path, newest last: ${steps.join("; ")}` : "";
+}
+
+/** A surface that cannot see errors says nothing. "None" would be a claim it cannot make. */
+function troubleRow(input: CardInput, facts: Facts, limits: Limits): string {
+  if (!input.abilities.console && !input.abilities.network) return "";
+  const total = Math.max(input.troubleTotal, input.trouble.length);
+  if (total === 0) return "Trouble since the last remark: none";
+  const shown = [...input.trouble].sort((a, b) => b.at - a.at).slice(0, limits.troubles);
+  const rows = shown.map(
+    (one) => `${describeTrouble(one, facts, limits.message)}, ${ago(one.at, input.remark.startedAt)}`,
+  );
+  const more = total > shown.length ? `; ${total - shown.length} more in get_errors` : "";
+  return `Trouble since the last remark, ${total}: ${rows.join("; ")}${more}`;
+}
+
+function draftRow({ draft }: CardInput, facts: Facts, limits: Limits): string {
+  if (!draft) return "";
+  const { text } = draft;
+  const half = Math.ceil(limits.draft / 2);
+  const parts = [
+    `Corrects waiting draft ${asWords(clip(draft.id, LONGEST_ID))}: ${text.kind}, priority ${text.priority}`,
+    facts.data("title", text.title, half),
+    facts.data("happened", text.happened, limits.draft),
+    text.expected ? facts.data("expected", text.expected, half) : "",
+    text.steps.length > 0 ? facts.data("steps", text.steps.join("; "), half) : "",
+    text.labels.length > 0 ? facts.data("labels", text.labels.join(", "), Math.min(half, 20)) : "",
+  ];
+  return parts.filter(Boolean).join(", ");
+}
+
+function waitingRow({ waiting, draft }: CardInput, facts: Facts, limits: Limits): string {
+  const others = waiting.filter((one) => one.id !== draft?.id);
+  if (others.length === 0 || limits.waiting === 0) return "";
+  const shown = others
+    .slice(-limits.waiting)
+    .map((one) => facts.data(asWords(clip(one.id, LONGEST_ID)), one.title, 15));
+  const more = others.length > shown.length ? `; ${others.length - shown.length} older` : "";
+  return `Other drafts waiting: ${shown.join("; ")}${more}`;
+}
+
+function render(input: CardInput, facts: Facts, limits: Limits): string {
+  const { remark, question } = input;
+  const said = clipMiddle(asWords(facts.plain(remark.words.text)), limits.words);
+  const rows = [
+    `Remark ${asWords(clip(remark.id, LONGEST_ID))}, ${remark.words.spoken ? "spoken" : "typed"}`,
+    question ? facts.data("Answers your question", question, limits.draft) : "",
+    draftRow(input, facts, limits),
+    `The person: ${said || "(no words, only marks)"}`,
+    ...remark.words.marks.map((mark) => describeMark(mark, facts, limits)),
+    whereRow(input, facts, limits),
+    pathRow(input, facts, limits),
+    troubleRow(input, facts, limits),
+    waitingRow(input, facts, limits),
+  ];
+  return rows.filter(Boolean).join("\n");
+}
+
+export function buildCard(input: CardInput): { text: string; tokens: number } {
+  const facts = factsWith(input.mask ?? []);
+  let limits = FULL;
+  let text = render(input, facts, limits);
+  for (const cut of CUTS) {
+    if (estimateTokens(text) <= CARD_TOKENS) break;
+    limits = { ...limits, ...cut };
+    text = render(input, facts, limits);
+  }
+  return { text, tokens: estimateTokens(text) };
+}
