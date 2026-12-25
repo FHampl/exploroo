@@ -44,7 +44,7 @@ const answer = JSON.stringify({
 const problem = "Team tracker did not take it. Service area is required. Reporting team is required.";
 
 const refused = (changes: Partial<Draft>): Scene =>
-  on(state("waiting", { waiting: 1 }), {
+  on(state("waiting", { waiting: 1 }, receiving), {
     type: "draft",
     draft: totalDraft({
       status: "failed",

@@ -12,6 +12,7 @@ test("[SEC-4.b] characters that draw nothing are drawn as numbers on the card, i
   expect(all).not.toMatch(BLANK);
   await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("\\u202e");
   await expect(page.getByRole("article")).toContainText("\\u{e015a}");
+  await page.getByText("The full request").click();
   await expect(page.getByRole("region", { name: "Exactly what will be sent" })).toContainText("\\u{e015a}");
   await expect(page.getByRole("article")).toContainText("Příliš žluťoučký kůň 👩‍❤️‍💋‍👨 ❤️ 👍🏽");
   const names = await page

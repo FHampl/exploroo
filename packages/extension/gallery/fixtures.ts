@@ -157,6 +157,20 @@ export function draft(
   };
 }
 
+const CALL = `create_issue\n${JSON.stringify(
+  {
+    projectKey: "ORD",
+    title: "Order total is 30.00 higher than the quote",
+    type: "bug",
+    priority: "p1",
+    description:
+      "With quote Q-1042 applied, the summary shows 1,284.00. The extra 30.00 equals the delivery line.\n\n### Expected\n\nThe quote total, 1,254.00.\n\n### Steps\n\n1. Orders\n2. New order\n3. Chose quote Q-1042",
+    extra: { field_20417: { id: "302" } },
+  },
+  null,
+  2,
+)}`;
+
 export const totalDraft = (changes: Partial<Draft> = {}): Draft =>
   draft(
     "total",
@@ -177,8 +191,7 @@ export const totalDraft = (changes: Partial<Draft> = {}): Draft =>
           message: "Internal Server Error",
         },
       ],
-      preview:
-        'create_issue\n{\n  "title": "Order total is 30.00 higher than the quote",\n  "type": "bug"\n}',
+      preview: CALL,
       ...changes,
     },
     {

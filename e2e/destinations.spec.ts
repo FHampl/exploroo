@@ -74,6 +74,8 @@ test.describe("a tracker that Exploroo holds", () => {
     await card.getByRole("button", { name: "Use this for every issue" }).click();
     await expect(card.getByText("Filled in now: Service area is Billing.")).toBeVisible();
     await expect(card.getByText("Changed just now")).toHaveCount(0);
+    await expect(card.locator(".call dt", { hasText: "Service area" })).toBeVisible();
+    await card.getByText("The full request").click();
     await expect(card.getByText(/^create_issue[\s\S]*"id": "302"/)).toBeVisible();
     expect(home.tracked).toEqual([]);
     await expect(card.getByRole("button", { name: "Send again" })).toHaveAttribute("aria-disabled", "false");

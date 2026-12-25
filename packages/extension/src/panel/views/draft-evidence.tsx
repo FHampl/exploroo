@@ -1,9 +1,9 @@
 /** What travels with a draft: small pictures and counts on the card, everything else one press away. */
 import type { Draft, Trouble } from "@exploroo/protocol";
 import { MarkTag } from "../../design/kind.js";
-import { CodeBox } from "../parts/code-box.js";
 import { Fact, Facts } from "../parts/facts.js";
 import { WORDS } from "../words.js";
+import { CallView } from "./call-view.js";
 
 const { draft: say } = WORDS;
 const KINDS: Trouble["kind"][] = ["request", "uncaught", "console"];
@@ -82,8 +82,8 @@ export function Attached({ draft }: { draft: Draft }) {
         </Facts>
         {preview && (
           <>
-            <span class="label">{say.preview}</span>
-            <CodeBox label={say.preview} text={preview} />
+            <span class="label">{say.sent}</span>
+            <CallView draft={draft} preview={preview} />
           </>
         )}
       </details>

@@ -102,6 +102,12 @@
   line-height: 1.45;
 }
 
+.call {
+  padding: 10px 12px 0;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
 .code {
   max-height: 240px;
   padding: 10px;
@@ -115,6 +121,11 @@
 .code pre {
   font: inherit;
   white-space: inherit;
+}
+
+.call .code {
+  margin-bottom: 12px;
+  background: var(--card);
 }
 
 .attached .code {

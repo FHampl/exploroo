@@ -173,7 +173,7 @@ test("[SEC-4.a] the first issue to a place shows its exact text, and only then j
   await openState(page, "first-in-list");
   await expect(page.getByRole("button", { name: "Approve 2 of 3" })).toBeVisible();
   await page.getByRole("button", { name: /Order total/ }).click();
-  await page.getByRole("region", { name: "Exactly what will be sent" }).scrollIntoViewIfNeeded();
+  await page.getByText("The full request").scrollIntoViewIfNeeded();
   await expect(page.getByRole("button", { name: "Approve all 3" })).toBeAttached();
   expect(await sentBy(page)).toEqual([]);
 });

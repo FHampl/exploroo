@@ -16,6 +16,8 @@ only in the refusal of the first real issue, as a wall of JSON, and there was no
   has it. Choosing sends nothing. The draft shows its new exact text and needs a new approval.
 - A mapping may hold data besides text: `{ "value": … }` next to `{ "text": … }`. Texts inside data are filled in like
   any other. `says` keeps the words the person saw, since the tracker wants ids.
+- A tracker may call a field one thing in its answer and another in its tool, such as "Issue Type" and `issueTypeName`.
+  The value goes to the field that is already sent, in the form that one takes.
 - A field the tool does not describe goes into the one open group of the tool, such as "additional fields". Where there
   is none, nothing is changed and the reply says so.
 - After a tracker is picked, a test issue is one press away. It is an ordinary draft that says what it is. There is no

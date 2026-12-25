@@ -1,6 +1,6 @@
 /** What to do when a tracker did not take an issue: says what it wants, and keeps what the person chooses for it (ISS-6). */
 import type { ConnectorSettings, Decision, Draft, SettingChange, Want } from "@exploroo/protocol";
-import { type Chosen, isFilledByIssue, placeValue } from "../delivery/place-value.js";
+import { type Chosen, isFilledByIssue, placeValue, sentAs } from "../delivery/place-value.js";
 import { readRefusal } from "../delivery/read-refusal.js";
 import { entry } from "../policy/same-json.js";
 import type { CallOutcome, Result } from "../ports.js";
@@ -52,11 +52,11 @@ export class Refusals {
     const fields = connector?.fields ?? {};
     const own = wants.map((want) => ({
       ...want,
-      canFill: connector !== undefined && !isFilledByIssue(fields, want.field),
+      canFill: connector !== undefined && !isFilledByIssue(fields, want),
     }));
     this.#shared.log.note("delivery.refused", { wants: wants.length, isRead: says !== "" });
     // A look takes seconds, so it begins while the person still chooses.
-    if (connector && own.some(({ field, canFill }) => canFill && !entry(fields, field)))
+    if (connector && own.some((want) => want.canFill && !sentAs(fields, want)))
       void this.#schemaOf(id, connector);
     return {
       problem: says ? SAYS.delivery.refusedBy(label, says) : SAYS.delivery.refusedUnread(label),
@@ -73,7 +73,7 @@ export class Refusals {
       return (want && chosenFor(want, choice)) ?? [];
     });
     if (!connector || chosen.length === 0) return { ok: false, problem: SAYS.draft.nothingChosen };
-    const isKnown = chosen.every(({ want }) => entry(connector.fields, want.field));
+    const isKnown = chosen.every(({ want }) => sentAs(connector.fields, want));
     const schema = isKnown ? undefined : await this.#schemaOf(id, connector);
     let fields = connector.fields;
     const names = new Set<string>();

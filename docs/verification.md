@@ -163,8 +163,11 @@ give it. See decision 0012.
 | ISS-6.c | `refused.spec.ts` in the real panel, and `mapping.test.ts`. The settings were looked at with every field open at 400 and 320 px |
 | CHO-2.c | The same live run found that an approved call was cut off when a remark came right after it and the AI had to start anew. Now the call ends first: `engine.refusals.test.ts` |
 
-A refused draft also said "Changed just now" although nothing had changed. It no longer does. No hosted tracker was
-asked with a real issue.
+| ISS-6.a ISS-6.b CHO-2.g ISS-1.d | The same with a hosted tracker of the person, in a test project they allowed: a test issue with a kind that the project does not have was refused in 9 s with the three kinds it has, one was chosen, and the issue arrived. The call was shown as five short lines |
+
+The hosted tracker calls a field by another name in its answer than in its tool, which no stand-in had shown. A chosen
+value now goes where the settings already send that field. A refused draft also said "Changed just now" although nothing
+had changed. It no longer does.
 
 ## Open
 

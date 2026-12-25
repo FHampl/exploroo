@@ -94,6 +94,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - a. The fields sent to a connector come from the approved draft through the destination's mapping, and match its tool's input schema.
 - b. A mapping that lacks a required field is refused before anything is sent, and names the field.
 - c. Values can be translated, for example `improvement` to `feature`.
+- d. What will be sent is shown as a few readable lines, one for each field. Long texts say how much was left out, and the whole request is one press away.
 
 **ISS-2. Each issue is a bug, an improvement or a question.** `live`
 - a. A draft has a kind, a title, what happened, what you expected, the steps, the page, the element and the evidence.

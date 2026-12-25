@@ -14,9 +14,32 @@ export interface Chosen {
   label: string;
 }
 
+const plain = (name: string) => name.toLowerCase().replace(/[^a-z\d]/g, "");
+/** A tool may ask for the name or the id of what its tracker calls by one word: `issueTypeName` for "Issue Type". */
+const ENDS = ["", "name", "id", "key"] as const;
+
+interface Place {
+  name: string;
+  end: (typeof ENDS)[number];
+}
+
+function placeIn(names: readonly string[], { field, name: called }: Chosen["want"]): Place | undefined {
+  if (names.includes(field)) return { name: field, end: "" };
+  const wanted = [field, called].map(plain).filter(Boolean);
+  for (const end of ENDS) {
+    const name = names.find((one) => wanted.some((word) => plain(one) === word + end));
+    if (name !== undefined) return { name, end };
+  }
+  return undefined;
+}
+
+/** The field that the settings already send for it, under this name or a longer one. */
+export const sentAs = (fields: Fields, want: Chosen["want"]): string | undefined =>
+  placeIn(Object.keys(fields), want)?.name;
+
 /** An issue fills it by itself, so one value for every issue would be wrong. */
-export function isFilledByIssue(fields: Fields, name: string): boolean {
-  const mapping = entry(fields, name);
+export function isFilledByIssue(fields: Fields, want: Chosen["want"]): boolean {
+  const mapping = entry(fields, sentAs(fields, want) ?? want.field);
   return mapping !== undefined && textsOf(mapping).some((text) => placeholdersIn(text).length > 0);
 }
 
@@ -51,16 +74,28 @@ function inGroup(known: FieldMapping | undefined, { want, value, label }: Chosen
   };
 }
 
+/** What this field takes of a chosen value: its id where it asks for one, its words where it holds only text. */
+function valueFor({ name, end }: Place, { value, label }: Chosen, inputSchema: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const part = end === "id" || end === "key" ? value[end] : undefined;
+  if (typeof part === "string") return part;
+  const { properties } = fieldsOf(inputSchema);
+  const isText = alternatives(properties[name], inputSchema).some(({ type }) => type === "string");
+  return end !== "" || isText ? label : value;
+}
+
 /** The fields that change, or nothing when no place for the value is known. */
 export function placeValue(fields: Fields, chosen: Chosen, inputSchema: unknown): Fields | undefined {
-  const { want, value, label } = chosen;
-  const isNamed = entry(fields, want.field) !== undefined;
-  if (isNamed || Object.hasOwn(fieldsOf(inputSchema).properties, want.field)) {
+  const { want, label } = chosen;
+  const place =
+    placeIn(Object.keys(fields), want) ?? placeIn(Object.keys(fieldsOf(inputSchema).properties), want);
+  if (place) {
+    const value = valueFor(place, chosen, inputSchema);
     const mapping: FieldMapping =
       typeof value === "string"
         ? { text: value }
-        : { value: value as never, says: { [want.field]: label.slice(0, 500) } };
-    return { [want.field]: mapping };
+        : { value: value as never, says: { [want.field]: `${want.name}: ${label}`.slice(0, 500) } };
+    return { [place.name]: mapping };
   }
   // The person's own settings say it too, also when the tool cannot be read now.
   const used = Object.keys(fields).find((name) => {
