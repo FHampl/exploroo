@@ -45,20 +45,55 @@ export function samplesOf(heard: readonly FromSurface[], id: string): Float32Arr
   return Float32Array.from({ length: bytes.length / 2 }, (_, at) => bytes.readInt16LE(at * 2) / 32768);
 }
 
-/** 1 when half a second out of the middle is exactly the file at some moment, about 0 when it is something else. */
-export function likeness(samples: Float32Array): number {
-  const length = RATE / 2;
-  const from = Math.floor((samples.length - length) / 2);
-  const part = samples.subarray(from, from + length);
-  const file = Float32Array.from({ length: RATE * SECONDS * 2 }, (_, at) => toneAt((at / RATE) % SECONDS));
-  const power = (values: Float32Array) => Math.sqrt(values.reduce((sum, one) => sum + one * one, 0));
-  let best = 0;
-  for (let shift = 0; shift < RATE * SECONDS; shift += 1) {
-    const window = file.subarray(shift, shift + length);
-    let sum = 0;
-    // Every fourth sample is enough to tell, and keeps this under a second.
-    for (let at = 0; at < length; at += 4) sum += (part[at] ?? 0) * (window[at] ?? 0);
-    best = Math.max(best, (sum * 4) / (power(part) * power(window) || 1));
+const WINDOW = RATE / 10;
+/** On a very busy computer the browser itself slips by one of its buffers of 10 ms. A piece of ours is 100 ms. */
+const SLIP = RATE / 40;
+
+/** Where in the file the loudest agreement with this part lies, in samples, and how good it is. */
+function placeOf(part: Float32Array): { shift: number; likeness: number } {
+  const power = Math.sqrt(part.reduce((sum, one) => sum + one * one, 0)) || 1;
+  const whole = RATE * SECONDS;
+  const file = Float32Array.from({ length: whole + part.length }, (_, at) => toneAt((at % whole) / RATE));
+  let best = { shift: 0, likeness: 0 };
+  for (let shift = 0; shift < whole; shift += 1) {
+    let [sum, own] = [0, 0];
+    for (let at = 0; at < part.length; at += 2) {
+      const value = file[shift + at] ?? 0;
+      sum += (part[at] ?? 0) * value;
+      own += value * value;
+    }
+    const likeness = (sum * 2) / (power * Math.sqrt(own * 2) || 1);
+    if (likeness > best.likeness) best = { shift, likeness };
   }
   return best;
+}
+
+export interface Heard {
+  /** Silence before the first sound. */
+  leadMs: number;
+  /** Moments at which the sound jumps against the file, with how far. A gap is positive, a repetition negative. */
+  jumps: { atMs: number; byMs: number }[];
+  /** The worst agreement of any tenth of a second, apart from those the file's own end falls into. */
+  worst: number;
+}
+
+/** Follows the whole remark through the file, a tenth of a second at a time. */
+export function follow(samples: Float32Array): Heard {
+  const start = samples.findIndex((one) => Math.abs(one) > 0.02);
+  const heard: Heard = { leadMs: (start / RATE) * 1000, jumps: [], worst: 1 };
+  const whole = RATE * SECONDS;
+  let before: number | undefined;
+  for (let at = start + WINDOW; at + WINDOW <= samples.length; at += WINDOW) {
+    const { shift, likeness } = placeOf(samples.subarray(at, at + WINDOW));
+    if (shift > whole - 2 * WINDOW || shift < WINDOW) {
+      before = undefined;
+      continue;
+    }
+    heard.worst = Math.min(heard.worst, likeness);
+    const now = shift - at;
+    const off = before === undefined ? 0 : now - before;
+    if (Math.abs(off) > SLIP) heard.jumps.push({ atMs: (at / RATE) * 1000, byMs: (off / RATE) * 1000 });
+    before = now;
+  }
+  return heard;
 }

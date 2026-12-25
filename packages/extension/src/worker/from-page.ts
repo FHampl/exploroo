@@ -65,7 +65,9 @@ export class FromPages {
     const steps = message.steps.filter(({ place }) => place.origin === origin);
     // Failed requests come from the browser itself. A page that reports one makes it up.
     const trouble = message.trouble.filter(({ kind }) => kind !== "request");
-    if (steps.length + trouble.length > 0) this.#parts.hub.send({ type: "journey", steps, trouble });
+    if (steps.length + trouble.length === 0) return;
+    this.#parts.hub.send({ type: "journey", steps, trouble });
+    if (steps.length > 0) this.#parts.session.toldFrom(origin);
   }
 
   #key({ at, key }: Said<"key">, { tabId }: PageSender): void {

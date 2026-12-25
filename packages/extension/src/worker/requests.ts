@@ -74,9 +74,12 @@ export class Requests {
     if (!trouble || !(await this.#work.isOurs(tabId))) return;
     // A page that fails in a loop gets no more than this per message.
     if (this.#found.length < MOST) this.#found.push(trouble);
-    this.#timer ??= setTimeout(() => {
-      this.#timer = undefined;
-      this.#work.report(this.#found.splice(0));
-    }, TOGETHER_MS);
+    this.#timer ??= setTimeout(() => this.flush(), TOGETHER_MS);
+  }
+
+  flush(): void {
+    clearTimeout(this.#timer);
+    this.#timer = undefined;
+    if (this.#found.length > 0) this.#work.report(this.#found.splice(0));
   }
 }

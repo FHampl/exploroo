@@ -1,8 +1,11 @@
 /** Where a session ends: other sites, other tabs, a second window, and a microphone that is refused. */
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { startSession, test } from "./browser.js";
 
 const shot = (name: string) => new URL(`./.out/shots/${name}.png`, import.meta.url).pathname;
+
+/** The page layer comes a moment after the panel's answer. */
+const hasLayer = (page: Page) => page.waitForFunction(() => document.documentElement.childElementCount > 2);
 
 test("[SEC-1.a] on a site that is not allowed nothing is captured, and the panel says so", async ({
   started,
@@ -12,6 +15,7 @@ test("[SEC-1.a] on a site that is not allowed nothing is captured, and the panel
   await app.goto(`${sites.b}/inner.html`);
   // The panel shows a page only where it may see one.
   await expect(panel.getByText("Shop")).toBeHidden();
+  await expect(panel.getByRole("heading", { name: "This site is not part of the session" })).toBeVisible();
   await panel.screenshot({ path: shot("panel-elsewhere") });
   const before = hub.heard.length;
   await app.getByRole("button", { name: "Pay" }).click();
@@ -21,6 +25,82 @@ test("[SEC-1.a] on a site that is not allowed nothing is captured, and the panel
   await app.goto(`${sites.a}/shop.html`);
   await app.locator("#save").click();
   await hub.wait((m) => hub.heard.indexOf(m) >= before && m.type === "journey" && m.steps.length > 0);
+});
+
+test("[SEC-1.a][TLK-6.a] a site and a tab are added to the running session, which goes on", async ({
+  started,
+}) => {
+  const { hub, app, context, sites } = started;
+  const panel = await startSession(started);
+  await panel.getByRole("button", { name: "Point", exact: true }).click();
+  await app.locator("#total").click();
+  await panel.getByRole("textbox").fill("before");
+  await panel.getByRole("textbox").press("Enter");
+  await hub.wait((m) => m.type === "remark" && m.phase === "end");
+
+  await panel.getByRole("button", { name: "Point", exact: true }).click();
+  await app.goto(`${sites.b}/inner.html`);
+  await panel.getByRole("button", { name: "Add this site" }).click();
+  await expect(panel.getByRole("heading", { name: "This site is not part of the session" })).toBeHidden();
+  expect(hub.sites).toEqual([sites.a, sites.b]);
+  await hasLayer(app);
+  await app.getByRole("button", { name: "Pay" }).click();
+  await hub.wait(
+    (m) =>
+      m.type === "journey" && m.steps.some(({ kind, place }) => kind === "click" && place.origin === sites.b),
+  );
+
+  // The hub must know the site before anything else is decided, and the page's steps come later.
+  const moves = () =>
+    hub.heard.flatMap((m) => (m.type === "session" && m.action === "start" ? [m.place.origin] : []));
+  await app.goto(`${sites.a}/shop.html`);
+  await expect.poll(moves).toEqual([sites.a, sites.b, sites.a]);
+  await app.reload();
+  await app.waitForTimeout(300);
+  expect(moves()).toHaveLength(3);
+
+  // Allowed, but nobody has asked for this tab.
+  const other = await context.newPage();
+  await other.goto(`${sites.a}/shop.html`);
+  await other.bringToFront();
+  await expect(panel.getByRole("heading", { name: "This tab is not part of the session" })).toBeVisible();
+  const before = hub.heard.length;
+  await other.locator("#save").click();
+  await other.waitForTimeout(400);
+  expect(hub.heard.slice(before)).toEqual([]);
+  await panel.getByRole("button", { name: "Add this tab" }).click();
+  await expect(panel.getByRole("heading", { name: "This tab is not part of the session" })).toBeHidden();
+  await hasLayer(other);
+  await other.locator("#save").click();
+  await hub.wait((m) => hub.heard.indexOf(m) > before && m.type === "journey" && m.steps.length > 0);
+
+  expect(hub.kinds()).not.toContain("session stop");
+  expect(hub.kinds().filter((kind) => kind === "decision change")).toHaveLength(2);
+  await expect(panel.getByText("before").first()).toBeVisible();
+});
+
+test("[SEC-1.a] a browser page cannot be added, and says so", async ({ started }) => {
+  const { app, sites } = started;
+  const panel = await startSession(started);
+  await app.goto("chrome://version");
+  await expect(panel.getByText("A session cannot run on this page")).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^Add this/ })).toBeHidden();
+  await app.goto(`${sites.a}/shop.html`);
+  await expect(panel.getByText("A session cannot run on this page")).toBeHidden();
+});
+
+test.describe("without permission for the site", () => {
+  test.use({ options: { build: "real", args: [], headless: true, hasHub: true } });
+  test("[SEC-1.a] a page the browser hides asks for the icon", async ({ started }) => {
+    const { app, sites } = started;
+    const panel = await started.openPanel();
+    await expect(panel.getByRole("button", { name: "Start session" })).toBeEnabled();
+    await app.goto(`${sites.b}/inner.html`);
+    await expect(panel.getByText(/press the Exploroo icon/i).first()).toBeVisible();
+    await panel.screenshot({ path: shot("panel-icon") });
+    await started.openPanel();
+    await expect(panel.getByText(/press the Exploroo icon/i).first()).toBeHidden();
+  });
 });
 
 test("[SPD-5.a] starting on a new site adds it to the settings once, before the session starts", async ({

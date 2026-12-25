@@ -32,6 +32,8 @@ export interface Started {
   app: Page;
   /** Presses the toolbar icon on a page, and gives the real side panel. */
   openPanel(page?: Page): Promise<Page>;
+  /** Runs code in the hidden document with the microphone. */
+  inOffscreen(expression: string): Promise<void>;
   /** Stops the worker the way the browser does. */
   stopWorker(): Promise<void>;
 }
@@ -126,6 +128,17 @@ async function start(profile: string, options: Options, hub: FakeHub, sites: Sit
       const tab = targetInfos.find(({ type, url }) => type === "tab" && url === page.url());
       await send("Extensions.triggerAction", { id, targetId: tab?.targetId });
       return until(() => panelBeside(page), "the panel");
+    },
+    async inOffscreen(expression) {
+      const { targetInfos } = await cdp.send("Target.getTargets", { filter: [{}] });
+      const hidden = targetInfos.find(({ type, url }) => type !== "tab" && url.endsWith("/offscreen.html"));
+      if (!hidden) throw new Error("There is no hidden document.");
+      const { sessionId } = await cdp.send("Target.attachToTarget", { targetId: hidden.targetId });
+      const message = JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression } });
+      const answered = new Promise((resolve) => cdp.once("Target.receivedMessageFromTarget", resolve));
+      await cdp.send("Target.sendMessageToTarget", { sessionId, message });
+      await answered;
+      await cdp.send("Target.detachFromTarget", { sessionId });
     },
     async stopWorker() {
       const session = await context.newCDPSession(app);

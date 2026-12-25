@@ -26,7 +26,10 @@ export class Afterwards {
       album.rename(open.key, remark.id);
       memory.change({ capture: { ...open, key: remark.id } });
     }
+    // Asked now, because what happens after the person has sent the remark is not part of it.
+    const caughtUp = remark.phase === "end" ? this.#desk.catchUp() : undefined;
     this.#last = this.#last.then(async () => {
+      await caughtUp;
       if (remark.phase === "mark") hub.send({ ...remark, mark: await this.#marks.placed(remark.mark) });
       else hub.send(remark);
     });

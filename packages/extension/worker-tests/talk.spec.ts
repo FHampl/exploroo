@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { startSession, test } from "./browser.js";
 import type { FakeHub } from "./fake-hub.js";
-import { likeness, RATE, SOUND, samplesOf } from "./sound.js";
+import { follow, RATE, SOUND, samplesOf } from "./sound.js";
 
 const args = [
   "--use-fake-device-for-media-stream",
@@ -33,7 +33,9 @@ test("[TLK-1.a][TLK-1.b] held in the panel, the sound arrives as 16 kHz samples,
   const samples = samplesOf(hub.heard, end.id);
   const seconds = ((end.at ?? 0) - (begin?.at ?? 0)) / 1000;
   expect(Math.abs(samples.length / RATE - seconds)).toBeLessThan(0.35);
-  expect(likeness(samples)).toBeGreaterThan(0.95);
+  const heard = follow(samples);
+  expect(heard.jumps).toEqual([]);
+  expect(heard.worst).toBeGreaterThan(0.95);
   expect(count(hub, "remark mark")).toBe(1);
   // Everything of a remark comes before its end.
   expect(hub.kinds().lastIndexOf("remark audio")).toBeLessThan(hub.kinds().indexOf("remark end"));
@@ -60,6 +62,34 @@ test("[TLK-1.a] the key in the page talks too, at once from the second time on",
   }
   // The fastest one, because the other tests take the computer's time too.
   expect(Math.min(...waits)).toBeLessThan(200);
+});
+
+test("[TLK-1.a][SPD-4.a] nothing says listening before the microphone really records", async ({
+  started,
+}) => {
+  const { hub, app } = started;
+  const panel = await startSession(started);
+  await app.waitForTimeout(500);
+  await started.inOffscreen(`{
+    const devices = navigator.mediaDevices;
+    const open = devices.getUserMedia.bind(devices);
+    devices.getUserMedia = async (wish) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return open(wish);
+    };
+  }`);
+  const pressed = Date.now();
+  await panel.getByRole("button", { name: "Hold to talk" }).click();
+  await app.waitForTimeout(700);
+  await expect(panel.getByRole("button", { name: "Hold to talk" })).toBeVisible();
+  expect(await panel.locator("body").textContent()).not.toMatch(/listening/i);
+  expect(count(hub, "remark begin")).toBe(0);
+  await expect(panel.getByRole("button", { name: /Listening/ })).toBeVisible();
+  expect(Date.now() - pressed).toBeGreaterThan(1400);
+  await panel.getByRole("button", { name: /Listening/ }).click();
+  const end = await hub.wait((m) => m.type === "remark" && m.phase === "end" && m);
+  // The time before is silence, so the marks still lie at the right words.
+  expect(follow(samplesOf(hub.heard, end.id)).leadMs).toBeGreaterThan(1300);
 });
 
 test("[SPD-3.c] a worker stopped in the middle of a remark loses and doubles nothing", async ({
@@ -92,5 +122,32 @@ test("[SPD-3.c] a worker stopped in the middle of a remark loses and doubles not
     if (seen.has(m.sequence)) return false;
     return seen.add(m.sequence);
   });
-  expect(likeness(samplesOf(once, end.id))).toBeGreaterThan(0.95);
+  const heard = follow(samplesOf(once, end.id));
+  expect(heard.jumps).toEqual([]);
+  expect(heard.worst).toBeGreaterThan(0.95);
+});
+
+test("[CTX-3.a] no remark overtakes the failed request just before its end, typed or spoken", async ({
+  started,
+}) => {
+  const { hub, app } = started;
+  const panel = await startSession(started);
+  const fail = async () => expect(await app.evaluate(async () => (await fetch("/missing")).status)).toBe(404);
+  /** How many failed requests the hub had heard of when the last remark ended. */
+  const toldBeforeEnd = async (ends: number) => {
+    await expect.poll(() => count(hub, "remark end")).toBe(ends);
+    const last = hub.heard.findLastIndex((m) => m.type === "remark" && m.phase === "end");
+    return hub.heard.slice(0, last).flatMap((m) => (m.type === "journey" ? m.trouble : [])).length;
+  };
+  for (const round of [1, 2, 3]) {
+    await panel.getByRole("textbox").fill("typed");
+    await fail();
+    await panel.getByRole("textbox").press("Enter");
+    expect(await toldBeforeEnd(round)).toBe(round);
+  }
+  await panel.getByRole("button", { name: "Hold to talk" }).click();
+  await expect(panel.getByRole("button", { name: /Listening/ })).toBeVisible();
+  await fail();
+  await panel.getByRole("button", { name: /Listening/ }).click();
+  expect(await toldBeforeEnd(4)).toBe(4);
 });

@@ -16,6 +16,8 @@ export interface Desk {
   frames: Frames;
   camera: Camera;
   album: Album;
+  /** Sends what happened until now, before a remark ends. Takes a short time at most. */
+  catchUp(): Promise<void>;
 }
 
 type Made = Pick<Mark, "target" | "how"> & { at: number };

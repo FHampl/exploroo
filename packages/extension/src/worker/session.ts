@@ -153,6 +153,12 @@ export class Session {
     if (before !== place.origin) this.#announce();
   }
 
+  /** The hub takes the session to be where the last steps were. A page that is left may send its own after the next. */
+  toldFrom(origin: string): void {
+    const { session } = this.#parts.memory.now;
+    if (session && session.last.place.origin !== origin) this.#announce();
+  }
+
   /** Looks where a tab of the session is now. On a site that is not covered it has no place. */
   async look(tabId: number): Promise<void> {
     const { memory } = this.#parts;

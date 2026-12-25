@@ -156,12 +156,13 @@ export class FakeHub {
     if (message.type === "remark") this.#remark(message);
   }
 
-  /** Adds a site the way the settings file does: only at the end of the list. */
+  /** Adds and removes a site by its origin, as the settings do. */
   #decide(message: Extract<FromSurface, { type: "decision" }>): void {
     if (message.action !== "change") return;
     for (const { path, value } of message.changes) {
-      const origin = (value as { origin?: unknown } | null)?.origin;
-      if (path.join() === `sites,${this.sites.length}` && typeof origin === "string") this.sites.push(origin);
+      const [list, origin] = path;
+      if (list !== "sites" || !origin) continue;
+      this.sites = [...this.sites.filter((site) => site !== origin), ...(value === null ? [] : [origin])];
     }
     this.tell();
   }

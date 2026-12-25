@@ -159,13 +159,13 @@ export class Talk {
   }
 
   async #end(key: string, at: number): Promise<void> {
-    const { memory, hub, album, camera, marks, microphone } = this.#parts;
+    const { memory, hub, album, camera, marks, microphone, catchUp } = this.#parts;
     memory.changeCapture(key, { phase: "ending" });
     const numbers = (memory.now.capture?.marks ?? []).map(({ number }) => number);
     const { session } = memory.now;
     if (session && (numbers.length === 0 || !album.showsAll(key, numbers)))
       album.add(key, camera.shoot(session.currentTab));
-    await Promise.all([microphone.close(key), marks.settled()]);
+    await Promise.all([microphone.close(key), marks.settled(), catchUp()]);
     const { capture } = memory.now;
     if (capture?.key !== key) return;
     hub.send({ type: "remark", id: key, phase: "end", at });

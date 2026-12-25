@@ -10,6 +10,7 @@ import {
 import { Afterwards } from "./after.js";
 import { Album } from "./album.js";
 import { Camera, REASONS } from "./camera.js";
+import { catchUp } from "./catch-up.js";
 import { COLOURS } from "./colours.js";
 import { Frames } from "./frames.js";
 import { FromPages } from "./from-page.js";
@@ -89,7 +90,14 @@ export class Parts {
       capture: (windowId) => chrome.tabs.captureVisibleTab(windowId, { format: "png" }),
       colours: COLOURS,
     });
-    const desk: Desk = { memory, hub: this.hub, frames, camera, album: new Album() };
+    const desk: Desk = {
+      memory,
+      hub: this.hub,
+      frames,
+      camera,
+      album: new Album(),
+      catchUp: () => catchUp(memory, this.requests),
+    };
     this.#marks = new MarkKeeper(desk);
     this.#after = new Afterwards(desk, this.#marks);
     this.#needs = new Needs(desk);
