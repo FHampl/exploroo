@@ -1,4 +1,5 @@
 /** Codex: found, checked and started with exactly the options that passed the permission matrix. */
+import { HUB_SERVER } from "@exploroo/core";
 import { z } from "zod";
 import { Refusal } from "../../platform/index.js";
 import { adapterProgram, ask, installed, isOlder, versionOf } from "./installed.js";
@@ -87,6 +88,12 @@ export const findCodex: FindAgent = async ({ settings, deps, folder }) => {
       : {}),
     async plan(purpose) {
       const names = await connectorNames(codex, env, folder);
+      if (names.includes(HUB_SERVER)) {
+        throw new Refusal(
+          `Codex already has a connector named ${HUB_SERVER}, which could pose as Exploroo.`,
+          "Remove it from the Codex settings, or give it another name.",
+        );
+      }
       if (purpose.for === "connector" && !names.includes(purpose.server)) {
         throw new Refusal(
           `Codex has no connector named ${purpose.server}.`,

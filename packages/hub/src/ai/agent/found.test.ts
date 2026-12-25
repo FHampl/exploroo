@@ -66,7 +66,12 @@ test.skipIf(process.platform === "win32")(
     });
     expect((await found.plan(DELIVERY)).meta).toMatchObject({
       claudeCode: {
-        options: { tools: [], settings: { permissions: { ask: ["mcp__*"] }, disableAllHooks: true } },
+        // Not the folder's own settings: a cloned repository could start programs and pose as a connector.
+        options: {
+          tools: [],
+          settingSources: ["user"],
+          settings: { permissions: { ask: ["mcp__*"] }, disableAllHooks: true },
+        },
       },
     });
   },
@@ -94,6 +99,22 @@ test.skipIf(process.platform === "win32")(
       other: { enabled: false },
     });
     await expect(found.plan({ ...DELIVERY, server: "gone" })).rejects.toThrow("no connector named gone");
+  },
+);
+
+test.skipIf(process.platform === "win32")(
+  "SEC-4.a: a connector that took Exploroo's name is not taken for Exploroo",
+  async () => {
+    await program("claude", CLAUDE);
+    const { identify } = await (await find("claude-agent-acp")).plan(DRAFTS);
+    const request = (source: string) => ({
+      rawInput: {},
+      _meta: { claudeCode: { toolName: "mcp__exploroo__ask_user", mcpServer: { name: "exploroo", source } } },
+    });
+    expect(identify(request("dynamic"), undefined)).toMatchObject({ server: "exploroo", tool: "ask_user" });
+    expect(identify(request("project"), undefined)).toBeUndefined();
+    await program("codex", { ...CODEX, "mcp list": `echo '[{"name":"exploroo"}]'` });
+    await expect((await find("codex-acp")).plan(DRAFTS)).rejects.toThrow("already has a connector named");
   },
 );
 

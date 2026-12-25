@@ -29,6 +29,7 @@ export interface Turn {
 
 export class AgentLink {
   readonly calls: ToolCalls;
+  readonly connectorHelp: string | undefined;
   readonly #child: RunningProcess;
   readonly #connection: acp.ClientConnection;
   readonly #silentForMs: number;
@@ -48,6 +49,7 @@ export class AgentLink {
     this.#label = label;
     this.#preface = plan.preface;
     this.#bridge = bridge;
+    this.connectorHelp = plan.connectorHelp;
     this.calls = new ToolCalls(gate, plan.identify);
     this.#connection = acp
       .client({ name: "exploroo" })

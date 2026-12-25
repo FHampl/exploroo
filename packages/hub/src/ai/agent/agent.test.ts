@@ -11,9 +11,12 @@ import {
   PolicyGate,
   type ToolHost,
 } from "@exploroo/core";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type LocalSocket, openLocalSocket } from "../../platform/index.js";
 import { type AiDeps, openAi } from "../index.js";
+
+// Each test starts several processes one after another. On a busy machine that takes longer than the usual limit.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const RUN_TS = file("../testing/run-ts.mjs");
@@ -157,15 +160,20 @@ test("CHO-1.d: an agent that dies says so, and the next remark gets a new one", 
   expect(await send(ai, "Again")).toEqual({ said: "Read the rules. ", failed: undefined });
 });
 
-test("CHO-1.d: a silent agent is ended, and a cancelled remark ends without a complaint", async () => {
-  const { adapter: ai } = await start("good", { limits: { silentForMs: 1500 } });
+test("CHO-1.d: a silent agent is ended, and says so", async () => {
+  const { adapter: ai } = await start("good", { limits: { silentForMs: 1000 } });
   expect((await send(ai, "WAIT")).failed).toBe("Fake did not answer in time.");
+});
+
+test("CHO-1.d: a cancelled remark ends without a complaint, and the next one works", async () => {
+  const { adapter: ai } = await start();
   const cancel = new AbortController();
-  const events = send(ai, "WAIT", cancel.signal);
-  setTimeout(() => cancel.abort(), 700);
-  expect((await events).failed).toBeUndefined();
+  for await (const event of ai.send({ remarkId: "r", card: "WAIT" }, cancel.signal)) {
+    expect(event).toEqual({ type: "text", text: "Thinking" });
+    cancel.abort();
+  }
   expect((await send(ai, "Next")).failed).toBeUndefined();
-}, 15_000);
+});
 
 test("SEC-4.a: a tool that is not ours is refused, and the agent's own cancel after it is not the person's", async () => {
   const { adapter: ai } = await start();

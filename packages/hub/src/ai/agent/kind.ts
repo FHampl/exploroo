@@ -30,6 +30,8 @@ export interface Plan {
   options: Wish[];
   /** Goes before the first prompt when the agent has no other place for standing instructions. */
   preface?: string;
+  /** What to check when the connector is not there. */
+  connectorHelp?: string;
   identify: Identify;
 }
 

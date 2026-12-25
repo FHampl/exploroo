@@ -1,14 +1,15 @@
 /** An agent on this machine as Exploroo's AI. One session drafts, a second one only ever makes approved calls. */
 import { basename } from "node:path";
 import type { ContentBlock } from "@agentclientprotocol/sdk";
-import type {
-  AiAdapter,
-  AiEvent,
-  AiHealth,
-  AiPrompt,
-  CallOutcome,
-  ConnectorCall,
-  ToolHost,
+import {
+  type AiAdapter,
+  type AiEvent,
+  type AiHealth,
+  type AiPrompt,
+  type CallOutcome,
+  type ConnectorCall,
+  HUB_SERVER,
+  type ToolHost,
 } from "@exploroo/core";
 import { makePrivateFolder } from "../../platform/index.js";
 import { inTurn } from "../../storage/in-turn.js";
@@ -25,6 +26,16 @@ import { whyCutShort, whyFailed } from "./problems.js";
 interface Session {
   instructions: string;
   tools: ToolHost;
+}
+
+/** A delivery session is never given Exploroo's own tools, so whatever has their name there is something else. */
+export function connectorGate(gate: AiDeps["gate"]): AiDeps["gate"] {
+  return {
+    decide(request) {
+      const poses = request.kind === "agent-tool" && request.server === HUB_SERVER;
+      return poses ? { verdict: "deny", why: "This is not Exploroo's own tool." } : gate.decide(request);
+    },
+  };
 }
 
 export class AgentAdapter implements AiAdapter {
@@ -101,7 +112,7 @@ export class AgentAdapter implements AiAdapter {
         plan,
         label: this.#settings.label,
         folder: this.#settings.folder ?? this.#deps.emptyFolder,
-        gate: this.#deps.gate,
+        gate: purpose.for === "drafts" ? this.#deps.gate : connectorGate(this.#deps.gate),
         ...(bridge ? { bridge } : {}),
         ...this.#limits,
       });

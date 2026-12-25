@@ -1,6 +1,8 @@
 /** Claude Code: found, checked and started with exactly the options that passed the permission matrix. */
+import { HUB_SERVER } from "@exploroo/core";
 import { z } from "zod";
 import { Refusal } from "../../platform/index.js";
+import { inToolNames, type OwnConnector, ownConnector } from "./claude-connector.js";
 import { adapterProgram, ask, installed, isOlder, versionOf } from "./installed.js";
 import type { FindAgent, Purpose } from "./kind.js";
 import type { Identify } from "./tool-calls.js";
@@ -22,19 +24,18 @@ const NARROW = {
   persistSession: false,
 };
 
-function optionsFor(purpose: Purpose) {
+function optionsFor(purpose: Purpose, own: OwnConnector | undefined) {
   if (purpose.for === "drafts") return { ...NARROW, settingSources: [], settings: ALWAYS_ASK };
-  // Connectors the person added live in their settings, so these are loaded, with their hooks off.
+  // Only the person's own settings, with their hooks off. The linked folder's settings may come from a cloned
+  // repository: Claude Code would start the programs they name, and let one of them replace a connector.
   const settings = { ...ALWAYS_ASK, disableAllHooks: true };
-  return { ...NARROW, settingSources: ["user", "project", "local"], settings };
+  // It goes over the adapter's input, never a command line: it can hold keys.
+  return { ...NARROW, settingSources: ["user"], settings, ...(own ? { mcpServers: own } : {}) };
 }
-
-/** Claude Code writes a connector's name into its tool names with everything unusual replaced. */
-const inToolNames = (server: string) => server.replace(/[^A-Za-z0-9_-]/g, "_");
 
 const Meta = z.object({
   toolName: z.string(),
-  mcpServer: z.object({ name: z.string() }).optional().catch(undefined),
+  mcpServer: z.object({ name: z.string(), source: z.string().optional() }).optional().catch(undefined),
 });
 
 /** The connector's own name comes beside the tool name, because the tool name holds only a simplified form. */
@@ -52,6 +53,8 @@ function identifyFor(wanted?: string): Identify {
     const meta = Meta.safeParse(request._meta?.claudeCode ?? earlier?._meta?.claudeCode);
     if (!meta.success) return undefined;
     const { server, tool } = splitName(meta.data);
+    // Only a server that this session was given is Exploroo's own. Any other took the name.
+    if (server === HUB_SERVER && meta.data.mcpServer?.source !== "dynamic") return undefined;
     const same = wanted !== undefined && inToolNames(wanted) === inToolNames(server);
     return { server: same ? wanted : server, tool, fields: request.rawInput ?? earlier?.rawInput };
   };
@@ -66,7 +69,7 @@ function isSignedIn(output: string): boolean {
   }
 }
 
-export const findClaudeCode: FindAgent = async ({ settings, deps }) => {
+export const findClaudeCode: FindAgent = async ({ settings, deps, folder }) => {
   const env = deps.agentEnv ?? {};
   const program = await adapterProgram("claude-agent-acp");
   const claude = await installed(
@@ -93,8 +96,9 @@ export const findClaudeCode: FindAgent = async ({ settings, deps }) => {
   return {
     asksBeforeTools: true,
     async plan(purpose) {
-      const options = { ...optionsFor(purpose), model: settings.model ?? FAST_MODEL, effort: EFFORT };
       const drafting = purpose.for === "drafts";
+      const own = drafting ? undefined : await ownConnector(purpose.server, folder, env);
+      const options = { ...optionsFor(purpose, own), model: settings.model ?? FAST_MODEL, effort: EFFORT };
       return {
         command: process.execPath,
         args: [program],
@@ -106,6 +110,8 @@ export const findClaudeCode: FindAgent = async ({ settings, deps }) => {
         },
         meta: { ...(drafting ? { systemPrompt: purpose.instructions } : {}), claudeCode: { options } },
         mode: "default",
+        connectorHelp:
+          "Check in Claude Code that the connector works in the linked folder. One that you added in another folder has to be added in this one too.",
         options: [],
         identify: drafting ? identifyFor() : identifyFor(purpose.server),
       };
