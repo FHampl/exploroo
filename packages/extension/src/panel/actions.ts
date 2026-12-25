@@ -5,7 +5,7 @@ import { covers } from "./coverage.js";
 import { canApproveUnopened } from "./first-look.js";
 import { forgetChange } from "./late-change.js";
 import type { PageInfo } from "./link.js";
-import { aboutOf, canAct, type Store, VOICE_INSTALL, without } from "./store.js";
+import { aboutOf, canAct, hasTypedWords, type Store, VOICE_INSTALL, without } from "./store.js";
 import { WORDS } from "./words.js";
 
 type Choice<A extends Decision["action"]> = Omit<Extract<Decision, { action: A }>, "type">;
@@ -39,6 +39,7 @@ function decide(
 
 function leaveDesk(store: Store): void {
   store.selectedId.value = undefined;
+  store.correctingId.value = undefined;
   store.editingId.value = undefined;
   store.chosen.value = undefined;
 }
@@ -110,13 +111,25 @@ export function choose(store: Store, id: string, isChosen: boolean): void {
   store.chosen.value = isChosen ? new Set([...chosen, id]) : without(chosen, id);
 }
 
-/** Opens a draft on the desk. A typed remark now corrects it again. */
+/** The person says that the typed remark is about the draft on the desk. */
+export function correctDraft(store: Store): void {
+  store.correctingId.value = store.selected.value?.id;
+  store.isNewRemark.value = false;
+}
+
+/** The person says that the typed remark is about nothing that is open. */
+export function sayNew(store: Store): void {
+  store.correctingId.value = undefined;
+  store.isNewRemark.value = true;
+}
+
+/** Opens a draft on the desk. The next typed remark corrects it, but one half typed already stays what it was. */
 export function openDraft(store: Store, id: string): void {
   batch(() => {
     if (store.selectedId.value !== id) forgetChange(store, id);
     store.selectedId.value = id;
     store.editingId.value = undefined;
-    store.isNewRemark.value = false;
+    if (!hasTypedWords(store)) correctDraft(store);
   });
 }
 
@@ -177,6 +190,7 @@ export function clearTyped(store: Store): void {
     store.typed.value = "";
     store.notice.value = "";
     store.isNewRemark.value = false;
+    store.correctingId.value = undefined;
     store.caret.at = 0;
   });
   store.host.clearMarks();

@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { EMPTY, type Model, receive } from "./model.js";
 import { exchanges, newsOf, openDrafts } from "./reading.js";
-import { aDraft, aQuestion, aReply, aState } from "./test-kit.js";
+import { aDraft, aQuestion, aReply, aState } from "./testing/test-kit.js";
 
 const after = (...messages: Parameters<typeof receive>[1][]): Model => messages.reduce(receive, EMPTY);
 
@@ -79,4 +79,12 @@ test("[TLK-1.a] the live words of a remark that was thrown away leave the panel,
   const model = after(words, aReply("other", "Stays"), gone);
   expect(model.replies.map(({ id }) => id)).toEqual(["other"]);
   expect(newsOf(after(words), model, gone)).toBe("");
+});
+
+test("[SPD-3.a] only the latest 300 replies are kept, and one still arriving stays in its place", () => {
+  const many = Array.from({ length: 305 }, (_, at) => aReply(`r${at}`, "Fine."));
+  const model = after(...many, aReply("r304", "Changed."));
+  expect(model.replies).toHaveLength(300);
+  expect(model.replies[0]?.id).toBe("r5");
+  expect(model.replies.at(-1)?.text).toBe("Changed.");
 });

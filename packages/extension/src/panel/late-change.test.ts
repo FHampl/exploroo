@@ -3,7 +3,7 @@ import type { DraftText } from "@exploroo/protocol";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { approve, approveAll, edit, openDraft } from "./actions.js";
 import { changedParts } from "./late-change.js";
-import { aDraft, aSession } from "./test-kit.js";
+import { aDraft, aSession } from "./testing/test-kit.js";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

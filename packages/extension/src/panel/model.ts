@@ -10,6 +10,9 @@ export interface Model {
 
 export const EMPTY: Model = { state: undefined, replies: [], drafts: [], asks: [] };
 
+/** As many as the hub keeps. */
+const MOST_REPLIES = 300;
+
 /** A later message with the same id takes the place of the earlier one. */
 function put<T extends { id: string }>(list: readonly T[], item: T): T[] {
   const at = list.findIndex((existing) => existing.id === item.id);
@@ -31,7 +34,7 @@ export function receive(model: Model, message: FromHub): Model {
     case "reply":
       return message.gone
         ? { ...model, replies: model.replies.filter(({ id }) => id !== message.id) }
-        : { ...model, replies: put(model.replies, message) };
+        : { ...model, replies: put(model.replies, message).slice(-MOST_REPLIES) };
     case "draft":
       return message.draft.status === "dismissed"
         ? { ...model, drafts: model.drafts.filter(({ id }) => id !== message.draft.id) }

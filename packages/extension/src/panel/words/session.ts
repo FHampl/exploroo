@@ -167,7 +167,10 @@ export const SESSION_WORDS = {
     remove: (number: number, name: string) => `Remove mark ${number}, ${name}`,
     corrects: "Corrects the draft",
     answers: "Answers",
+    isNew: "This is a new remark.",
     newInstead: "New remark instead",
+    correctInstead: "Correct the draft instead",
+    answerInstead: "Answer the question instead",
     microphone:
       "Chrome did not give Exploroo the microphone, so nothing was recorded. Allow it in Chrome's site settings for this extension, or type your remark.",
     noPage:

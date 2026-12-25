@@ -1,7 +1,7 @@
 /** Proves that the microphone opens and closes exactly when the person says so. */
 import { expect, test } from "vitest";
 import { pressTalk, releaseTalk, throwAwayTalk, toggleTalk } from "./talk.js";
-import { aMark, aQuestion, aSession } from "./test-kit.js";
+import { aMark, aQuestion, aSession } from "./testing/test-kit.js";
 
 test("[TLK-1.a] holding records and releasing sends", () => {
   const { panel, store } = aSession();

@@ -6,6 +6,7 @@ import {
   approveAll,
   change,
   clearTyped,
+  correctDraft,
   dismiss,
   edit,
   forget,
@@ -14,12 +15,13 @@ import {
   openDraft,
   removeMark,
   retry,
+  sayNew,
   sendTyped,
   start,
 } from "./actions.js";
 import { markSeen } from "./first-look.js";
 import { issueChanges } from "./settings/issue-words.js";
-import { aDraft, aMark, aQuestion, aReply, aSession, aState } from "./test-kit.js";
+import { aDraft, aMark, aQuestion, aReply, aSession, aState } from "./testing/test-kit.js";
 
 afterEach(() => vi.useRealTimers());
 
@@ -110,16 +112,51 @@ test("[TLK-1.b] a removed mark leaves the text and the page", () => {
   clearTyped(store);
 });
 
-test("[ISS-5.a] typed text corrects the open draft, unless the person says it is a new remark", () => {
-  const { panel, store } = aSession();
-  panel.say(aDraft("a"));
-  store.typed.value = "no, I meant the label";
+const typedAbout = (session: ReturnType<typeof aSession>, text: string) => {
+  const { panel, store } = session;
+  store.typed.value = text;
+  const already = panel.sent.length;
   sendTyped(store);
-  expect(panel.sent[0]).toMatchObject({ about: { kind: "draft", id: "a" } });
-  store.typed.value = "another thing";
-  store.isNewRemark.value = true;
-  sendTyped(store);
-  expect(panel.sent[2]).not.toHaveProperty("about");
+  const begin = panel.sent[already];
+  return begin?.type === "remark" && begin.phase === "begin" ? begin.about : "nothing sent";
+};
+
+test("[ISS-5.a] a draft that opened by itself is not corrected by the next remark, one the person opened is, once", () => {
+  const session = aSession();
+  session.panel.say(aDraft("a"), aDraft("b"));
+  expect(session.store.selectedId.value).toBe("a");
+  expect(typedAbout(session, "Save is grey")).toBeUndefined();
+  openDraft(session.store, "b");
+  expect(typedAbout(session, "no, I meant the label")).toEqual({ kind: "draft", id: "b" });
+  expect(typedAbout(session, "and the footer is cut off")).toBeUndefined();
+});
+
+test("[ISS-5.a] the person switches between correcting the draft and a new remark while typing", () => {
+  const session = aSession();
+  session.panel.say(aDraft("a"));
+  correctDraft(session.store);
+  expect(typedAbout(session, "the label")).toEqual({ kind: "draft", id: "a" });
+  correctDraft(session.store);
+  sayNew(session.store);
+  expect(typedAbout(session, "something else")).toBeUndefined();
+});
+
+test("[ISS-5.a] looking at a draft halfway through a remark does not make the remark a correction", () => {
+  const session = aSession();
+  session.panel.say(aDraft("a"), aDraft("b"));
+  session.store.typed.value = "The footer is";
+  openDraft(session.store, "b");
+  expect(typedAbout(session, "The footer is cut off")).toBeUndefined();
+});
+
+test("[ISS-5.a] a draft that comes back by itself after an approval is no longer the one to correct", () => {
+  const session = aSession();
+  session.panel.say(aDraft("a"));
+  openDraft(session.store, "a");
+  approve(session.store, session.store.drafts.value);
+  session.panel.say(aDraft("a", { status: "failed" }));
+  expect(session.store.selectedId.value).toBe("a");
+  expect(typedAbout(session, "the next thing")).toBeUndefined();
 });
 
 test("[ISS-4.a] typed text answers the open question first", () => {

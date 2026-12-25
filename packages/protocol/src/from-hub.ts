@@ -58,6 +58,8 @@ export const Reply = z.strictObject({
   /** False while words are still arriving. A later message with the same id replaces the text. */
   final: z.boolean(),
   aloud: z.boolean().default(false),
+  /** The person's own words came from the keyboard, not from speech. */
+  typed: z.boolean().optional(),
   /** The remark was thrown away: take this reply off the panel. */
   gone: z.boolean().optional(),
   /** A problem reply can offer to try the remark again. */

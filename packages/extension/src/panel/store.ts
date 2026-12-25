@@ -45,6 +45,8 @@ function createSignals() {
     typed: signal(""),
     /** Set when the person said the typed remark is a new one, not about the selected draft. */
     isNewRemark: signal(false),
+    /** The draft the person chose to correct with the next typed remark. One that opened by itself is not chosen. */
+    correctingId: signal<string | undefined>(undefined),
     news: signal(""),
     /** A problem that belongs to the last thing the person did in this panel. */
     notice: signal(""),
@@ -84,6 +86,7 @@ function forgetSession(signals: Signals): void {
   signals.typed.value = "";
   signals.notice.value = "";
   signals.isNewRemark.value = false;
+  signals.correctingId.value = undefined;
   signals.capture.value = undefined;
 }
 
@@ -187,13 +190,13 @@ export function createStore(link: HubLink, host: PanelHost): Store {
 export const openQuestion = (store: Store): AskMessage | undefined =>
   store.model.value.asks.find(({ kind }) => kind === "question");
 
-/** What a typed remark is about: the open question first, then the draft on the desk, unless it is a new remark. */
+/** What a typed remark is about: the draft the person chose to correct, or else the open question. Otherwise it is new. */
 export function aboutOf(store: Store): AnswerTo | undefined {
   if (store.isNewRemark.value) return undefined;
-  const question = openQuestion(store);
-  if (question) return { kind: "ask", id: question.id };
   const draft = store.selected.value;
-  return draft ? { kind: "draft", id: draft.id } : undefined;
+  if (draft && draft.id === store.correctingId.value) return { kind: "draft", id: draft.id };
+  const question = openQuestion(store);
+  return question && { kind: "ask", id: question.id };
 }
 
 export const canAct = (store: Store) => store.status.value === "connected";

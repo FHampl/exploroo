@@ -8,8 +8,8 @@ import {
   State,
   type StateName,
 } from "@exploroo/protocol";
-import { createFakePanel, type FakeAnswers } from "./link.fake.js";
-import { createStore } from "./store.js";
+import { createFakePanel, type FakeAnswers } from "../link.fake.js";
+import { createStore } from "../store.js";
 
 const place = { origin: "http://localhost:3000", address: "http://localhost:3000/a", title: "Orders" };
 const choice = { id: "file", label: "File", options: [], health: { ready: true, says: "Fine." } };

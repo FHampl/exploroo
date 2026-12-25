@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { addSite, sendTyped } from "./actions.js";
 import { isAllowed } from "./coverage.js";
 import { pressTalk, toggleTalk } from "./talk.js";
-import { aSession, aState } from "./test-kit.js";
+import { aSession, aState } from "./testing/test-kit.js";
 
 const pageOn = (origin: string) => ({
   place: { origin, address: `${origin}/x`, title: "Elsewhere" },

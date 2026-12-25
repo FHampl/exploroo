@@ -100,7 +100,7 @@ const plugin = on(state("on", { steps: 3 }), {
 
 const question = on(
   state("waiting", { steps: 9 }),
-  reply("w3", "you", "This [1] should not be here.", { remarkId: "r3" }),
+  reply("w3", "you", "This [1] should not be here.", { remarkId: "r3", typed: true }),
   {
     type: "ask",
     id: "k3",
@@ -178,6 +178,9 @@ export const STATES: Record<string, Scene> = {
     store.selectedId.value = undefined;
   }),
   typing: typing,
+  correcting: then(typing, (_, store) => {
+    store.correctingId.value = "total";
+  }),
   editing: then(three, (_, store) => {
     store.editingId.value = "total";
   }),

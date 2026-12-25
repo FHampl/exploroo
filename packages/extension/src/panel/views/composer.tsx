@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Drawing } from "../../design/icons.js";
 import { MarkTag } from "../../design/kind.js";
-import { clearTyped, removeMark, sendTyped } from "../actions.js";
+import { clearTyped, correctDraft, removeMark, sayNew, sendTyped } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import {
   aboutOf,
@@ -17,24 +17,42 @@ import { WORDS } from "../words.js";
 import { TalkButton, TalkTimer } from "./talk-button.js";
 
 export const REMARK_FIELD = "remark";
+const ABOUT = "remark-about";
 const { input: say } = WORDS;
 
 const marksOf = (store: Store) => (store.capture.value?.mode === "text" ? store.capture.value.marks : []);
 
-/** Says plainly when a typed remark will change a draft or answer a question, and offers the other way. */
+/** Before it is sent: a new remark, a correction or an answer, and one press to make it the other. */
 function About() {
   const store = useStore();
   const about = aboutOf(store);
-  if (!about || !store.typed.value) return null;
-  const title = about.kind === "ask" ? openQuestion(store)?.title : store.selected.value?.text.title;
+  const question = openQuestion(store);
+  const draft = store.selected.value;
+  if (!store.typed.value || !(question || draft)) return null;
+  const choose = (choice: () => void) => () => {
+    choice();
+    document.getElementById(REMARK_FIELD)?.focus();
+  };
+  const answer = () => (store.isNewRemark.value = false);
+  const says = {
+    ask: `${say.answers} “${question?.title}”`,
+    draft: `${say.corrects} “${draft?.text.title}”`,
+    new: say.isNew,
+  };
   return (
     <div class="about">
-      <p class="note">
-        {about.kind === "ask" ? say.answers : say.corrects} “{title}”
+      <p class="note" id={ABOUT}>
+        {says[about?.kind ?? "new"]}
       </p>
-      <button type="button" class="link" onClick={() => (store.isNewRemark.value = true)}>
-        {say.newInstead}
-      </button>
+      {about ? (
+        <button type="button" class="link" onClick={choose(() => sayNew(store))}>
+          {say.newInstead}
+        </button>
+      ) : (
+        <button type="button" class="link" onClick={choose(question ? answer : () => correctDraft(store))}>
+          {question ? say.answerInstead : say.correctInstead}
+        </button>
+      )}
     </div>
   );
 }
@@ -89,6 +107,7 @@ function RemarkField() {
       <textarea
         ref={field}
         id={REMARK_FIELD}
+        aria-describedby={ABOUT}
         rows={1}
         maxLength={8000}
         placeholder={placeholderFor(store)}

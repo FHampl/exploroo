@@ -190,3 +190,30 @@ test("a plug-in that takes issues is chosen in settings like any other place", a
     { action: "change", changes: [{ path: ["destination"], value: "changelog" }] },
   ]);
 });
+
+test("[ISS-5.a] while typing, the panel says if it is a new remark or a correction, and one press switches", async ({
+  page,
+}) => {
+  await openState(page, "draft");
+  const field = page.getByLabel("Type a remark");
+  await expect(field).toHaveAttribute("placeholder", "or type a remark");
+  await field.fill("Save is grey");
+  await expect(field).toHaveAccessibleDescription("This is a new remark.");
+  await page.getByRole("button", { name: "Correct the draft instead" }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAccessibleDescription(
+    "Corrects the draft “Order total is 30.00 higher than the quote”",
+  );
+  await page.getByRole("button", { name: "New remark instead" }).click();
+  await page.keyboard.press("Enter");
+  expect((await sentBy(page))[0]).not.toHaveProperty("about");
+  await page.getByRole("button", { name: /Delivery instructions/ }).click();
+  await expect(field).toHaveAttribute("placeholder", "or correct it");
+});
+
+test("[ISS-3.a] a typed remark reads as written, a spoken one as said", async ({ page }) => {
+  await openState(page, "question");
+  await expect(page.getByText("You wrote")).toBeVisible();
+  await openState(page, "thinking");
+  await expect(page.getByText("You said")).toBeVisible();
+});

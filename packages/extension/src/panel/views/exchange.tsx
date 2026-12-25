@@ -70,7 +70,7 @@ export function ExchangeView({ exchange }: { exchange: Exchange }) {
   return (
     <>
       {exchange.you.map((reply) => (
-        <Said key={reply.id} label={talk.youSaid} text={reply.text} />
+        <Said key={reply.id} label={reply.typed ? talk.youWrote : talk.youSaid} text={reply.text} />
       ))}
       {exchange.exploroo.map((reply) => (
         <Answer key={reply.id} reply={reply} />

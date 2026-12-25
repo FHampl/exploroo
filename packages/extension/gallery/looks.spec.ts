@@ -18,6 +18,7 @@ const NAMES = [
   "question",
   "logged",
   "typing",
+  "correcting",
   "editing",
   "choosing",
   "many",
@@ -88,4 +89,17 @@ test("[SPD-4.a] each of the five states has its own shape and word", async ({ sh
     seen.add(await sign.locator(":scope > :first-child").evaluate((shape) => shape.outerHTML));
   }
   expect(seen.size).toBe(5);
+});
+
+test("only the dot of the logo is red", async ({ shared: page }) => {
+  await openState(page, "off");
+  const fills = await page
+    .locator("header .logo path")
+    .evaluateAll((paths) => paths.map((path) => getComputedStyle(path).fill));
+  const ink = await page
+    .locator("h2")
+    .first()
+    .evaluate(() => getComputedStyle(document.body).color);
+  expect(fills[0]).toBe(ink);
+  expect(fills[1]).not.toBe(ink);
 });

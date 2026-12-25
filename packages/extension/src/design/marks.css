@@ -6,15 +6,13 @@
   overflow: visible;
 }
 
-.logo path,
-.monogram path {
+.logo path {
   fill: var(--ink);
   stroke: var(--ink);
   stroke-width: 12;
 }
 
-.logo .dot,
-.monogram .dot {
+.logo .dot {
   fill: var(--red-pen);
   stroke: var(--red-pen);
   stroke-width: 60;
