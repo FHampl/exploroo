@@ -17,16 +17,8 @@
   },
   "background": { "service_worker": "worker.js" },
   "side_panel": { "default_path": "panel.html" },
-  "permissions": [
-    "activeTab",
-    "nativeMessaging",
-    "offscreen",
-    "scripting",
-    "sidePanel",
-    "storage",
-    "tts",
-    "webRequest"
-  ],
+  "permissions": ["activeTab", "nativeMessaging", "scripting", "sidePanel", "storage", "tts", "webRequest"],
+  "optional_permissions": ["offscreen"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "commands": {
     "open-panel": {

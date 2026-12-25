@@ -66,8 +66,9 @@ chrome.tabs.onUpdated.addListener((tabId, { status, url, title, audible }) => {
 chrome.permissions.onAdded.addListener(() => void ready.then(() => session.refreshSites()));
 chrome.permissions.onRemoved.addListener(() => void ready.then(() => session.refreshSites()));
 
-// Added in the first turn too, or the request that woke the worker would be missed.
-requests.listen();
+// Added in the first turn too, or the request that woke the worker would be missed. Before any site is allowed the browser
+// calls it an error, and only `offscreen`, which comes with the first site, says so without a wait.
+if (chrome.offscreen) requests.listen();
 
 void ready.then(async () => {
   if (!memory.now.session) requests.stop();

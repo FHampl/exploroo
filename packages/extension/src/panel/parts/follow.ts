@@ -38,9 +38,12 @@ export function useFollowing(target: RefObject<HTMLElement>, news: string): Foll
     isBehind.value = false;
     if (!part || !sheet) return;
     const top = placeOf(part, sheet);
-    if (Math.abs(sheet.scrollTop - top) < 1) return;
+    const way = Math.abs(sheet.scrollTop - top);
+    if (way < 1) return;
     isMoving.current = true;
-    sheet.scrollTo({ top, behavior: wantsStill() ? "instant" : "smooth" });
+    // An answer that grows line by line would push what is below it down, and a glide would pull it up again, each time.
+    const isAtOnce = way <= NEAR_PX || wantsStill();
+    sheet.scrollTo({ top, behavior: isAtOnce ? "instant" : "smooth" });
   };
 
   useEffect(() => {

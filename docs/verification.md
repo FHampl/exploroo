@@ -196,6 +196,20 @@ had changed. It no longer does.
 |---|---|
 | SPD-3.e SPD-3.a | Claude Code drafted an issue with a picture for a stand-in tracker that takes only text. After the approval the picture was in its folder and nowhere else, and the button opened that folder in a Finder window on a Mac. The Windows and Linux openers never ran. `left-pictures.test.ts` covers the week and the cap |
 
+## Three faults from a first install
+
+25 December 2026. Found while a fresh install was filmed. Chromium, the old and the new version side by side.
+
+| Criteria | Shown by |
+|---|---|
+| CHO-1.d | Chrome showed a red "Errors" button, because the worker asked to watch requests before any site was allowed. `install.spec.ts` reads the browser's own list of errors for a fresh copy: one before, none now, also after the extension starts again |
+| CTX-3.b SEC-1.a | The browser still asks one question for the site, and the running worker then sees a failed request: `permission.spec.ts`. A copy with an allowed site was updated by hand: no error, no new question, and a failed request was seen after Start session |
+| TLK-4.b | Real speech engine and Claude Code, with a synthetic voice: a click before "When, I add this to the order" was written after "When" and again after "this". Now it is written once, beside "this" |
+| TLK-9.a | Claude Code counted aloud in a 360 px panel. What stood below the growing answer was pushed down 6 and 7 times and glided back each time. Now it moves once, when the answer appears. Also `conversation.spec.ts` |
+
+`webRequest` as an optional permission does not work: after the yes Chromium takes the listener and then tells it nothing.
+So `offscreen`, which only a session needs, is asked for with the first site, and having it tells the worker to listen.
+
 ## Open
 
 | What | Why |

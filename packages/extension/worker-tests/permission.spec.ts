@@ -26,6 +26,9 @@ test("[SEC-1.a][TLK-6.a] the site and the microphone are asked for once, in the 
   await app.reload();
   await app.locator("#save").click();
   await hub.wait((m) => m.type === "journey" && m.steps.some(({ kind }) => kind === "click"));
+  // The same yes lets the running worker see failed requests.
+  await app.evaluate(() => fetch("/missing"));
+  await hub.wait((m) => m.type === "journey" && m.trouble.some(({ status }) => status === 404));
 
   const opened = context.waitForEvent("page");
   await panel.getByRole("button", { name: "Start listening" }).click();

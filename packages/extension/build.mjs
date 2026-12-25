@@ -48,11 +48,14 @@ const isWatching = process.argv.includes("--watch");
 const isTest = process.argv.includes("--test");
 const outdir = here(isGallery ? "gallery/.out" : isTest ? "dist-test" : "dist");
 
-/** The test sites need no prompt. Pictures still do need the icon, because only `<all_urls>` would hide that. */
+/** The test sites, and what is asked for with a site, need no prompt. Pictures still need the icon, because only `<all_urls>` would hide that. */
 async function allowTestSites() {
   const file = `${outdir}/manifest.json`;
   const manifest = JSON.parse(await readFile(file, "utf8"));
-  await writeFile(file, JSON.stringify({ ...manifest, host_permissions: ["http://*.test/*"] }, null, 2));
+  const { optional_permissions: withSite, ...rest } = manifest;
+  const permissions = [...manifest.permissions, ...withSite];
+  const allowed = { ...rest, permissions, host_permissions: ["http://*.test/*"] };
+  await writeFile(file, JSON.stringify(allowed, null, 2));
 }
 
 async function build({ name, scripts, files }) {

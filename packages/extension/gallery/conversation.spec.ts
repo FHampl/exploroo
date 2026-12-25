@@ -17,6 +17,33 @@ test("[TLK-9.a] everything said stays open, and the newest is in view without a 
   await expect(page.locator(".answer", { hasText: "Go on." })).toBeInViewport();
 });
 
+test("[TLK-9.a] while an answer grows line by line, what stands below it stays where it is", async ({
+  page,
+}) => {
+  await openState(page, "conversing");
+  const places = await page.evaluate(async () => {
+    const { panel, store } = window;
+    const line = { type: "reply", final: false, aloud: false, problem: false, remarkId: "r-n" } as const;
+    const { state, drafts } = store.model.value;
+    // With no draft the end of the conversation is in view.
+    for (const draft of drafts) panel.say({ type: "draft", draft: { ...draft, status: "dismissed" } });
+    if (state) panel.say({ ...state, state: "thinking", drafting: 1 });
+    const grow = (lines: number) =>
+      panel.say({ ...line, id: "n2", from: "exploroo", text: "One more line.\n".repeat(lines) });
+    grow(1);
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const seen: number[] = [];
+    // Few enough lines that the whole answer still fits.
+    for (let frame = 0; frame < 30; frame += 1) {
+      if (frame % 5 === 0) grow(2 + frame / 5);
+      await new Promise(requestAnimationFrame);
+      seen.push(document.querySelector(".thinking")?.getBoundingClientRect().top ?? 0);
+    }
+    return seen;
+  });
+  expect(Math.max(...places) - Math.min(...places)).toBeLessThan(2);
+});
+
 test("[TLK-9.a] scrolled back to read, nothing pulls the person away, and one press returns", async ({
   page,
 }) => {

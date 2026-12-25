@@ -142,9 +142,12 @@ function presence() {
   };
 }
 
-/** The browser shows its question only when this is the first thing a click does. */
+/**
+ * The browser shows its question only when this is the first thing a click does. The hidden document for sound comes with
+ * the site and is no question of its own. Having it also tells the worker that a site was allowed (`main.ts`).
+ */
 const allowSite = (origin: string) =>
-  chrome.permissions.request({ origins: [`${origin}/*`] }).catch(() => false);
+  chrome.permissions.request({ permissions: ["offscreen"], origins: [`${origin}/*`] }).catch(() => false);
 
 /** Only a web or file address is opened. */
 function openLink(address: string): void {

@@ -85,7 +85,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - d. An order that is not carried out changes nothing and says why.
 
 **TLK-9. The conversation is open in front of you.** `live`
-- a. Everything said in the session stays open. The newest is in view, unless you have scrolled back to read.
+- a. Everything said in the session stays open. The newest is in view, unless you have scrolled back to read. While an answer grows at the end, what stands below it stays still.
 - b. Words being said appear beside the microphone and move nothing you look at.
 
 ## Issues
