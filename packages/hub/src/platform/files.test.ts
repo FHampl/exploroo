@@ -30,6 +30,14 @@ test.runIf(posix)("[SEC-9.a] what Exploroo keeps is readable by you alone", asyn
   expect((await stat(join(folder, "own", "a.json"))).mode & 0o777).toBe(0o600);
 });
 
+test("a folder of its own can be asked for again and again, on every system", async () => {
+  const own = join(folder, "own", "deeper");
+  await makePrivateFolder(own);
+  await makePrivateFolder(own);
+  await writeWhole(join(own, "a.json"), "{}");
+  expect(await readText(join(own, "a.json"), 10)).toBe("{}");
+});
+
 test("a write that fails leaves the old file and no leftovers", async () => {
   await mkdir(join(folder, "taken", "inside"), { recursive: true });
   await expect(writeWhole(join(folder, "taken"), "new")).rejects.toThrow();

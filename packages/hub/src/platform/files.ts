@@ -4,6 +4,7 @@ import { constants } from "node:fs";
 import { type FileHandle, lstat, mkdir, open, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { SYSTEM } from "./paths.js";
 import { codeOf, Refusal } from "./refusal.js";
 
 const PRIVATE_FILE = 0o600;
@@ -20,8 +21,9 @@ export interface Written {
 /** Creates one of Exploroo's own folders, or closes an existing one to everyone else. */
 export async function makePrivateFolder(path: string): Promise<void> {
   await mkdir(path, { recursive: true, mode: PRIVATE_FOLDER });
+  // Windows has no such modes and refuses to set them. Its files inherit the rights of your profile there.
+  if (SYSTEM === "windows") return;
   const folder = await open(path, constants.O_RDONLY).catch(() => undefined);
-  // Windows cannot open a folder. Its files inherit the rights of your profile there.
   await folder?.chmod(PRIVATE_FOLDER).finally(() => folder.close());
 }
 
