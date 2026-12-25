@@ -157,6 +157,7 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     waits: new Map(),
     ownEdits: new Map(),
     holds: new Map(),
+    arrivals: new Map(),
     dispose: () => {},
   };
   const stops = [

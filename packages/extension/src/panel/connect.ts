@@ -18,6 +18,7 @@ import type {
   TalkResult,
 } from "./link.js";
 import { safeLink } from "./safe.js";
+import { REMARK_FIELD } from "./views/composer.js";
 
 /** Holds a value and tells it to each new listener at once. */
 function teller<T>(first: T) {
@@ -105,6 +106,22 @@ class Line {
   }
 }
 
+/** Told so that the page's picture can be taken while the person still types. The words themselves stay here. */
+function watchTyping(line: Line): { isOver(): void } {
+  let isTyping = false;
+  document.addEventListener("input", ({ target }) => {
+    if (!(target instanceof HTMLTextAreaElement) || target.id !== REMARK_FIELD) return;
+    if ((target.value !== "") === isTyping) return;
+    isTyping = !isTyping;
+    line.tell({ type: "typing", on: isTyping });
+  });
+  return {
+    isOver() {
+      isTyping = false;
+    },
+  };
+}
+
 const newId = () => crypto.randomUUID();
 
 export function connect(): { link: HubLink; host: PanelHost } {
@@ -136,6 +153,8 @@ export function connect(): { link: HubLink; host: PanelHost } {
     else if (message.type === "capture") takeCapture(message.capture);
     else takePage(message);
   });
+
+  const typing = watchTyping(line);
 
   async function startTalking(about?: AnswerTo): Promise<TalkResult> {
     const result = (await line.ask({ type: "talk", id: newId(), ...(about && { about }) })) as TalkResult;
@@ -171,7 +190,10 @@ export function connect(): { link: HubLink; host: PanelHost } {
       startTalking,
       stopTalking: (how) => line.tell({ type: "stop-talking", how }),
       removeMark: (number) => line.tell({ type: "remove-mark", number }),
-      clearMarks: () => line.tell({ type: "clear-marks" }),
+      clearMarks() {
+        typing.isOver();
+        line.tell({ type: "clear-marks" });
+      },
       openLink(address) {
         const safe = safeLink(address);
         if (safe) void chrome.tabs.create({ url: safe.href });

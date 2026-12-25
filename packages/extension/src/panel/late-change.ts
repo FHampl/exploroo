@@ -5,6 +5,8 @@ import { needsYou } from "./model.js";
 
 /** Longer than a click or a key press that was already on its way. */
 const HOLD_MS = 1000;
+/** The hub shows a draft before it has stored the picture. Later than this, a picture is news. */
+const ARRIVING_MS = 2000;
 
 export interface LateChanges {
   /** Each changed draft as it was before its first change that the person may have missed. */
@@ -15,6 +17,8 @@ export interface LateChanges {
   ownEdits: Map<string, string>;
   /** The latest hold on each draft, so that only its own can end it. */
   holds: Map<string, object>;
+  /** When each draft was first told. */
+  arrivals: Map<string, number>;
 }
 
 export type Part = keyof DraftText | "evidence" | "destination" | "exact";
@@ -34,6 +38,18 @@ function besidesText(before: Draft, now: Draft): Part[] {
   if (!same(evidenceOf(before), evidenceOf(now))) parts.push("evidence");
   if (!same(before.destination, now.destination)) parts.push("destination");
   return parts;
+}
+
+/** The draft is only now complete: it kept everything it had and got a picture. */
+function isArriving(store: LateChanges, before: Draft, now: Draft): boolean {
+  const age = Date.now() - (store.arrivals.get(now.id) ?? 0);
+  const kept = now.pictures.slice(0, before.pictures.length);
+  return (
+    age < ARRIVING_MS &&
+    now.pictures.length > before.pictures.length &&
+    same(before.text, now.text) &&
+    besidesText(before, { ...now, pictures: kept }).length === 0
+  );
 }
 
 /** What is different from the text the person last had reason to know. */
@@ -67,10 +83,16 @@ export function noteChange(store: LateChanges, known: readonly Draft[], message:
   const now = message.draft;
   const before = known.find(({ id }) => id === now.id);
   if (!needsYou(now)) {
+    store.arrivals.delete(now.id);
     forgetChange(store, now.id);
     return;
   }
+  if (!before) store.arrivals.set(now.id, Date.now());
   if (!before || before.fingerprint === now.fingerprint) return;
+  if (isArriving(store, before, now)) {
+    hold(store, now.id);
+    return;
+  }
   const isOwn =
     store.ownEdits.get(now.id) === JSON.stringify(now.text) && besidesText(before, now).length === 0;
   store.ownEdits.delete(now.id);
