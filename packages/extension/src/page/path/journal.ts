@@ -21,13 +21,15 @@ function withTitle(steps: Step[]): Step[] {
 }
 
 export class Journal {
-  readonly #send: (steps: Step[], trouble: Trouble[]) => void;
+  readonly #send: (steps: Step[], trouble: Trouble[]) => Promise<void>;
+  /** Settled when everything sent so far has arrived. */
+  #arrived: Promise<unknown> = Promise.resolve();
   #steps: Step[] = [];
   #trouble: Trouble[] = [];
   #timer = 0;
   #patience = PATIENCE;
 
-  constructor(send: (steps: Step[], trouble: Trouble[]) => void) {
+  constructor(send: (steps: Step[], trouble: Trouble[]) => Promise<void>) {
     this.#send = send;
   }
 
@@ -46,12 +48,15 @@ export class Journal {
     this.#soon();
   }
 
-  flush(): void {
+  /** Sends at once, and resolves when this and everything before it has arrived. */
+  async flush(): Promise<void> {
     this.#stopWaiting();
-    if (this.#steps.length === 0 && this.#trouble.length === 0) return;
-    this.#send(withTitle(this.#steps), this.#trouble);
-    this.#steps = [];
-    this.#trouble = [];
+    if (this.#steps.length > 0 || this.#trouble.length > 0) {
+      this.#arrived = Promise.all([this.#arrived, this.#send(withTitle(this.#steps), this.#trouble)]);
+      this.#steps = [];
+      this.#trouble = [];
+    }
+    await this.#arrived;
   }
 
   #stopWaiting(): void {

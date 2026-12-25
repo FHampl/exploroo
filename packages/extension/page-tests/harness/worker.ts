@@ -15,7 +15,11 @@ import { type Look, lookInside } from "./look.js";
 export interface Heard {
   frameId: number;
   message: FromPage;
+  isAnswered: boolean;
 }
+
+/** As if the way to the hub took its time. */
+const JOURNEY_MS = 50;
 
 interface Tab {
   state: PageState;
@@ -90,14 +94,23 @@ function answer(tabId: number, frameId: number, message: FromPage): Answers[keyo
 
 chrome.runtime.onMessage.addListener((raw, { tab, frameId = 0 }, reply) => {
   const id = tab?.id;
-  if (id === undefined) return;
+  if (id === undefined) return undefined;
   const message = readFromPage(raw);
   if (!message) tabFor(id).refused.push(raw);
   else {
-    tabFor(id).heard.push({ frameId, message });
+    const heard: Heard = { frameId, message, isAnswered: false };
+    tabFor(id).heard.push(heard);
     const answered = answer(id, frameId, message);
+    if (message.type === "journey") {
+      setTimeout(() => {
+        heard.isAnswered = true;
+        reply();
+      }, JOURNEY_MS);
+      return true;
+    }
     if (answered) reply(answered);
   }
+  return undefined;
 });
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -166,6 +179,12 @@ export const harness = {
     await registerErrors(false);
     tabFor(tabId).state = { on: false };
     await tellAll(tabId, { type: "state", state: { on: false } });
+  },
+  /** What has arrived by the time the page says that everything has. */
+  async flush(tabId: number, frameId = 0): Promise<{ answer: unknown; journeys: Heard[] }> {
+    const answer = await ask(tabId, frameId, { type: "flush" });
+    const journeys = tabFor(tabId).heard.filter(({ message }) => message.type === "journey");
+    return { answer, journeys: structuredClone(journeys) };
   },
   injectLate: (tabId: number) => inject(tabId, PAGE_FILES.layer, "ISOLATED"),
   heard: (tabId: number) => tabFor(tabId).heard,

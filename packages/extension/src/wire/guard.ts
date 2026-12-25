@@ -11,7 +11,7 @@ const isNumber = (value: unknown): value is number => Number.isInteger(value);
 
 const SIGNS = ["on", "listening", "thinking", "waiting"];
 const KINDS = ["bug", "improvement", "question"];
-const PLAIN = ["leave", "clear-marks", "measure", "outline"];
+const PLAIN = ["leave", "clear-marks", "flush", "measure", "outline"];
 
 function isRunning(state: Loose): boolean {
   const { sites, readValues, mask, pointing, talking, sign } = state;

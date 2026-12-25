@@ -52,10 +52,18 @@ test("a counted message at full length still fits the draft's schema", () => {
   expect(Trouble.safeParse(log.recentTrouble(1)[0]).success).toBe(true);
 });
 
-test("[CTX-3.a] trouble since the last remark leaves out what the last remark already had", () => {
+test("[CTX-3.a] trouble is taken along once, also when it arrives after a remark it came before", () => {
   const log = new JourneyLog();
+  const messages = (until: number) => log.takeTrouble(until).map((one) => one.message);
   log.add([], [trouble(1, "a"), trouble(5, "b"), trouble(6, "c")]);
-  expect(log.troubleSince(1).map((one) => one.message)).toEqual(["b", "c"]);
+  expect(messages(5)).toEqual(["a", "b"]);
+  // It happened before the remark at 5 and comes only now.
+  log.add([], [trouble(3, "late")]);
+  expect(messages(9)).toEqual(["c", "late"]);
+  expect(messages(9)).toEqual([]);
+  // The same error again is new, and says how often it was seen.
+  log.add([], [trouble(8, "a")]);
+  expect(messages(9)).toEqual(["a (seen 2 times)"]);
   for (let at = 10; at < 80; at++) log.add([], [trouble(at, `e${at}`)]);
-  expect(log.troubleSince(0)).toHaveLength(50);
+  expect(log.takeTrouble(100)).toHaveLength(50);
 });

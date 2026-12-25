@@ -205,6 +205,7 @@ export class Remarks {
     thread.trouble = joinTrouble(thread.trouble, seen.trouble);
     thread.troubleTotal += seen.troubleTotal;
     thread.stage = "queued";
+    thread.endedAt = endedAt;
     return thread;
   }
 
@@ -217,6 +218,7 @@ export class Remarks {
       ...journey.seenUntil(endedAt),
       pictures: [],
       stage: "queued",
+      endedAt,
       replyId: this.#shared.ports.clock.id("reply"),
       soon: Promise.resolve(),
       ...(corrected && isOpen(corrected) ? { corrects: corrected.id } : {}),

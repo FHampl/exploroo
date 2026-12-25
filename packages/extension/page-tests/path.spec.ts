@@ -43,6 +43,37 @@ test("[CTX-2.a] [CTX-2.d] openings, clicks, changes, submits and routes are kept
   expect(JSON.stringify(await tab.heard())).not.toContain("hush");
 });
 
+test("[CTX-2.a] asked to, the page hands over the last click before it answers", async ({ open }) => {
+  const tab = await open("app.html");
+  await expect.poll(() => tab.steps()).toEqual(["open Orders"]);
+  for (const name of ["refresh", "total", "refresh"]) {
+    await tab.clickOn(name);
+    const { answer, journeys } = await tab.flush();
+    expect(answer).toBe(true);
+    expect(journeys.every(({ isAnswered }) => isAnswered)).toBe(true);
+    const { message } = journeys.at(-1) ?? {};
+    const wanted = await tab.at(name).textContent();
+    expect(message).toMatchObject({ steps: [{ kind: "click", target: { name: wanted?.trim() } }] });
+  }
+  // Nothing is held now, and nothing more is said.
+  const before = (await tab.said("journey")).length;
+  expect((await tab.flush()).answer).toBe(true);
+  expect(await tab.said("journey")).toHaveLength(before);
+  await tab.stop();
+  expect((await tab.flush()).answer).toBe(true);
+});
+
+test("[CTX-2.a] what is already on its way is waited for too", async ({ open }) => {
+  const tab = await open("app.html");
+  await expect.poll(() => tab.steps()).toEqual(["open Orders"]);
+  await tab.clickOn("refresh");
+  const [first, second] = await Promise.all([tab.flush(), tab.flush()]);
+  for (const { answer, journeys } of [first, second]) {
+    expect(answer).toBe(true);
+    expect(journeys.map(({ isAnswered }) => isAnswered)).toEqual([true, true]);
+  }
+});
+
 test("[CTX-1.a] a new route is told with its address and title, without query and fragment", async ({
   open,
 }) => {

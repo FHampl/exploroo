@@ -23,7 +23,6 @@ export class Journey {
   #on = false;
   #origin: string | undefined;
   #startedAt = 0;
-  #lastRemarkAt = 0;
 
   /** `own` gives the person's own strings to hide. */
   constructor(gate: Pick<PolicyGate, "decide">, own: () => string[]) {
@@ -73,7 +72,6 @@ export class Journey {
     this.#on = false;
     this.#origin = undefined;
     this.#log = new JourneyLog();
-    this.#lastRemarkAt = 0;
   }
 
   /** A message with a step from anywhere else is dropped whole, its errors included. */
@@ -89,10 +87,12 @@ export class Journey {
     return true;
   }
 
-  /** What a remark that ends now takes along: the way here, and the errors since the remark before (CTX-3.a). */
+  /**
+   * What a remark that ended at this moment takes along: the way here, and the errors up to then that no
+   * remark has taken yet (CTX-3.a). The surface sends in batches, so an error can arrive after its remark.
+   */
   seenUntil(at: number): Seen {
-    const all = this.#log.troubleSince(this.#lastRemarkAt);
-    this.#lastRemarkAt = at;
+    const all = this.#log.takeTrouble(at);
     return { path: this.#log.last(PATH_KEPT), trouble: all.slice(-TROUBLE_KEPT), troubleTotal: all.length };
   }
 }

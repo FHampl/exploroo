@@ -96,6 +96,7 @@ export class Tab {
       this.id,
       message,
     ] as const);
+  flush = () => this.#worker.evaluate((id) => harness.flush(id), this.id);
   measure = () => this.#worker.evaluate((id) => harness.measure(id), this.id);
   areas = () => this.#worker.evaluate((id) => harness.areas(id), this.id);
   looks = () => this.#worker.evaluate((id) => harness.look(id), this.id);

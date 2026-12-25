@@ -31,11 +31,19 @@ export interface CardInput {
   waiting: { id: string; title: string }[];
   /** The person's own strings to hide. */
   mask?: string[];
+  /** Drafts of this AI that left the desk since its last card. It is told once, so it does not try to change them. */
+  left?: readonly Departed[];
   /** What installed plug-ins added. It came from a program, so it is shown as data like the page. */
   notes?: readonly { label: string; text: string }[];
 }
 
-/** Everything in estimated tokens, except `steps`, `troubles` and `waiting`, which count entries. */
+export interface Departed {
+  id: string;
+  title: string;
+  how: "dismissed" | "logged";
+}
+
+/** Everything in estimated tokens, except `steps`, `troubles`, `waiting` and `left`, which count entries. */
 interface Limits extends MarkLimits {
   words: number;
   where: number;
@@ -44,6 +52,7 @@ interface Limits extends MarkLimits {
   troubles: number;
   message: number;
   waiting: number;
+  left: number;
   draft: number;
   /** For each thing a plug-in added. At 0 they are left out. */
   note: number;
@@ -62,6 +71,7 @@ const FULL: Limits = {
   troubles: 5,
   message: 40,
   waiting: 8,
+  left: 6,
   draft: 200,
   note: 120,
 };
@@ -75,10 +85,10 @@ const CUTS: Partial<Limits>[] = [
   { message: 20, step: 8 },
   { around: 0, waiting: 2, troubles: 3, note: 50 },
   { name: 15, selector: 20, state: 6, where: 25 },
-  { troubles: 1, step: 5, draft: 120, note: 25 },
+  { troubles: 1, step: 5, draft: 120, note: 25, left: 3 },
   { steps: 4, waiting: 0, words: 300 },
   { name: 8, selector: 12, draft: 60, where: 15, note: 10 },
-  { words: 200, message: 8, state: 3, note: 0 },
+  { words: 200, message: 8, state: 3, note: 0, left: 0 },
   { steps: 2, name: 5, selector: 7, draft: 25, where: 10 },
   { words: 100, name: 4, selector: 5, position: false, state: 0, steps: 1 },
   // Only twenty marks with hostile names get this far.
@@ -139,6 +149,19 @@ function waitingRow({ waiting, draft }: CardInput, facts: Facts, limits: Limits)
   return `Other drafts waiting: ${shown.join("; ")}${more}`;
 }
 
+/** A dismissed draft does not answer what the person says later. Without this an AI skips what it "did already". */
+const STILL_DRAFT = "Draft what this remark says in full, also where it names the same thing again.";
+
+function leftRow({ left = [] }: CardInput, facts: Facts, limits: Limits): string {
+  if (left.length === 0 || limits.left === 0) return "";
+  const shown = left
+    .slice(-limits.left)
+    .map(({ id, title, how }) => `${facts.data(asWords(clip(id, LONGEST_ID)), title, 15)} ${how}`);
+  const more = left.length > shown.length ? `; ${left.length - shown.length} more` : "";
+  const list = `${shown.join("; ")}${more}`;
+  return `Left the desk since your last card and cannot be changed: ${list}. ${STILL_DRAFT}`;
+}
+
 const MOST_NOTES = 3;
 
 function noteRows({ notes = [] }: CardInput, facts: Facts, limits: Limits): string[] {
@@ -162,6 +185,7 @@ function render(input: CardInput, facts: Facts, limits: Limits): string {
     troubleRow(input, facts, limits),
     ...noteRows(input, facts, limits),
     waitingRow(input, facts, limits),
+    leftRow(input, facts, limits),
   ];
   return rows.filter(Boolean).join("\n");
 }

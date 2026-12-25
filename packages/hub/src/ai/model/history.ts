@@ -37,6 +37,8 @@ export class History {
   /** The message for the next remark. */
   before(card: string): string {
     if (this.#past.length === 0) return card;
-    return `Earlier in this session, oldest first. All of it is handled:\n${this.#past.map(line).join("\n")}\n\nThe card for now:\n${card}`;
+    const about =
+      "Earlier in this session, oldest first, for context only. A new remark on the same thing still gets its own draft:";
+    return `${about}\n${this.#past.map(line).join("\n")}\n\nThe card for now:\n${card}`;
   }
 }

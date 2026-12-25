@@ -1,5 +1,6 @@
 /** Every change of a draft before it is sent: handed in by the AI, corrected, edited, merged, given a picture. */
 import { Draft, type DraftText, type PictureInfo, type ToolInput } from "@exploroo/protocol";
+import type { Departed } from "../context/card.js";
 import type { DeliveryDesk } from "../delivery/desk.js";
 import { sameJson } from "../policy/same-json.js";
 import type { Result, ToolAnswer } from "../ports.js";
@@ -33,6 +34,8 @@ export class Drafts {
   readonly #shared: Shared;
   readonly #parts: DraftParts;
   readonly #left = new Map<string, Draft>();
+  /** Drafts that were dismissed or logged since the AI was last given a card. */
+  #departed: Departed[] = [];
   /** One change after the other, so that two never write over each other. */
   readonly #inTurn = inTurn();
 
@@ -41,8 +44,12 @@ export class Drafts {
     this.#parts = parts;
   }
 
-  /** Notes a draft that was dismissed, as it was shown last and without its pictures. */
+  /** Notes a draft that was dismissed or logged. A dismissed one is kept as it was shown last, without its pictures. */
   left(draft: Draft): void {
+    const how = draft.status === "logged" ? "logged" : "dismissed";
+    const others = this.#departed.filter(({ id }) => id !== draft.id).slice(1 - MOST_LEFT);
+    this.#departed = [...others, { id: draft.id, title: draft.text.title, how }];
+    if (how === "logged") return;
     this.#left.delete(draft.id);
     this.#left.set(draft.id, { ...draft, status: "dismissed", pictures: [] });
     const [oldest] = this.#left.keys();
@@ -53,9 +60,17 @@ export class Drafts {
     return this.#left.get(id);
   }
 
+  /** For the AI's next card, which says it once: these drafts of yours are gone. */
+  takeDeparted(): Departed[] {
+    const departed = this.#departed;
+    this.#departed = [];
+    return departed;
+  }
+
   /** The session is over, and so is the memory of what left during it. */
   forgetLeft(): void {
     this.#left.clear();
+    this.#departed = [];
   }
 
   /** `submit_issue_draft`. A draft that names a waiting one takes its place, but never one that left (ISS-5.a). */

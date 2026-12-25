@@ -23,16 +23,23 @@ export class Link {
     return false;
   }
 
-  listen(answer: (message: ToPage) => Answer): void {
+  listen(answer: (message: ToPage) => Answer | Promise<Answer>): void {
     chrome.runtime.onMessage.addListener((raw, _sender, reply) => {
       const message = readToPage(raw);
       const answered = message && answer(message);
+      if (answered instanceof Promise) {
+        void answered.then(reply);
+        // Keeps the line open until then.
+        return true;
+      }
       if (answered !== undefined) reply(answered);
+      return undefined;
     });
   }
 
-  tell(message: Exclude<FromPage, { type: "here" | "mark" }>): void {
-    void this.#send(message);
+  /** Resolves when the worker has answered, or cannot any more. */
+  async tell(message: Exclude<FromPage, { type: "here" | "mark" }>): Promise<void> {
+    await this.#send(message);
   }
 
   async here(message: Asked["here"]): Promise<Answers["here"]> {

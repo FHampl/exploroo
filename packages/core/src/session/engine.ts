@@ -5,6 +5,7 @@ import type { ConnectorCall, Result } from "../ports.js";
 import { assemble, type Parts } from "./assemble.js";
 import { Decisions } from "./decisions.js";
 import { late } from "./late.js";
+import { joinLateTrouble } from "./late-trouble.js";
 import { Lifecycle } from "./lifecycle.js";
 import type { EnginePorts } from "./ports.js";
 
@@ -25,6 +26,12 @@ export interface Engine {
   close(): Promise<void>;
 }
 
+function journeyCame(message: Extract<FromSurface, { type: "journey" }>, parts: Parts): void {
+  if (!parts.journey.take(message)) return;
+  joinLateTrouble(parts.threads, parts.journey, (thread) => parts.remarks.note(thread));
+  parts.shared.touch();
+}
+
 function route(message: FromSurface, parts: Parts, life: Lifecycle, decisions: Decisions): void {
   if (message.type === "hello") life.hello(message);
   else if (message.type === "session" && message.action === "start") life.start(message);
@@ -32,7 +39,7 @@ function route(message: FromSurface, parts: Parts, life: Lifecycle, decisions: D
   else if (message.type === "remark") parts.intake.take(message);
   else if (message.type === "decision") decisions.take(message);
   // SEC-1.b: steps from a site the session does not cover are dropped there.
-  else if (message.type === "journey") parts.journey.take(message) && parts.shared.touch();
+  else if (message.type === "journey") journeyCame(message, parts);
   // Evidence nobody asked for is not kept.
   else if (!parts.needs.take(message)) parts.shared.log.note("evidence.unasked");
 }

@@ -20,7 +20,7 @@ import { Rests } from "./point/rests.js";
 import { allowValues, watchPasswords } from "./redact/fields.js";
 import { hideAlso } from "./redact/scrub.js";
 
-type Question = Exclude<ToPage, { type: "state" }>;
+type Question = Exclude<ToPage, { type: "state" | "flush" }>;
 type Reply = PageAnswers[keyof PageAnswers] | undefined;
 
 export class Session {
@@ -101,6 +101,12 @@ export class Session {
     this.#pointing.look(state.pointing || state.talking);
     this.#rests.talk(state.talking);
     this.#sign?.show(state.sign);
+  }
+
+  /** Afterwards the worker has everything that happened up to now. */
+  async flush(): Promise<true> {
+    await this.#journal.flush();
+    return true;
   }
 
   answer(question: Question): Reply {

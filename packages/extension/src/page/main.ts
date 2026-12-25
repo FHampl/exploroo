@@ -30,6 +30,7 @@ async function announce(): Promise<void> {
 
 gate.arm();
 link.listen((message) => {
+  if (message.type === "flush") return session?.flush() ?? true;
   if (message.type !== "state") return session?.answer(message);
   converge(message.state);
   return undefined;

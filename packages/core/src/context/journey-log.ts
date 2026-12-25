@@ -8,6 +8,8 @@ const LONGEST_MESSAGE = 2000;
 interface Seen {
   trouble: Trouble;
   times: number;
+  /** A remark took it along. An error that happens again is new again. */
+  isTaken?: boolean;
 }
 
 /** Typing in one field, or one route change reported twice. A second click is a fact of its own. */
@@ -74,9 +76,14 @@ export class JourneyLog {
     return this.steps(this.#steps.length - Math.max(0, Math.min(count, this.#steps.length)), count);
   }
 
-  /** What went wrong after this moment, oldest first. */
-  troubleSince(at: number): Trouble[] {
-    return [...this.#trouble.values()].filter(({ trouble }) => trouble.at > at).map(withCount);
+  /**
+   * What went wrong up to this moment and was not taken before, oldest first. It is taken from now on.
+   * An error is found by whether it was taken, not by its time: it may arrive after the remark it came before.
+   */
+  takeTrouble(until: number): Trouble[] {
+    const fresh = [...this.#trouble.values()].filter((seen) => !seen.isTaken && seen.trouble.at <= until);
+    for (const seen of fresh) seen.isTaken = true;
+    return fresh.map(withCount);
   }
 
   /** The newest trouble, newest first. */

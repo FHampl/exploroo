@@ -26,6 +26,8 @@ export interface Thread extends KeptRemark {
   notes?: readonly PluginNote[];
   /** The AI that has read this remark's card. Another one needs all of its words again. */
   knownBy?: object;
+  /** When its last words ended, in the surface's time. Missing after a restart. */
+  endedAt?: number;
 }
 
 const MOST_DONE = 30;

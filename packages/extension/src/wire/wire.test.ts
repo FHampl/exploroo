@@ -78,6 +78,7 @@ describe("what the page accepts", () => {
 
   test("[TLK-1.b] only known messages and whole mark numbers get through", () => {
     expect(readToPage({ type: "remove-mark", number: 2 })).toBeDefined();
+    expect(readToPage({ type: "flush" })).toBeDefined();
     expect(readToPage({ type: "mark-kind", number: 2, kind: "bug" })).toBeDefined();
     expect(readToPage({ type: "mark-kind", number: 2, kind: "red" })).toBeUndefined();
     expect(readToPage({ type: "remove-mark" })).toBeUndefined();

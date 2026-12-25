@@ -32,12 +32,16 @@ export type ToPage =
   | { type: "clear-marks" }
   /** The AI has said what it is. Until then a mark is a red circle. */
   | { type: "mark-kind"; number: number; kind: Kind }
+  /** Send what is still held of the path and the trouble. Ask it before a remark ends, or it overtakes the last click. */
+  | { type: "flush" }
   | { type: "measure" }
   | { type: "outline" }
   | { type: "element"; number: number };
 
 /** What the page answers. The other messages have no answer. `element` is null in frames without that mark. */
 export interface PageAnswers {
+  /** Comes after the worker has answered every `journey` sent so far. At once in a frame that is off. */
+  flush: true;
   measure: Measurement;
   outline: string[];
   element: Target | null;

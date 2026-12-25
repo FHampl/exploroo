@@ -94,7 +94,7 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
   const courier = new SessionCourier(shared, ai, calls);
   const changed = (draft: Draft) => {
     shared.send({ type: "draft", draft });
-    if (draft.status === "dismissed") drafts.left(draft);
+    if (draft.status === "dismissed" || draft.status === "logged") drafts.left(draft);
     // Before the pictures go: a plug-in that was granted them reads them now.
     if (draft.status === "logged") calls.logged(draft);
     if (draft.status === "logged" || draft.status === "dismissed") pictures.release(draft.remarkIds);
@@ -133,6 +133,7 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
   const { ai, desk, drafts, pictures, calls } = desks;
   const thread = (id: string) => threads.get(id);
   const abilities = () => surface.abilities;
+  const onDesk = () => ({ drafts: desk.drafts, left: drafts.takeDeparted() });
   const queue = new PromptQueue(
     (job) => turns.run(job),
     () => {
@@ -147,7 +148,7 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
     voice,
     thread,
     cardFor: (one, isKnown) =>
-      cardFor(one, { isKnown, abilities: abilities(), settings: shared.settings(), drafts: desk.drafts }),
+      cardFor(one, { isKnown, abilities: abilities(), settings: shared.settings(), ...onDesk() }),
     readPicture: (id) => pictures.read(id),
     waitsAgain: (id) => queue.isWaiting(id),
     hasQuestion: (id) => asks.question?.remarkId === id,
