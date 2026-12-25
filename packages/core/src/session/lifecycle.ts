@@ -33,7 +33,10 @@ export class Lifecycle {
     const { clock } = shared.ports;
     if (!shared.ports.settings.hasGood) {
       // The built-in settings would be in force as if they were the person's: no masks, no sites.
-      shared.talk.exploroo({ id: clock.id("reply"), text: SAYS.session.noSettings });
+      shared.talk.exploroo({
+        id: clock.id("reply"),
+        text: SAYS.session.noSettings(shared.ports.settings.mistake),
+      });
     } else if (!journey.allows(place.origin)) {
       shared.talk.exploroo({ id: clock.id("reply"), text: SAYS.session.notAllowed(place.origin) });
     } else if (journey.on) {

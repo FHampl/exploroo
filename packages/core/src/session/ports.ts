@@ -119,7 +119,10 @@ export interface EnginePorts {
   clock: Clock;
   timers: Timers;
   fingerprint: Fingerprint;
-  settings: Pick<SettingsBook, "current" | "file" | "propose" | "approve" | "decline" | "undo" | "hasGood">;
+  settings: Pick<
+    SettingsBook,
+    "current" | "file" | "propose" | "approve" | "decline" | "undo" | "hasGood" | "mistake"
+  >;
   /** Writes `settings.file` after every applied change and undo. */
   saveSettings(file: JsonObject): Promise<Result<undefined>>;
   /** Where the settings file lies, to show in the panel. */

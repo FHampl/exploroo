@@ -38,7 +38,10 @@ export class Decisions {
     // The panel waits for these before it lets the buttons be pressed again.
     for (const draft of draftsOf(decision).flatMap((id) => desk.get(id) ?? []))
       shared.send({ type: "draft", draft });
-    shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: SAYS.session.noSettings });
+    shared.talk.exploroo({
+      id: shared.ports.clock.id("reply"),
+      text: SAYS.session.noSettings(shared.ports.settings.mistake),
+    });
     state.resend();
   }
 

@@ -49,6 +49,7 @@ export class SettingsBook {
   #project: { folder: string; file: ProjectFile } | undefined;
   #broken: string | undefined;
   #hasGood = false;
+  #mistake = "Your settings are not loaded yet.";
 
   constructor(options: BookOptions) {
     this.#options = options;
@@ -76,13 +77,18 @@ export class SettingsBook {
     return this.#hasGood;
   }
 
+  /** Where the file is wrong now, in words for the person. */
+  get mistake(): string {
+    return this.#mistake;
+  }
+
   /** Text or parsed JSON. A broken file changes nothing: the last good settings stay in use, when there are any. */
   load(raw: unknown): Result<Settings> {
     const json = parseJson(raw);
     const read = json.ok ? readSettings(json.value) : json;
     if (!json.ok || !read.ok) {
-      const mistake = `Your settings file has a mistake at ${read.ok ? "" : read.problem}`;
-      this.#broken = `${mistake} ${this.#hasGood ? "The last good settings stay in use." : NONE_IN_USE}`;
+      this.#mistake = `Your settings file has a mistake at ${read.ok ? "" : read.problem}`;
+      this.#broken = `${this.#mistake} ${this.#hasGood ? "The last good settings stay in use." : NONE_IN_USE}`;
       return { ok: false, problem: this.#broken, fix: "Correct the file and save it again." };
     }
     this.#hasGood = true;

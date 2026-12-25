@@ -18,8 +18,9 @@ test("[SEC-1.a] a broken settings file with no earlier settings starts no sessio
   await rig.hello();
   await rig.start();
   expect(rig.state.state).toBe("off");
-  expect(rig.said).toContain("no earlier settings of yours are kept");
-  expect(rig.said).toContain("nothing starts and nothing is sent");
+  expect(rig.said).toContain("No earlier settings of yours are kept");
+  expect(rig.said).toContain("has a mistake at the file: this is not valid JSON");
+  expect(rig.said).toContain("Nothing starts and nothing is sent");
   // Neither the kept remark nor the waiting draft goes anywhere on the built-in settings.
   await rig.decide({ action: "approve", drafts: waiting });
   await rig.decide({ action: "retry", remarkId: kept });

@@ -11,8 +11,8 @@ export const SAYS = {
     notAllowed: (site: string) =>
       `Exploroo may not see ${short(site)}, so no session started. Add it under Sites in the settings, then start again.`,
     off: "No session is on, so the remark was not taken. Start a session, then say it again.",
-    noSettings:
-      "Your settings file has a mistake, and no earlier settings of yours are kept. Without them your sites, masks and destination are not known, so nothing starts and nothing is sent. Correct the file and save it again.",
+    noSettings: (mistake: string) =>
+      `${mistake} No earlier settings of yours are kept, so your sites, masks and destination are not known. Nothing starts and nothing is sent. Correct the file and save it again.`,
     elsewhere: (site: string) =>
       `${short(site)} is not one of your sites, so the remark was not taken. Nothing from that page was kept.`,
     siteRemoved:
