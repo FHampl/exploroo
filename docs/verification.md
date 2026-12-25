@@ -11,9 +11,9 @@ known faults. The computer was busy with other work all night, so the times are 
 
 | Run | What is real in it | Result |
 |---|---|---|
-| E | `pnpm test:e2e`: extension, native messaging, hub and engine in Chromium. The AI is scripted | FINAL_E |
-| G | The same suite in installed Microsoft Edge | FINAL_G |
-| B | Page, worker and panel suites: the extension's parts in Chromium with a stand-in hub | FINAL_B |
+| E | `pnpm test:e2e`: extension, native messaging, hub and engine in Chromium. The AI is scripted | 65 of 65 |
+| G | The same suite in installed Microsoft Edge | 65 of 65 |
+| B | Page, worker and panel suites: the extension's parts in Chromium with a stand-in hub | page 79, panel 64, worker 32 of 33. The one that failed passed 50 of 50 afterwards, see Open |
 | H | Hub suites: real hub, relay, voice pack, plug-in and agent processes | in `pnpm check` |
 | A | `pnpm live`: everything in E with a real AI, on 12 demo faults | Claude Code 12/12, Codex 12/12, Claude API 12/12 |
 | P | `pnpm live --set=pointing`: a real AI on 30 pointing samples | Claude Code 30/30, Codex 26/30 |
@@ -37,9 +37,9 @@ known faults. The computer was busy with other work all night, so the times are 
 | CHO-2.d | `pnpm standards`, and T needed settings only |
 | CHO-3.a | E, G on a local app |
 | CUS-1.a CUS-1.b CUS-2.a CUS-2.b CUS-3.a CUS-3.b CUS-3.c | E, H |
-| SPD-1.a SPD-1.b SPD-1.c | `pnpm budgets`: 4.5 ms, 0.33%, 21.8 KB |
+| SPD-1.a SPD-1.b SPD-1.c | `pnpm budgets`: 4.3 ms, 0.35%, 21.8 KB |
 | SPD-2.a SPD-3.a SPD-3.b SPD-3.c SPD-3.d SPD-4.a SPD-5.a SPD-5.b | E, `pnpm budgets`: install size 47.5 MB |
-| SPD-2.b | A. First words, typical: Claude Code 1.4 s, Codex 2.2 s, Claude API 1.6 s, which misses its 1.5 s. Drafts: 3.2 s, 5.0 s, 3.8 s |
+| SPD-2.b | A. First words, typical: Claude Code 1.0 s, Codex 2.0 s, Claude API 1.4 s. Drafts: 3.0 s, 4.6 s, 3.9 s. On a busier computer the Claude API took 1.6 s and missed its 1.5 s |
 | SEC-1.a SEC-1.b SEC-4.a SEC-4.b SEC-4.c SEC-5.a SEC-5.b SEC-5.c SEC-6.a SEC-6.b SEC-7.b SEC-8.a SEC-8.b | E, and the attack scripts of an independent review |
 | SEC-3.a SEC-3.b | E for a destination, H for the rest, `pnpm standards` |
 | DSN-1.a DSN-1.b DSN-1.c DSN-1.d | B, `pnpm standards` |
@@ -54,4 +54,6 @@ known faults. The computer was busy with other work all night, so the times are 
 | The browser's own permission question, and installed Chrome | Automation cannot press the browser's own dialogs. Tests use a build that is allowed on `*.test` sites. Chromium and Edge were used |
 | A person's own voice, and hearing the replies | Recordings were synthetic and played silently |
 | A deployed app | Only a local demo app was used |
+| Two faults seen once and never again | An allowed page gave no picture right after a session started (then 50 of 50). One of about 400 talk presses never reached "listening". The tests now name the reason |
+| The checks on GitHub | They run on a pull request, and there has been none |
 | A program that already runs as you | It can use the relay like the browser does. See the limits in `architecture.md` |

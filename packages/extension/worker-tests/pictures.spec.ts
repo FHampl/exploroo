@@ -81,7 +81,8 @@ test("[SEC-1.a] on another site a picture is refused until the icon is pressed o
   const { hub, app, sites } = started;
   hub.sites = [new URL(sites.b).origin];
   await startSession(started);
-  expect(await hub.need({ kind: "picture" })).toMatchObject({ kind: "picture" });
+  const allowed = await hub.need({ kind: "picture" });
+  expect(allowed, "reason" in allowed ? allowed.reason : "").toMatchObject({ kind: "picture" });
   await app.goto(`${sites.b}/inner.html`);
   await hub.wait((m) => m.type === "journey" && m.steps.some(({ place }) => place.origin === sites.b));
   expect(await hub.need({ kind: "picture" })).toMatchObject({
