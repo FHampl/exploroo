@@ -211,7 +211,7 @@ export class RemarkIntake {
     this.#live.delete(live.begin.id);
     const heard = live.recorder.finish();
     const isEmpty = hasNoWords(heard);
-    if (heard.handsFree && (isEmpty || isOnlyFiller(heard))) {
+    if (heard.handsFree && (isEmpty || isOnlyFiller(live, heard))) {
       this.#takeBack(live);
       this.#shared.touch();
       return;

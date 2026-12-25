@@ -52,7 +52,7 @@ export function Listening({ capture }: { capture: Capture }) {
           ))}
         </ul>
       </section>
-      <p class="answer">{store.isLatched.value ? say.latched : say.holding}</p>
+      <p class="answer">{say.holding}</p>
       <p class="note at-end">{say.private}</p>
     </>
   );

@@ -1,9 +1,8 @@
-/** The bottom of the sheet: hold to talk, point at things, or type a remark with its marks. */
+/** The bottom of the sheet: talk, point at things, or type a remark with its marks. */
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Drawing } from "../../design/icons.js";
 import { MarkTag } from "../../design/kind.js";
 import { clearTyped, correctDraft, removeMark, sayNew, sendTyped } from "../actions.js";
-import type { Capture } from "../link.js";
 import { useStore } from "../parts/context.js";
 import { Wave } from "../parts/wave.js";
 import {
@@ -147,22 +146,6 @@ function PointSwitch() {
   );
 }
 
-/** Under way while listening stays on: the wave, the switch for marking, and what a click does now. */
-function HandsFree({ capture }: { capture: Capture }) {
-  const store = useStore();
-  return (
-    <>
-      <Wave />
-      <p class="note">{store.pointing.value ? say.pointing : say.handsFree}</p>
-      <div class="bar-row">
-        <TalkButton />
-        <PointSwitch />
-        <TalkTimer capture={capture} />
-      </div>
-    </>
-  );
-}
-
 function Typing({ isWriting }: { isWriting: boolean }) {
   const store = useStore();
   return (
@@ -190,35 +173,36 @@ function Typing({ isWriting }: { isWriting: boolean }) {
   );
 }
 
-function OneRemark() {
+/** What a click in the app does now, when it is not what one would expect. */
+function clickNote(store: Store, isWriting: boolean): string | undefined {
+  if (isHandsFree(store)) return store.pointing.value ? say.pointing : say.handsFree;
+  const isShown = !isListening(store) && store.pointing.value && !store.isOutside.value && !isWriting;
+  return isShown ? say.pointing : undefined;
+}
+
+/** The talk button keeps its place in every state, so the focus stays on it when it turns listening on. */
+export function Composer() {
   const store = useStore();
   const capture = store.capture.value;
   const isOpen = isListening(store);
   const isWriting = !isOpen && (store.typed.value !== "" || marksOf(store).length > 0);
+  const note = clickNote(store, isWriting);
   return (
     <footer class="bar">
       {store.notice.value && <p role="alert">{store.notice.value}</p>}
-      {!isOpen && <About />}
-      {!isOpen && <Marks />}
-      {!isOpen && store.pointing.value && !store.isOutside.value && !isWriting && (
-        <p class="note">{say.pointing}</p>
+      {!isOpen && (
+        <>
+          <About />
+          <Marks />
+        </>
       )}
+      {isHandsFree(store) && <Wave />}
+      {note && <p class="note">{note}</p>}
       <div class={isWriting ? "bar-row bar-writing" : "bar-row"}>
         {(isOpen || !hasTypedWords(store)) && <TalkButton />}
+        {isHandsFree(store) && <PointSwitch />}
         {isOpen && capture ? <TalkTimer capture={capture} /> : <Typing isWriting={isWriting} />}
       </div>
-    </footer>
-  );
-}
-
-export function Composer() {
-  const store = useStore();
-  const capture = store.capture.value;
-  if (!capture || !isHandsFree(store)) return <OneRemark />;
-  return (
-    <footer class="bar">
-      {store.notice.value && <p role="alert">{store.notice.value}</p>}
-      <HandsFree capture={capture} />
     </footer>
   );
 }

@@ -15,7 +15,7 @@ export const WELCOME_WORDS = {
   ],
   granted: {
     title: "The microphone is ready",
-    body: "Hold Alt+T in the app, or the button in the panel, and say what you see. On a Mac it is Option+T.",
+    body: "Press Start listening in the panel, or Alt+T in the app, and say what you see. On a Mac it is Option+T.",
     button: "Back to the app",
   },
   refused: {

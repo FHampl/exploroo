@@ -108,7 +108,7 @@ A second limit: `SEC-8` keeps out other extensions, web pages and other users of
 
 ## Voice
 Voice is push to talk, turned into text on the device, and answered aloud in one or two sentences.
-- Push to talk. The microphone is open only while you hold the talk key, or between two presses of it. Other conversations stay out, every remark has a clear start and end, and sound played by the page cannot become a remark.
+- A switch, not a wake word. The microphone is open only between two presses of the talk button or key, or while the key is held. While it stays open, each pause ends a remark, and whatever it hears goes to your AI as text, other voices too.
 - Marks while speaking. A click or a drawn circle while you talk drops a numbered mark at that moment of the transcript. “This” and “that” stay tied to elements.
 - Spoken replies. A spoken remark gets a spoken reply of one or two sentences, read by the extension with a voice installed on the device. The full draft appears in the panel, and talking again interrupts the reply. A typed remark gets a written reply.
 - No stored audio. The speech engine receives audio in memory. Only the transcript moves on.

@@ -48,33 +48,31 @@ test("[DSN-1.b] [ISS-5.b] a draft is edited, approved and the next one opened by
   await expect(page.getByRole("article")).toContainText("Delivery instructions label is cut off");
 });
 
-test("[TLK-1.a] holding Space on the button talks, letting go sends, Esc throws away", async ({ page }) => {
-  await page.clock.install();
-  await openState(page, "first-remark");
-  await tabTo(page, /Start listening/);
-  await page.keyboard.down("Space");
-  await expect(page.getByText("You are saying")).toBeVisible();
-  await page.clock.fastForward(1000);
-  await page.keyboard.up("Space");
-  await expect(page.getByText("You are saying")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Start listening" })).toBeFocused();
-  await page.keyboard.down("Space");
-  await page.keyboard.press("Escape");
-  await page.keyboard.up("Space");
-  expect(await callsBy(page)).toEqual(["talk", "stop-talking send", "talk", "stop-talking throw-away"]);
-});
-
-test("[TLK-1.a] holding the button with the pointer talks, and letting go outside it still sends", async ({
+test("[TLK-7.a] Space turns it on and off, a key held down does not flicker it, Esc throws away", async ({
   page,
 }) => {
+  await openState(page, "first-remark");
+  await page.getByRole("button", { name: "Start listening" }).focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await page.keyboard.press("Escape");
+  const on = ["talk", "keep-listening"];
+  expect(await callsBy(page)).toEqual([...on, "stop-talking send", ...on, "stop-talking throw-away"]);
+});
+
+test("[TLK-7.a] the button is a switch, however long it is held down", async ({ page }) => {
   await page.clock.install();
   await openState(page, "first-remark");
   await page.getByRole("button", { name: "Start listening" }).hover();
   await page.mouse.down();
   await page.clock.fastForward(1000);
-  await page.mouse.move(200, 100);
   await page.mouse.up();
-  expect(await callsBy(page)).toEqual(["talk", "stop-talking send"]);
+  expect(await callsBy(page)).toEqual(["talk", "keep-listening"]);
+  await page.getByRole("button", { name: /Listening|Stop listening/ }).click();
+  expect(await callsBy(page)).toEqual(["talk", "keep-listening", "stop-talking send"]);
 });
 
 test("[ISS-5.a] several drafts are chosen and merged", async ({ page }) => {

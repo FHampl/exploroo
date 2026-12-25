@@ -84,3 +84,15 @@ test("[TLK-7.d] a lone oh or hmm is not a remark", async () => {
   expect(rig.ai.prompts).toEqual([]);
   expect(rig.replies("you").filter(({ gone }) => !gone)).toEqual([]);
 });
+
+test.each([
+  ["A", 0],
+  ["42", 1],
+])("[TLK-7.d] the stray letter a quiet room gives is not a remark, a number is: %s", async (words, asked) => {
+  const rig = new Rig();
+  await rig.on();
+  const id = await listening(rig);
+  rig.speech.understand(words);
+  await end(rig, id);
+  expect(rig.ai.prompts).toHaveLength(asked);
+});

@@ -5,7 +5,7 @@
 Test your app and say what you see. Exploroo watches with you: it knows the page, the thing you point at and how you got
 there. Your AI turns each remark into an issue, you approve it, and it lands in your tracker.
 
-- **Talk or point.** Hold a key and speak, or mark something and type. Speech becomes text on your computer.
+- **Talk or point.** Turn listening on and speak, or mark something and type. Speech becomes text on your computer.
 - **Any AI.** The agent you already have (Claude Code, Codex, Grok Build), or a model with your own API key.
 - **Any destination.** A Markdown file, or any tracker your AI has a connector for.
 - **Nothing leaves without your OK.** Passwords, tokens and payment fields are masked on the page. No telemetry.
@@ -27,7 +27,7 @@ node packages/hub/dist/exploroo.js setup
 2. In the browser open `chrome://extensions`, switch on Developer mode, choose **Load unpacked** and pick
    `packages/extension/dist`.
 3. Open the app you test and press the Exploroo icon. The browser asks once whether Exploroo may see that site.
-4. Press **Start session**. Hold **Alt+T** and talk, or type. Click things in the app to mark them.
+4. Press **Start session**. Press **Start listening** (or **Alt+T** in the app) and talk, or type. Click things in the app to mark them.
 
 Issues go to a Markdown file until you choose a tracker. Voice needs one download of 672 MB, offered in the panel.
 `node packages/hub/dist/exploroo.js doctor` checks everything and says how to fix it.

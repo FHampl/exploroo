@@ -113,7 +113,7 @@ export const SESSION_WORDS = {
     lead: "Say what you see, the way you would tell a colleague.",
     title: "Your first remark",
     steps: [
-      "Press Start listening below and talk, or hold it for one remark.",
+      "Press Start listening below and talk. Press it again to stop.",
       "While you talk, click the thing you mean. It gets a number.",
       "Let go. The draft appears here.",
     ],
@@ -145,18 +145,16 @@ export const SESSION_WORDS = {
     marked: "Marked while you talk",
     noMarks: "Click the thing you mean while you talk. It gets a number.",
     holding: "Release the talk key to send. Press Esc to throw it away.",
-    latched: "Press the talk key again to stop listening. Press Esc to throw it away.",
     private: "Your voice stays on this device. Only these words go to your AI.",
     throwAway: "Throw away",
   },
 
   input: {
-    hold: "Start listening",
+    start: "Start listening",
     stop: "Stop listening",
     handsFree: "Each pause sends what you said. Clicks work as usual; turn Point on to mark.",
     listening: "Listening",
     release: "release to send",
-    press: "press to send",
     remark: "Type a remark",
     placeholder: "or type a remark",
     answer: "or type it",

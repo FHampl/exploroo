@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { addSite, sendTyped } from "./actions.js";
 import { isAllowed } from "./coverage.js";
-import { pressTalk, toggleTalk } from "./talk.js";
+import { toggleTalk } from "./talk.js";
 import { aSession, aState } from "./testing/test-kit.js";
 
 const pageOn = (origin: string) => ({
@@ -16,7 +16,6 @@ test.each(["addable", "needs-icon", "nothing"] as const)(
     const { panel, store } = aSession();
     // The site is allowed. The tab is not in the session, so nothing would be heard there.
     panel.page(reach === "addable" ? store.page.value : undefined, reach);
-    pressTalk(store, 0);
     toggleTalk(store);
     expect(panel.calls).toEqual([]);
     expect(store.news.value).toContain("Nothing is captured here");

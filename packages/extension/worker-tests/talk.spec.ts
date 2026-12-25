@@ -16,18 +16,19 @@ const count = (hub: FakeHub, kind: string) => hub.kinds().filter((one) => one ==
 const nth = (hub: FakeHub, phase: "begin" | "end", index: number) =>
   hub.heard.flatMap((m) => (m.type === "remark" && m.phase === phase ? [m] : []))[index];
 
-test("[TLK-1.a][TLK-1.b] held in the panel, the sound arrives as 16 kHz samples, with marks", async ({
+test("[TLK-1.a][TLK-1.b] while the talk key is held, the sound arrives as 16 kHz samples, with marks", async ({
   started,
 }) => {
   const { hub, app } = started;
-  const panel = await startSession(started);
-  const button = panel.getByRole("button", { name: "Start listening" });
-  await button.hover();
-  await panel.mouse.down();
+  await startSession(started);
+  await app.bringToFront();
+  await app.keyboard.down("Alt");
+  await app.keyboard.down("KeyT");
   await hub.wait((m) => m.type === "remark" && m.phase === "audio" && m.sequence > 5);
   await app.locator("#total").click();
   await app.waitForTimeout(700);
-  await panel.mouse.up();
+  await app.keyboard.up("KeyT");
+  await app.keyboard.up("Alt");
   const end = await hub.wait((m) => m.type === "remark" && m.phase === "end" && m);
   const begin = nth(hub, "begin", 0);
   const samples = samplesOf(hub.heard, end.id);

@@ -82,7 +82,7 @@ export class Microphone {
       await chrome.offscreen.createDocument({
         url: MIC_PAGE,
         reasons: [chrome.offscreen.Reason.USER_MEDIA],
-        justification: "Records your remark while you hold the talk key.",
+        justification: "Records your remarks while listening is on.",
       });
     await within(CONNECT_MS, connected);
   }

@@ -144,7 +144,7 @@ export const DRAFT_WORDS = {
     yoursAlone: "The AI cannot approve this for itself.",
     type: "Type the answer",
     skip: "Skip it",
-    talkToo: "Or hold the talk key and say it.",
+    talkToo: "Or press Start listening and say it.",
     value: { nothing: "not set", on: "on", off: "off" },
   },
 } as const;

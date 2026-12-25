@@ -61,6 +61,18 @@ export class Tester {
     ).toBeVisible();
   }
 
+  /** The talk key in the app, held as a person holds it for one remark. */
+  async holdTalkKey(): Promise<void> {
+    await this.app.bringToFront();
+    await this.app.keyboard.down("Alt");
+    await this.app.keyboard.down("KeyT");
+  }
+
+  async letGoTalkKey(): Promise<void> {
+    await this.app.keyboard.up("KeyT");
+    await this.app.keyboard.up("Alt");
+  }
+
   /** Draws a loop around what lies between two boxes. */
   async circle(first: Box, last: Box): Promise<void> {
     const middle = { x: (first.x + last.x + last.width) / 2, y: (first.y + last.y + last.height) / 2 };

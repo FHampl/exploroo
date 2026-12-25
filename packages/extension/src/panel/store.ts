@@ -52,7 +52,7 @@ function createSignals() {
     /** A problem that belongs to the last thing the person did in this panel. */
     notice: signal(""),
     isStarting: signal(false),
-    /** A short tap keeps the microphone open until the next one, for hands that cannot hold a key. */
+    /** Asked to listen, and not yet told that the microphone closed again. */
     isLatched: signal(false),
   };
 }
@@ -64,8 +64,6 @@ export interface Store extends Signals, LateChanges {
   host: PanelHost;
   /** Where the caret was in the typed remark, so a new mark lands there. */
   caret: { at: number };
-  /** When the talk button went down. Undefined while it is up. */
-  press: { at: number | undefined };
   /** The latest decision on each id, so that only its own wait can end. */
   waits: Map<string, object>;
   dispose(): void;
@@ -154,7 +152,6 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     link,
     host,
     caret: { at: 0 },
-    press: { at: undefined },
     waits: new Map(),
     ownEdits: new Map(),
     holds: new Map(),
@@ -209,4 +206,6 @@ export const canAct = (store: Store) => store.status.value === "connected";
 export const canCapture = (store: Store) => canAct(store) && !store.isOutside.value;
 export const isListening = (store: Store) => store.capture.value?.mode === "voice";
 /** Listening that stays on. The panel goes on showing drafts beside it. */
-export const isHandsFree = (store: Store) => isListening(store) && store.capture.value?.handsFree === true;
+/** Known at once for a press in this panel, or the view would jump until the worker has said it too. */
+export const isHandsFree = (store: Store) =>
+  isListening(store) && (store.isLatched.value || store.capture.value?.handsFree === true);

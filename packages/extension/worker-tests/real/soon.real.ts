@@ -139,13 +139,12 @@ test("[CTX-3.a][SPD-1.a] spoken with a click, the AI has the picture at once", a
   await expect(tester.panel.getByText(/Voice needs/)).toHaveCount(0);
   await tester.app.waitForTimeout(6000);
   for (let count = 1; count <= REMARKS; count++) {
-    await tester.button("Hold to talk").hover();
-    await tester.panel.mouse.down();
+    await tester.holdTalkKey();
     await expect(tester.panel.getByRole("banner").getByText("listening", { exact: true })).toBeVisible();
     await tester.app.waitForTimeout(1000);
     await tester.app.locator("#total").click();
     await tester.app.waitForTimeout(2000);
-    await tester.panel.mouse.up();
+    await tester.letGoTalkKey();
     await expect
       .poll(() => desk.home.noted("prompt").length, { timeout: 60_000 })
       .toBeGreaterThanOrEqual(count);

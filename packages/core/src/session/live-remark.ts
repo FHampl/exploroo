@@ -45,12 +45,14 @@ export function samplesOf(base64: string): Int16Array {
 }
 
 export const hasNoWords = (remark: Remark) => remark.words.text.replace(/\[\d+\]/g, "").trim() === "";
-/** Sounds that say nothing. The speech engine also hears them in a quiet room. */
-const FILLER = /^(oh|um+|uh+|mm+|mhm|hm+|ah|eh|er)$/i;
+/** Sounds that say nothing, and the stray letter. The speech engine hears both in a quiet room. */
+const FILLER = /^(oh|um+|uh+|mm+|mhm|hm+|ah|eh|er|\p{L})$/iu;
 
-/** While listening, such a stretch with nothing marked is as good as a quiet one (TLK-7.d). */
-export const isOnlyFiller = ({ words }: Remark) =>
-  words.marks.length === 0 && words.text.split(/[^\p{L}]+/u).every((word) => !word || FILLER.test(word));
+/** While listening, this is as good as quiet (TLK-7.d). To an open question, "B" or "mhm" is an answer. */
+export const isOnlyFiller = ({ root, begin }: Live, { words }: Remark) =>
+  root === begin.id &&
+  words.marks.length === 0 &&
+  words.text.split(/[^\p{L}\p{N}]+/u).every((word) => !word || FILLER.test(word));
 
 export const echoId = (remarkId: string) => `said-${remarkId}`;
 export const noticeId = (remarkId: string) => `heard-${remarkId}`;

@@ -53,13 +53,11 @@ test("[TLK-2.a][TLK-2.c] replies are said in order, and talking silences them at
   await expect.poll(async () => (await heard()).spoken[1]?.events, { timeout: 15_000 }).toContain("end");
   await expect.poll(async () => (await heard()).spoken[2]?.events, { timeout: 15_000 }).toContain("start");
   const before = (await heard()).stops;
-  await panel.getByRole("button", { name: "Start listening" }).hover();
-  await panel.mouse.down();
+  await panel.getByRole("button", { name: "Start listening" }).click();
   // The hub is not asked. It has not said hush in this test.
   await expect
     .poll(async () => (await heard()).spoken[2]?.events, { intervals: [20] })
     .toEqual(expect.arrayContaining([expect.stringMatching(/interrupted|cancelled/)]));
-  await panel.mouse.up();
   expect((await heard()).stops).toBeGreaterThan(before);
   expect((await heard()).spoken.every(({ volume }) => volume === 0)).toBe(true);
 });

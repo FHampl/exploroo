@@ -24,21 +24,19 @@ test.describe("in the browser", () => {
   test.use({ setup: { args } });
   test.beforeEach(({ desk }) => linkVoice(desk.home));
 
-  test("[TLK-1.a][TLK-1.c][TLK-2.a][TLK-3.b][TLK-4.a] hold to talk and click: words appear, the mark sits in them, the reply is spoken", async ({
+  test("[TLK-1.a][TLK-1.c][TLK-2.a][TLK-3.b][TLK-4.a] hold the talk key and click: words appear, the mark sits in them, the reply is spoken", async ({
     desk,
   }) => {
     const { home } = desk;
     await home.play([{ when: "total", moves: [{ draft: {} }, { say: "They differ by the delivery fee." }] }]);
     const tester = await desk.start("new-order.html");
     await ready(home, tester);
-    const talk = tester.button("Start listening");
-    await talk.hover();
-    await tester.panel.mouse.down();
+    await tester.holdTalkKey();
     await expect(tester.panel.getByRole("banner").getByText("listening", { exact: true })).toBeVisible();
     await tester.app.locator("#total").click();
     await expect(tester.panel.getByText(/does not match/i).first()).toBeVisible();
     await expect(tester.panel.getByText(/the quote/i).first()).toBeVisible();
-    await tester.panel.mouse.up();
+    await tester.letGoTalkKey();
     await expect(tester.cards.first()).toBeVisible();
     await expect(tester.panel.getByText("Exploroo, said aloud").first()).toBeVisible();
     const { text = "" } = home.noted("prompt").at(-1) ?? {};
@@ -59,12 +57,11 @@ test.describe("in the browser", () => {
       await ready(desk.home, tester);
       const total = tester.app.locator("#total");
       if (isEarly) await total.hover();
-      await tester.button("Start listening").hover();
-      await tester.panel.mouse.down();
+      await tester.holdTalkKey();
       await expect(tester.panel.getByRole("banner").getByText("listening", { exact: true })).toBeVisible();
       if (!isEarly) await total.hover();
       await expect(tester.panel.getByText(/the quote/i).first()).toBeVisible();
-      await tester.panel.mouse.up();
+      await tester.letGoTalkKey();
       await expect(tester.cards.first()).toBeVisible();
       const card = desk.home.noted("prompt").at(-1)?.text.split("\nRemark ").at(-1);
       expect(card).toMatch(/The person: This \[1\] total does not match the quote/i);
@@ -75,11 +72,10 @@ test.describe("in the browser", () => {
   test("[TLK-1.a] Esc throws the spoken remark away", async ({ desk }) => {
     const tester = await desk.start("new-order.html");
     await ready(desk.home, tester);
-    await tester.button("Start listening").hover();
-    await tester.panel.mouse.down();
+    await tester.holdTalkKey();
     await expect(tester.panel.getByText(/total/i).first()).toBeVisible();
-    await tester.panel.keyboard.press("Escape");
-    await tester.panel.mouse.up();
+    await tester.app.keyboard.press("Escape");
+    await tester.letGoTalkKey();
     await expect(tester.button("Start listening")).toBeVisible();
     await tester.say("Typed instead");
     await expect(tester.card("Seen: Typed instead")).toBeVisible();

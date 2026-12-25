@@ -1,51 +1,31 @@
-/** The one button to talk with: by pointer, by Space or Enter, or by a single click of assistive technology. */
+/** The one button to talk with. It is a switch: on with one press, off with the next. */
 import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { Drawing } from "../../design/icons.js";
 import type { Capture } from "../link.js";
 import { useStore } from "../parts/context.js";
 import { canCapture, isHandsFree, isListening } from "../store.js";
-import { pressTalk, releaseTalk, throwAwayTalk, toggleTalk } from "../talk.js";
+import { toggleTalk } from "../talk.js";
 import { WORDS } from "../words.js";
 
 const { input: say } = WORDS;
-const isTalkKey = (event: KeyboardEvent) => event.key === " " || event.key === "Enter";
+/** A key held down on a button clicks it again and again, which here would flicker the microphone. */
+const ignoreRepeat = (event: KeyboardEvent) => event.repeat && event.preventDefault();
 
 export function TalkButton() {
   const store = useStore();
   const isOpen = isListening(store);
-  const now = () => performance.now();
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!isTalkKey(event)) return;
-    event.preventDefault();
-    if (!event.repeat) pressTalk(store, now());
-  };
-  const onKeyUp = (event: KeyboardEvent) => {
-    if (!isTalkKey(event)) return;
-    event.preventDefault();
-    releaseTalk(store, now());
-  };
   return (
     <button
       type="button"
       class="talk"
       aria-pressed={isOpen}
       disabled={!isOpen && !canCapture(store)}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        pressTalk(store, now());
-      }}
-      onPointerUp={() => releaseTalk(store, now())}
-      onPointerCancel={() => releaseTalk(store, now())}
-      onKeyDown={onKeyDown}
-      onKeyUp={onKeyUp}
-      onBlur={() => releaseTalk(store, now())}
-      onClick={(event) => event.detail === 0 && toggleTalk(store)}
-      onContextMenu={(event) => event.preventDefault()}
+      onClick={() => toggleTalk(store)}
+      onKeyDown={ignoreRepeat}
     >
       <Drawing of="mic" />
-      {isOpen ? (isHandsFree(store) ? say.stop : say.listening) : say.hold}
+      {isOpen ? (isHandsFree(store) ? say.stop : say.listening) : say.start}
     </button>
   );
 }
@@ -68,12 +48,7 @@ export function TalkTimer({ capture }: { capture: Capture }) {
   return (
     <>
       <span class="timer">{clock(now.value - capture.startedAt)}</span>
-      {!capture.handsFree && <span class="release">{store.isLatched.value ? say.press : say.release}</span>}
-      {store.isLatched.value && !capture.handsFree && (
-        <button type="button" class="link" onClick={() => throwAwayTalk(store)}>
-          {say.clear}
-        </button>
-      )}
+      {!isHandsFree(store) && <span class="release">{say.release}</span>}
     </>
   );
 }
