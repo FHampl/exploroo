@@ -18,6 +18,11 @@ function troubleFrom(raw: unknown): NewTrouble | undefined {
   return address ? { kind, message: said, address } : { kind, message: said };
 }
 
+/** Gives the page its own console back, also when no session ever got to listen to it. */
+export function restoreConsole(): void {
+  document.dispatchEvent(new CustomEvent(STOP));
+}
+
 export class TroubleEar {
   readonly #report: (trouble: NewTrouble) => void;
 
@@ -32,7 +37,7 @@ export class TroubleEar {
 
   stop(): void {
     document.removeEventListener(CHANNEL, this.#hear);
-    document.dispatchEvent(new CustomEvent(STOP));
+    restoreConsole();
   }
 
   /** The page can forge every bit of this. It is data about the app and nothing more. */

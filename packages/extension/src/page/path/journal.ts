@@ -28,12 +28,14 @@ export class Journal {
   #trouble: Trouble[] = [];
   #timer = 0;
   #patience = PATIENCE;
+  #isClosed = false;
 
   constructor(send: (steps: Step[], trouble: Trouble[]) => Promise<void>) {
     this.#send = send;
   }
 
   step(step: NewStep): void {
+    if (this.#isClosed) return;
     this.#steps = [...withTitle(this.#steps), { at: Date.now(), place: placeNow(), ...step }];
     // The title of a new page needs the whole wait, also when something before it is about to be sent.
     if (step.kind === "navigate") this.#stopWaiting();
@@ -42,10 +44,17 @@ export class Journal {
   }
 
   trouble(trouble: Omit<Trouble, "at">): void {
+    if (this.#isClosed) return;
     const last = this.#trouble.at(-1);
     if (this.#trouble.length >= MOST || last?.message === trouble.message) return;
     this.#trouble.push({ at: Date.now(), ...trouble });
     this.#soon();
+  }
+
+  /** Sends what happened until now, and takes nothing any more. */
+  close(): void {
+    void this.flush();
+    this.#isClosed = true;
   }
 
   /** Sends at once, and resolves when this and everything before it has arrived. */

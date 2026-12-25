@@ -34,6 +34,7 @@ export function readToPage(value: unknown): ToPage | undefined {
   if (!isObject(value)) return undefined;
   const { type, number, kind } = value;
   if (type === "state") return { type, state: readState(value.state) };
+  if (type === "sign") return typeof value.shown === "boolean" ? { type, shown: value.shown } : undefined;
   const isKnown =
     PLAIN.includes(type as string) ||
     (isNumber(number) &&

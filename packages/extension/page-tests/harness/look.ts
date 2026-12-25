@@ -38,7 +38,7 @@ export function lookInside(): Look | null {
     harbour: host.parentNode === harbour ? "body" : "html",
     label: root.querySelector(".name:not([hidden])")?.textContent ?? "",
     outline: outline && !(outline as HTMLElement).hidden ? boxOf(outline) : null,
-    sign: root.querySelector(".chip")?.textContent ?? "",
+    sign: root.querySelector("#corner:not([hidden]) .chip")?.textContent ?? "",
     marks: [...root.querySelectorAll(".mark")].map((mark) => ({
       number: mark.querySelector(".tag")?.textContent ?? "",
       kind: /mark-(\w+)/.exec(mark.className)?.[1] ?? "",

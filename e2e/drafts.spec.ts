@@ -59,11 +59,23 @@ test("[ISS-5.a][ISS-3.a] an edit by hand changes the issue and never the person'
   }
 });
 
+test("[ISS-5.a] two remarks in a row make two drafts, though the first one is still open", async ({
+  desk,
+}) => {
+  const tester = await desk.start();
+  await tester.say("The total is wrong");
+  await expect(tester.card(TITLE("The total is wrong"))).toBeVisible();
+  await tester.say("The status is unreadable");
+  await expect(tester.panel.getByText(", 2 drafts")).toBeAttached();
+  expect(desk.home.noted("prompt").at(-1)?.text).not.toContain("Corrects");
+});
+
 test("[ISS-5.a][TLK-1.b] a second remark with a mark corrects the open draft", async ({ desk }) => {
   const tester = await desk.start("new-order.html");
   await tester.say("This ", { mark: "#total" }, " is cut off");
   await expect(tester.card(TITLE("This is cut off"))).toBeVisible();
   await tester.compose(["no, I meant the label ", { mark: "#instructions-label" }]);
+  await tester.button("Correct the draft instead").click();
   await expect(tester.panel.getByText("Corrects the draft")).toBeVisible();
   await tester.field.press("Enter");
   await expect(tester.card(TITLE("no, I meant the label"))).toBeVisible();

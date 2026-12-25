@@ -96,6 +96,9 @@ export class Tab {
       this.id,
       message,
     ] as const);
+  holdHere = () => this.#worker.evaluate(() => harness.holdHere());
+  heldCount = () => this.#worker.evaluate(() => harness.heldCount());
+  release = () => this.#worker.evaluate(() => harness.release());
   flush = () => this.#worker.evaluate((id) => harness.flush(id), this.id);
   measure = () => this.#worker.evaluate((id) => harness.measure(id), this.id);
   areas = () => this.#worker.evaluate((id) => harness.areas(id), this.id);
@@ -174,7 +177,8 @@ export const test = base.extend<Fixtures, { browserWithLayer: Browser }>({
       await use(browser);
       await browser.close();
     },
-    { scope: "worker" },
+    // Closing a browser takes 0.2 s, and more than 20 s when the machine is full of other work.
+    { scope: "worker", timeout: 60_000 },
   ],
   open: async ({ browserWithLayer }, use) => {
     const tabs: Tab[] = [];

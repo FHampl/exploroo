@@ -35,6 +35,9 @@ export interface Areas {
   opaque: Box[];
 }
 
+/** Answers to `here` that a test holds back, as a busy browser would. */
+let held: (() => void)[] | undefined;
+
 const tabs = new Map<number, Tab>();
 const keys = new Map<string, { tabId: number; frameId: number; from: string }>();
 
@@ -106,6 +109,10 @@ chrome.runtime.onMessage.addListener((raw, { tab, frameId = 0 }, reply) => {
         heard.isAnswered = true;
         reply();
       }, JOURNEY_MS);
+      return true;
+    }
+    if (answered && held && message.type === "here") {
+      held.push(() => reply(answered));
       return true;
     }
     if (answered) reply(answered);
@@ -185,6 +192,14 @@ export const harness = {
     const answer = await ask(tabId, frameId, { type: "flush" });
     const journeys = tabFor(tabId).heard.filter(({ message }) => message.type === "journey");
     return { answer, journeys: structuredClone(journeys) };
+  },
+  holdHere(): void {
+    held = [];
+  },
+  heldCount: () => held?.length ?? 0,
+  release(): void {
+    for (const answerNow of held ?? []) answerNow();
+    held = undefined;
   },
   injectLate: (tabId: number) => inject(tabId, PAGE_FILES.layer, "ISOLATED"),
   heard: (tabId: number) => tabFor(tabId).heard,

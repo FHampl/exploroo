@@ -34,6 +34,8 @@ export type ToPage =
   | { type: "mark-kind"; number: number; kind: Kind }
   /** Send what is still held of the path and the trouble. Ask it before a remark ends, or it overtakes the last click. */
   | { type: "flush" }
+  /** Hides the state sign for a picture, and shows it again. The marks stay. Without `shown: true` it returns after 5 s. */
+  | { type: "sign"; shown: boolean }
   | { type: "measure" }
   | { type: "outline" }
   | { type: "element"; number: number };
@@ -42,6 +44,8 @@ export type ToPage =
 export interface PageAnswers {
   /** Comes after the worker has answered every `journey` sent so far. At once in a frame that is off. */
   flush: true;
+  /** Comes when the hidden sign is off the screen. At once for `shown: true`, and in a frame without a sign. */
+  sign: true;
   measure: Measurement;
   outline: string[];
   element: Target | null;

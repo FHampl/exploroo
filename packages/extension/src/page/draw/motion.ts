@@ -19,6 +19,7 @@ export class Motion {
   readonly #work: MotionWork;
   readonly #observer = new MutationObserver(() => this.nudge());
   #isWatching = false;
+  #isStopped = false;
   #frame = 0;
   #left = 0;
   #timer = 0;
@@ -36,11 +37,13 @@ export class Motion {
   stop(): void {
     clearInterval(this.#timer);
     this.watch(false);
+    this.#isStopped = true;
   }
 
   /** On only while something is drawn that could move with the page. */
   watch(isNeeded: boolean): void {
-    if (isNeeded === this.#isWatching) return;
+    // The number of a mark may still arrive after the end.
+    if (this.#isStopped || isNeeded === this.#isWatching) return;
     this.#isWatching = isNeeded;
     for (const type of MOVES) {
       if (isNeeded) addEventListener(type, this.nudge, { capture: true, passive: true });
