@@ -193,6 +193,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 **SEC-1. Captures only while visibly on, and only on allowed sites.** `live`
 - a. A site that is not allowed, and a session that is off, produce no event at the hub.
 - b. The hub drops events from any origin the session does not cover, even if the extension sends them.
+- c. A site can be added in the settings by typing its address. The browser asks you first, and without your yes nothing is added.
 
 **SEC-2. Your voice stays on the device.**
 - a. As `TLK-3.a` and `TLK-3.d`.

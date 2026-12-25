@@ -1,5 +1,6 @@
 /** Settings changed by asking, by hand and in the file, plug-ins, and another AI in the middle of a session. */
 import { writeFile } from "node:fs/promises";
+import { ARTIFACTS } from "./kit/build.js";
 import type { Home, Json } from "./kit/home.js";
 import { expect, test } from "./kit/test.js";
 
@@ -18,6 +19,28 @@ test("[CUS-2.a] a wish is applied at once, shown, and taken back", async ({ desk
     .toMatchObject({ priority: { improvement: "low" } });
   await undo.click();
   await expect.poll(async () => JSON.stringify((await home.settings()).issue ?? {})).not.toContain('"low"');
+});
+
+test("[SEC-1.c] a site added by its address in the settings is part of the session at once", async ({
+  desk,
+}) => {
+  const { home, demo } = desk;
+  const tester = await desk.start();
+  const { panel } = tester;
+  await tester.app.goto(`${demo.billing}/`);
+  await expect(panel.getByText("This site is not part of the session")).toBeVisible();
+  await tester.button("Settings").click();
+  await panel.getByText("Sites", { exact: true }).click();
+  await panel.locator("input[name=site]").fill(`${demo.billing}/invoices?id=7`);
+  await panel.screenshot({ path: `${ARTIFACTS}/add-site.png` });
+  await panel.keyboard.press("Enter");
+  await expect(panel.getByRole("button", { name: `Remove ${demo.billing}` })).toBeVisible();
+  expect((await home.settings()).sites).toEqual([{ origin: demo.shop }, { origin: demo.billing }]);
+  await panel.screenshot({ path: `${ARTIFACTS}/added-site.png` });
+  await tester.button("Back").click();
+  await expect(panel.getByText("This site is not part of the session")).toHaveCount(0);
+  await tester.say("The invoice has no date");
+  await expect(tester.card("Seen: The invoice has no date")).toContainText("billing.test");
 });
 
 const SWITCH_OFF = [{ path: ["destinations", "markdown", "approval"], value: false }];

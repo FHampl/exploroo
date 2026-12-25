@@ -6,6 +6,7 @@ import { change } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
 import { Field } from "../parts/field.js";
+import { Wait } from "../parts/wait.js";
 import { withoutHidden } from "../safe.js";
 import { WORDS } from "../words.js";
 import { describeMapping, pickedChange, shownName } from "./picked.js";
@@ -131,9 +132,7 @@ export function Proposal({ proposal, isLearning, destination }: Shown) {
         )}
       </Facts>
       <Learned learned={learned} typed={typed} />
-      <p class="note" role="status">
-        {isLearning && say.learning}
-      </p>
+      <Wait text={isLearning ? say.learning : undefined} />
       <Asks asks={asks} typed={typed} />
       <div class="buttons">
         <button type="button" class="main" disabled={!made} onClick={use}>

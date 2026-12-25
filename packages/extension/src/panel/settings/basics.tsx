@@ -1,4 +1,4 @@
-/** The short settings: allowed sites, the voice, the talk key and the disk cap. */
+/** The short settings: the voice, the talk key and the disk cap. */
 import type { Overview } from "@exploroo/protocol";
 import { useSignal } from "@preact/signals";
 import { change } from "../actions.js";
@@ -11,34 +11,6 @@ import { WORDS } from "../words.js";
 import { Section } from "./section.js";
 
 const { settings: say } = WORDS;
-
-export function Sites({ sites }: { sites: string[] }) {
-  const store = useStore();
-  // Named by its address, so a list that changed meanwhile never loses another site.
-  const remove = (site: string) => change(store, [{ path: ["sites", site], value: null }]);
-  return (
-    <Section title={say.sites.title} now={sites.length === 1 ? sites[0] : say.sites.count(sites.length)}>
-      {sites.length > 0 && (
-        <ul class="rows">
-          {sites.map((site) => (
-            <li key={site} class="option">
-              <span class="site">{site}</span>
-              <button
-                type="button"
-                class="link"
-                aria-label={say.sites.remove(site)}
-                onClick={() => remove(site)}
-              >
-                {say.remove}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p class="note">{sites.length > 0 ? say.sites.how : say.sites.none}</p>
-    </Section>
-  );
-}
 
 /** Heard from the next reply on. */
 function Speaker({ natural }: { natural: Overview["voice"]["natural"] }) {

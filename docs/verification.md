@@ -179,6 +179,15 @@ had changed. It no longer does.
 | CHO-2.h CHO-2.g | In the next run the value was learned, another one was picked from the list, and the test issue arrived with it |
 | CHO-2.i | `reading.test.ts` and `look.test.ts` with an agent that tries to create an issue while it looks. The live looks left nothing in the tracker |
 
+## Sites from the settings, and a wait that shows
+
+25 December 2026.
+
+| Criteria | Shown by |
+|---|---|
+| SEC-1.c | E: a second site was typed into the settings during a session, with a path and a query behind it. Only the site was added, and the next remark there was drafted. The browser's own question cannot be pressed by automation, so a no was tried with a stand-in |
+| CHO-2.e | The person's own Claude Code: the three dots and "Fetching your connectors." were on screen until the list came after 3.3 s |
+
 ## Open
 
 | What | Why |

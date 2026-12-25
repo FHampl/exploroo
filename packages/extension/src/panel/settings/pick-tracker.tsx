@@ -2,6 +2,7 @@
 import type { FoundConnector, Overview } from "@exploroo/protocol";
 import { findTrackers, readTracker } from "../actions.js";
 import { useStore } from "../parts/context.js";
+import { Wait } from "../parts/wait.js";
 import { TRACKERS } from "../store.js";
 import { WORDS } from "../words.js";
 import { ConnectorForm } from "./connector-form.js";
@@ -43,12 +44,10 @@ function Progress({ isAsking }: { isAsking: boolean }) {
   const { busy, found, picked, problem } = store.model.value.trackers ?? {};
   const wrong = problem ?? (store.unanswered.value.has(TRACKERS) ? say.silent : undefined);
   const isFinding = busy === "finding" || (isAsking && !found);
+  const reading = busy === "reading" && picked ? say.reading(shownName(picked.name)) : undefined;
   return (
     <>
-      <p role="status">
-        {isFinding && say.finding}
-        {busy === "reading" && picked && say.reading(shownName(picked.name))}
-      </p>
+      <Wait text={isFinding ? say.finding : reading} />
       {wrong && <p role="alert">{wrong}</p>}
     </>
   );

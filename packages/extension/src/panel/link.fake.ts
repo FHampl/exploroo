@@ -47,6 +47,8 @@ function tabTeller() {
 export interface FakeAnswers {
   start: StartResult;
   talk: TalkResult;
+  /** Left out, the person allows it. */
+  allow?: boolean;
 }
 
 export interface FakePanel {
@@ -64,6 +66,18 @@ export interface FakePanel {
 }
 
 type Note = (name: string) => (detail?: unknown) => void;
+
+/** What the browser asks the person first. */
+const fakeAsking = (answers: FakeAnswers, note: Note) => ({
+  async startSession() {
+    note("start")();
+    return answers.start;
+  },
+  async allowSite(origin: string) {
+    note("allow")(origin);
+    return answers.allow ?? true;
+  },
+});
 
 function fakeTalking(
   answers: FakeAnswers,
@@ -115,10 +129,7 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
   };
 
   const host: PanelHost = {
-    startSession: async () => {
-      note("start")();
-      return answers.start;
-    },
+    ...fakeAsking(answers, note),
     stopSession: () => note("stop")(),
     setPointing(on) {
       note("point")(String(on));

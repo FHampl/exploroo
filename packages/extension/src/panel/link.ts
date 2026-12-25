@@ -51,6 +51,8 @@ export type TalkResult = "listening" | "microphone-refused";
 export interface PanelHost {
   /** Asks for the site's permission when it is missing, then starts, or adds the site and tab to the running session. */
   startSession(): Promise<StartResult>;
+  /** The browser asks the person whether Exploroo may see this site. False when they said no. Called inside the click. */
+  allowSite(origin: string): Promise<boolean>;
   stopSession(): void;
   setPointing(on: boolean): void;
   /** Marks placed before the press move into the spoken remark. Opens the microphone and sends the remark's messages. `stopTalking` may come before this has resolved. */

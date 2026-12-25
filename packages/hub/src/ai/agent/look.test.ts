@@ -19,7 +19,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.restoreAllMocks();
-  await rm(folder, { recursive: true, force: true });
+  // Windows holds the folder until the agent in it has ended.
+  await rm(folder, { recursive: true, force: true, maxRetries: 10 });
 });
 
 function lookOf(behaviour: string) {

@@ -57,7 +57,7 @@ test("[CHO-2.h] [CHO-2.j] it shows how you log issues there and where that is fr
   await expect(card).toContainText("From: your note in orders");
   const use = page.getByRole("button", { name: "Send my issues there" });
   await expect(use).toBeDisabled();
-  await page.getByLabel("Site").selectOption("Orders America");
+  await card.getByLabel("Site").selectOption("Orders America");
   await expect(use).toBeEnabled();
   await page.getByLabel("Reporting team").selectOption("Checkout");
   await expect(page.getByLabel("Service area").getByRole("option")).toHaveText(["Billing", "Orders"]);

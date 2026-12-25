@@ -15,8 +15,14 @@ export const SETTINGS_WORDS = {
   sites: {
     title: "Sites",
     count: (count: number) => (count === 0 ? "none yet" : `${count} sites`),
-    none: "No site yet. A site is added when you start a session on it.",
-    how: "Exploroo sees only these. Start a session on another site to add it.",
+    how: "Exploroo sees only these sites, and only during a session. Starting a session on a site adds it too.",
+    add: "Add a site",
+    addIt: "Add",
+    example: "staging.example.com",
+    noAddress: "This is not the address of a site. Type it like staging.example.com or localhost:3000.",
+    refused: (site: string) =>
+      `Your browser did not get your permission for ${site}, so it was not added. Add it again to be asked again.`,
+    known: (site: string) => `${site} is in the list already.`,
     remove: (site: string) => `Remove ${site}`,
   },
   ai: "AI",
@@ -67,7 +73,7 @@ export const SETTINGS_WORDS = {
   tracker: {
     intro:
       "Pick one that your AI already has. Your AI reads it, your notes about it and how issues look there. Nothing is changed.",
-    finding: "Looking at what your AI has.",
+    finding: "Fetching your connectors.",
     none: "Your AI has no connectors.",
     silent:
       "Exploroo gave no answer. Nothing is lost. Look again, and if that does not help, turn the Exploroo extension off and on in your browser.",

@@ -142,6 +142,10 @@ function presence() {
   };
 }
 
+/** The browser shows its question only when this is the first thing a click does. */
+const allowSite = (origin: string) =>
+  chrome.permissions.request({ origins: [`${origin}/*`] }).catch(() => false);
+
 /** Only a web or file address is opened. */
 function openLink(address: string): void {
   const safe = safeLink(address);
@@ -189,9 +193,7 @@ export function connect(): { link: HubLink; host: PanelHost } {
     if (!here) return "not-here";
     const { tabId, info } = here;
     const { origin } = info.place;
-    // The browser shows its prompt only when this is the first thing the click does.
-    const isGranted = await chrome.permissions.request({ origins: [`${origin}/*`] }).catch(() => false);
-    if (!isGranted) return "refused";
+    if (!(await allowSite(origin))) return "refused";
     return (await line.ask({ type: "start", id: newId(), tabId, origin })) as StartResult;
   }
 
@@ -207,6 +209,7 @@ export function connect(): { link: HubLink; host: PanelHost } {
     host: {
       ...present.host,
       startSession,
+      allowSite,
       stopSession: () => line.tell({ type: "stop" }),
       setPointing: (on) => line.tell({ type: "point", on }),
       startTalking,

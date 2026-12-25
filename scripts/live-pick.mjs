@@ -29,6 +29,8 @@ try {
   await panel.getByText("Where issues go").click();
   await panel.getByText("Add a tracker").click();
   let from = Date.now();
+  await panel.waitForTimeout(400);
+  await shot("finding");
   const pick = panel.getByRole("button", { name: `Pick ${connector}`, exact: true });
   await pick.waitFor({ timeout: 20_000 });
   console.log(`listed in ${Date.now() - from} ms`);

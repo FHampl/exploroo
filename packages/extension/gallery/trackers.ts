@@ -137,6 +137,9 @@ export const trackers: Record<string, Scene> = {
     store.screen.value = "settings";
   }),
   trackers: told({}),
+  "trackers-finding": andThen(on(state("on"), { type: "trackers", busy: "finding" }), (_, store) => {
+    store.screen.value = "settings";
+  }),
   "tracker-reading": told({ busy: "reading", picked: from }),
   "tracker-ready": told({ picked: from, proposal }),
   "tracker-needs": told({ picked: from, proposal: { ...proposal, asks } }),

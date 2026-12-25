@@ -6,9 +6,10 @@ import { useStore } from "../parts/context.js";
 import { canAct } from "../store.js";
 import { Changed } from "../views/exchange.js";
 import { WORDS } from "../words.js";
-import { DiskCap, Sites, Voice } from "./basics.js";
+import { DiskCap, Voice } from "./basics.js";
 import { IssueWords } from "./issue-words.js";
 import { Section } from "./section.js";
+import { Sites } from "./sites.js";
 import { AiChoice, DestinationChoice } from "./uses.js";
 
 const { settings: say } = WORDS;

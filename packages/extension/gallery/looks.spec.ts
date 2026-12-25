@@ -48,6 +48,7 @@ const NAMES = [
   "settings-changed",
   "off-natural",
   "trackers",
+  "trackers-finding",
   "tracker-reading",
   "tracker-ready",
   "tracker-needs",

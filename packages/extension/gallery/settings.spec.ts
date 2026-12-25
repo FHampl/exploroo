@@ -32,9 +32,11 @@ test("[SPD-5.c] a tracker list that never comes says so, and a late one still sh
   await openState(page, "settings");
   await page.getByText("Where issues go").click();
   await page.getByText("Add a tracker").click();
-  await expect(page.getByText("Looking at what your AI has.")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Fetching your connectors." })).toBeVisible();
+  await expect(page.locator("details.adding .dots")).toBeVisible();
   await page.clock.fastForward(6000);
   await expect(page.getByRole("alert")).toContainText("Exploroo gave no answer.");
+  await expect(page.locator("details.adding .dots")).toHaveCount(0);
   await page.getByRole("button", { name: "Look again" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   const find = { type: "decision", action: "find-trackers" };
