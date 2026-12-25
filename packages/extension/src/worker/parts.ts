@@ -73,8 +73,7 @@ export class Parts {
     isMuted: IS_MUTED,
     isTalking: () => this.#floor.isTalking(),
     saying: (text) => this.#floor.saying(text),
-    // biome-ignore lint/suspicious/noConsole: the only place that can say why a reply was silent
-    log: (problem) => console.warn(problem),
+    trouble: (problem) => this.panels.trouble(problem),
   });
   readonly session: Session;
   readonly talk: Talk;

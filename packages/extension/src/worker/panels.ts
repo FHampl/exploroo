@@ -80,6 +80,12 @@ export class Panels {
     for (const { port } of this.#panels) port.postMessage(message);
   }
 
+  /** Why Exploroo is silent. One line, however many replies it is true of. */
+  trouble(text: string): void {
+    const line = { type: "reply", from: "exploroo", final: true, aloud: false, problem: true } as const;
+    this.say({ ...line, id: "voice-trouble", text });
+  }
+
   /** To one panel only: the one beside this tab, or the only one there is. False when there is none. */
   order(message: OrderMessage, tabId: number | undefined): boolean {
     const all = [...this.#panels];

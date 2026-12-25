@@ -1,12 +1,10 @@
 /** While Exploroo speaks: passes on silence, so that it does not hear itself, until the person talks over it (TLK-7.c). */
 import { HEARD_FROM, loudnessOf } from "./samples.js";
 
-/** Pieces of a tenth of a second. The first ones only teach how loud Exploroo itself is in this room. */
-const LEARNING = 6;
+/** Pieces of a tenth of a second. A sentence cut shorter says too little about how loud Exploroo is in this room. */
+const LEARNT_FROM = 12;
 /** A voice at the microphone is so much louder than one from the speaker. */
 const LOUDER = 2;
-/** Longer than a pause between two sentences. A person taken for the echo at first is forgotten after it. */
-const REMEMBERED = 30;
 /** So many of the last pieces must be loud: a door or a cough is shorter. */
 const LOOKED_AT = 4;
 const LOUD_NEEDED = 3;
@@ -23,18 +21,19 @@ const silent = ({ length }: Float32Array) => new Float32Array(length);
 
 export class OwnVoice {
   #isSpeaking = false;
-  /** How loud Exploroo has come back through the microphone lately. Stays between sentences. */
-  #echo: number[] = [];
+  /**
+   * How loud a whole sentence of Exploroo came back through the microphone. Until that is known nothing interrupts it:
+   * the browser says "begins" up to a second before the first sound, so the start of a sentence teaches nothing.
+   */
+  #echo: number | undefined;
+  #heard: number[] = [];
   #kept: Float32Array[] = [];
   #loud: boolean[] = [];
 
   /** Gives what was kept back, silenced, when the voice has ended. */
   speaking(on: boolean): Float32Array[] {
-    const rest = this.#kept.map(silent);
-    this.#isSpeaking = on;
-    this.#loud = [];
-    this.#kept = [];
-    return rest;
+    if (this.#heard.length >= LEARNT_FROM) this.#echo = Math.max(HEARD_FROM, ...this.#heard);
+    return this.#turn(on);
   }
 
   get isSpeaking(): boolean {
@@ -46,18 +45,29 @@ export class OwnVoice {
     this.#kept.push(samples);
     if (this.#isPerson(loudnessOf(samples))) {
       const pieces = this.#kept;
-      this.#kept = [];
-      this.speaking(false);
+      // It may have been Exploroo itself, on a louder speaker than before. The next sentence is heard out and teaches it.
+      this.#echo = undefined;
+      this.#turn(false);
       return { pieces, hasInterrupted: true };
     }
     const old = this.#kept.splice(0, Math.max(0, this.#kept.length - KEPT_BACK));
     return { pieces: old.map(silent), hasInterrupted: false };
   }
 
+  #turn(on: boolean): Float32Array[] {
+    const rest = this.#kept.map(silent);
+    this.#isSpeaking = on;
+    this.#heard = [];
+    this.#loud = [];
+    this.#kept = [];
+    return rest;
+  }
+
   #isPerson(loudness: number): boolean {
-    const isLoud = this.#echo.length >= LEARNING && loudness > Math.max(HEARD_FROM, ...this.#echo) * LOUDER;
-    if (!isLoud) this.#echo = [...this.#echo, loudness].slice(-REMEMBERED);
-    this.#loud = [...this.#loud, isLoud].slice(-LOOKED_AT);
+    this.#heard.push(loudness);
+    this.#loud = [...this.#loud, this.#echo !== undefined && loudness > this.#echo * LOUDER].slice(
+      -LOOKED_AT,
+    );
     return this.#loud.filter(Boolean).length >= LOUD_NEEDED;
   }
 }

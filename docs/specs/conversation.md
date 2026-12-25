@@ -10,8 +10,10 @@ the speaker.
 **Decisions** (the wish is the person's, the rest made by the build)
 
 - Orders: `docs/decisions/0008-approving-by-voice.md`.
-- While Exploroo speaks, the microphone passes on silence, or it would answer itself. Someone who talks over it, twice
-  as loud as its own echo, stops it, and is heard from the first word. With headphones a normal voice is enough.
+- While Exploroo speaks, the microphone passes on silence, or it would answer itself. It learns from a
+  whole sentence how loud it comes back. From then on someone twice as loud stops it, and is heard from the first word.
+  With headphones a normal voice is enough. Being cut off by itself is worse than not being interrupted, so the first
+  sentence, and the one after an interruption, are always said to the end. Skip works at any time.
 - A reply waits for a pause. It is never said over the person.
 - Each remark while listening gets a picture of its own, taken after its words. Before, the first picture of the page was
   used again as long as the page's structure was the same, which a map or a list that loads late does not change.

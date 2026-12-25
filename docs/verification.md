@@ -79,7 +79,7 @@ muted.
 
 | Criteria | Shown by |
 |---|---|
-| TLK-7.c | L and E: replies were said aloud and the next words were heard. Talking over it, and its own echo, are unit tests with made-up sound only |
+| TLK-7.c | L and E: replies were said aloud and the next words were heard. Its own echo: see below |
 | TLK-8.a TLK-8.c | L and E: "approve it" sent the open draft to a stand-in tracker or a file without a press, and "Logged. It is in …" came only after it was there |
 | TLK-8.b TLK-8.d | Unit tests of the words, of the refusal while a tab plays sound, and of a draft that changed. In L the three other remarks stayed remarks |
 | TLK-9.a TLK-9.b | L: the pictures show the whole conversation open and words appearing beside the microphone. The panel gallery shows scrolling back |
@@ -91,6 +91,13 @@ with a Czech voice. "Approve all" was written as "Approval" in 6 of 16 and is th
 Found on the way: silence was heard as "Yeah" and split the next remark in 5 of 5 runs, and "approve it" came as
 "Approuve it" in 2 of 4. Sound below the level of a voice and those spellings are handled now, and both listening tests
 passed 4 of 4 together.
+
+**It fell silent on a real Mac.** The person heard nothing with this version. The check for interruptions had learnt the
+quiet before the first sound, took Exploroo's own voice from the speaker for a person, and stopped it after 0.3 s. The
+muted tests could not show that. `echo.spec.ts` now plays a tone back into the microphone of the real extension while
+it speaks. It failed with the old code and passes now, and a louder sound still interrupts, in Chromium and in Edge. With recorded speech at four
+loudnesses, 0 of 2,240 sentences cut themselves off. When the browser cannot speak at all, the panel now says so.
+Nobody has listened to it through a real speaker yet.
 
 ## Open
 

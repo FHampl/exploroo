@@ -14,8 +14,8 @@ export interface VoiceWork {
   isTalking(): boolean;
   /** A sentence begins, or the voice is silent again. */
   saying(text: string | undefined): void;
-  /** Why a reply was not said. Never what it says. */
-  log(problem: string): void;
+  /** Why a reply was not said, for the person to read. Never what it says. */
+  trouble(problem: string): void;
 }
 
 /** The browser lists the system's joke voices beside the real ones, in the order of the alphabet. */
@@ -34,6 +34,9 @@ const MOST_WAIT_MS = 3000;
 const TAIL_MS = 300;
 /** A voice that never says that it has ended. No real one is this slow. */
 const mostMs = (text: string) => 4000 + text.length * 150;
+
+const MUTE =
+  "I could not say that aloud: the browser's voice failed. The reply is written here. Restarting the browser usually helps.";
 
 const ENDS = new Set<string>(["end", "interrupted", "cancelled", "error"]);
 
@@ -85,7 +88,7 @@ export class Voice {
     const hushes = this.#hushes;
     this.#last = this.#last
       .then(() => this.#speak(message, isWarming, hushes))
-      .catch(() => this.#work.log("The browser could not speak."));
+      .catch(() => this.#work.trouble(MUTE));
     return this.#last;
   }
 
@@ -99,26 +102,26 @@ export class Voice {
   }
 
   async #speak({ text, language, voice }: SayMessage, isWarming: boolean, hushes: number): Promise<void> {
-    const { tts, log, isMuted } = this.#work;
+    const { tts, trouble, isMuted } = this.#work;
     const voiceName = voiceFor(await this.#voices(), language, voice);
     if (hushes !== this.#hushes) return;
     if (!voiceName) {
-      log(`No voice on this device speaks ${language}. Replies are shown and not said.`);
+      trouble(`No voice on this device speaks ${language}. Replies are shown and not said.`);
       return;
     }
     if (!isWarming) await this.#quiet(hushes);
     if (hushes !== this.#hushes) return;
+    // Always said, so that the silent first word leaves nothing behind.
+    const volume = isWarming || isMuted ? 0 : 1;
     const over = isWarming ? () => {} : this.#begins(text);
     const onEvent = ({ type }: chrome.tts.TtsEvent) => {
-      if (type === "error") log("The voice could not say a reply.");
+      if (type === "error") trouble(MUTE);
       if (ENDS.has(type)) over();
     };
-    await tts
-      .speak(text, { voiceName, enqueue: true, onEvent, ...((isWarming || isMuted) && { volume: 0 }) })
-      .catch((error) => {
-        over();
-        throw error;
-      });
+    await tts.speak(text, { voiceName, enqueue: true, onEvent, volume }).catch((error) => {
+      over();
+      throw error;
+    });
   }
 
   /** Ends when the person makes no sound, or after a while in a room that is never quiet. */

@@ -35,7 +35,7 @@ function rig(isMuted = false, emptyLooks = 2) {
     isMuted,
     isTalking: () => room.isLoud,
     saying: (text: string | undefined) => void saying.push(text),
-    log: (one: string) => void logged.push(one),
+    trouble: (one: string) => void logged.push(one),
   };
   return { voice: new Voice(work), calls, logged, stops: () => stops, saying, room };
 }
@@ -63,7 +63,7 @@ test("[TLK-2.a] sentences are said in order, each after the one before", async (
   void voice.say(say("One."));
   await voice.say(say("Two."));
   expect(calls.map(({ text }) => text)).toEqual(["One.", "Two."]);
-  expect(calls.every(({ options }) => options?.enqueue && options.volume === undefined)).toBe(true);
+  expect(calls.every(({ options }) => options?.enqueue && options.volume === 1)).toBe(true);
 });
 
 test("[TLK-2.a] a reply is still said when a busy browser knows its voices only after ten seconds", async () => {
