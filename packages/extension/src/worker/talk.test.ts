@@ -6,12 +6,18 @@ import { Talk } from "./talk.js";
 import { deskWith } from "./testing/desk.js";
 import type { Voice } from "./voice.js";
 
-async function rig(opened: Opened = "opened") {
+async function rig(opened: Opened = "opened", whileOpening: (talk: Talk) => void = () => {}) {
   const parts = await deskWith();
-  const talk = new Talk({
+  const talk: Talk = new Talk({
     ...parts.desk,
     marks: { retire: async () => {}, settled: async () => {}, drop: () => {} } as unknown as MarkKeeper,
-    microphone: { open: async () => opened, close: async () => {} } as unknown as Microphone,
+    microphone: {
+      open: async () => {
+        whileOpening(talk);
+        return opened;
+      },
+      close: async () => {},
+    } as unknown as Microphone,
     voice: { hush: () => {} } as unknown as Voice,
     askForMicrophone: async () => false,
   });
@@ -27,7 +33,8 @@ test("[CTX-1.a][CTX-3.a] place and picture are of the tab in use, from the first
     { phase: "begin", place: { address: "http://a.test/orders" } },
     { phase: "end" },
   ]);
-  expect(pictured).toEqual([1]);
+  // Once ahead at the first word, once at the end, where the camera gives the same again when nothing has changed.
+  expect(pictured).toEqual([1, 1]);
 });
 
 test("[TLK-1.a] thrown away or never allowed, a remark does not reach the hub as one", async () => {
@@ -39,4 +46,22 @@ test("[TLK-1.a] thrown away or never allowed, a remark does not reach the hub as
   expect(await refused.talk.start()).toBe("microphone-refused");
   expect(refused.sent).toEqual([]);
   expect(refused.memory.now.capture).toBeUndefined();
+});
+
+test("[TLK-4.b] what the pointer rests on while the microphone opens is kept with its time", async () => {
+  const at = Date.now() + 5;
+  const target = { role: "text", name: "Total" } as never;
+  const { talk, sent, memory } = await rig("opened", (one) => one.rest(at, target));
+  await talk.start();
+  const startedAt = memory.now.capture?.startedAt ?? 0;
+  expect(sent).toMatchObject([
+    { phase: "begin" },
+    { phase: "rest", at: Math.max(0, at - startedAt), target: { name: "Total" } },
+  ]);
+  // Nothing of it is left for the next remark.
+  await talk.stop("send");
+  sent.length = 0;
+  const { sent: refused, talk: other } = await rig("ask", (one) => one.rest(at, target));
+  await other.start();
+  expect(refused).toEqual([]);
 });

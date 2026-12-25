@@ -27,10 +27,11 @@ const tests = files
   .filter((path) => /\.(test|spec)\.tsx?$/.test(path))
   .map(read)
   .join("\n");
-const verified = read("docs/verification.md");
+// What the record itself lists as open has not been seen, however often its id stands there.
+const [verified = "", open = ""] = read("docs/verification.md").split(/^## Open$/m);
 const all = criteria();
 const untested = all.filter(({ id }) => !tests.includes(id) && !verified.includes(id));
-const unseen = all.filter(({ id, live }) => live && !verified.includes(id));
+const unseen = all.filter(({ id, live }) => live && (!verified.includes(id) || open.includes(id)));
 
 console.log(
   `${all.length} criteria, ${untested.length} without proof, ${unseen.length} live ones not yet verified`,

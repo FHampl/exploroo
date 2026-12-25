@@ -22,7 +22,7 @@ export interface PanelWork {
   present(): ToPanel[];
 }
 
-/** An approval or a setting can be pressed in any window. A remark is about the page beside it. */
+/** An approval or a setting can be pressed in any window. A remark is about the page beside it, from its sending on. */
 function isAboutPage(message: FromPanel): boolean {
   if (message.type === "send") return message.message.type === "remark";
   return message.type === "talk" || message.type === "stop-talking" || message.type === "point";

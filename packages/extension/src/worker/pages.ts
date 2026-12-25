@@ -46,6 +46,8 @@ export async function tellTab(tabId: number, message: ToPage): Promise<void> {
 export async function framesOf(tabId: number): Promise<{ frameId: number; origin: string }[]> {
   const work = chrome.scripting.executeScript({
     target: { tabId, allFrames: true },
+    // Not when they have loaded, because a slow one would hold up all the others.
+    injectImmediately: true,
     func: () => globalThis.origin,
   });
   const results = (await within(ANSWER_MS, work)) ?? [];

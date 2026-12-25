@@ -30,7 +30,7 @@ test("[CTX-3.a] a stopped worker loses neither pictures, marks nor reasons", asy
   await album.written();
   const again = await reopened(store);
   expect(await textOf(again, "a")).toBe("tab 0");
-  expect(again.showsAll("b", [1])).toBe(true);
+  expect(again.best("b", [1])?.marks.map(({ number }) => number)).toEqual([1]);
   expect(again.reason("c")).toBe("Covered.");
 });
 

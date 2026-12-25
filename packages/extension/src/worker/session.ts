@@ -71,19 +71,20 @@ export class Session {
 
   /** Also when no session is known here, because the hub may still have one. */
   async stop(): Promise<void> {
-    const { hub, talk, album, voice } = this.#parts;
+    const { hub, talk, voice } = this.#parts;
     voice.hush();
     await talk.stop("throw-away");
     hub.forget();
     hub.send({ type: "session", action: "stop" });
-    album.clear();
     await this.#end();
   }
 
   /** The browser or the hub ended first, or the person did. Nothing is captured after this. */
   async #end(): Promise<void> {
-    const { memory, requests, microphone, voice } = this.#parts;
+    const { memory, requests, microphone, voice, album, camera } = this.#parts;
     voice.hush();
+    album.clear();
+    camera.forget();
     const tabs = memory.now.session?.tabs ?? [];
     memory.change({ session: undefined, capture: undefined, settled: undefined, pointing: false, sites: [] });
     requests.stop();

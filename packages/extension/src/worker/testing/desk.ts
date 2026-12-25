@@ -83,7 +83,7 @@ export async function deskWith(session: KeptSession | undefined = twoTabs()): Pr
   const desk = {
     memory,
     album,
-    camera: { shoot },
+    camera: { shoot, next: () => undefined, forget: () => undefined },
     hub: { send: (message: FromSurface) => void sent.push(message), forget: () => undefined },
     frames: { toWindow: async (_at: unknown, box: unknown) => box },
     catchUp: async () => undefined,

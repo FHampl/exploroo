@@ -12,10 +12,30 @@ there. Your AI turns each remark into an issue, you approve it, and it lands in 
 
 > **Status: being built.** The first release covers web apps in Chromium browsers. Nothing is published yet.
 
+## Try it
+
+You need Node 24, pnpm, and Chrome, Edge or Chromium. For the AI, use Claude Code or Codex signed in on this computer, or
+an API key.
+
+```bash
+pnpm install
+pnpm build
+node packages/hub/dist/exploroo.js setup
+```
+
+1. `setup` shows what it writes and asks first. `setup --remove` takes it back.
+2. In the browser open `chrome://extensions`, switch on Developer mode, choose **Load unpacked** and pick
+   `packages/extension/dist`.
+3. Open the app you test and press the Exploroo icon. The browser asks once whether Exploroo may see that site.
+4. Press **Start session**. Hold **Alt+T** and talk, or type. Click things in the app to mark them.
+
+Issues go to a Markdown file until you choose a tracker. Voice needs one download of 672 MB, offered in the panel.
+`node packages/hub/dist/exploroo.js doctor` checks everything and says how to fix it.
+
 ## Read more
 
 [Requirements](docs/requirements.md) · [Architecture](docs/architecture.md) · [Design standards](docs/design/standards.md) ·
-[Code standards](docs/standards.md) · [Decisions](docs/decisions/README.md)
+[Code standards](docs/standards.md) · [What was seen live](docs/verification.md) · [Decisions](docs/decisions/README.md)
 
 ## Work on it
 

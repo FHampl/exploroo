@@ -33,6 +33,7 @@ test("[CTX-3.c] a mark comes with the places its page has drawn it in, and with 
     view: measured.view,
     frames: [{ frameId: 4, inner, measured }],
     closed: [],
+    scroll: { x: 0, y: 0 },
   });
   expect(first).toEqual({
     number: 1,

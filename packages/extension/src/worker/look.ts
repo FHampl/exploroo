@@ -21,6 +21,8 @@ export interface Look {
   frames: SeenFrame[];
   /** Frames nobody can look into. They are painted over whole. */
   closed: Box[];
+  /** How far the page is scrolled. */
+  scroll: { x: number; y: number };
 }
 
 export interface SeenMark {
@@ -63,6 +65,12 @@ export function isSameLook(before: Look, after: Look): boolean {
     );
   });
 }
+
+/** Whether a picture taken at the first look still shows what the second one sees. */
+export const showsTheSame = (then: Look, now: Look): boolean =>
+  isSameLook(then, now) &&
+  Math.abs(then.scroll.x - now.scroll.x) < 1 &&
+  Math.abs(then.scroll.y - now.scroll.y) < 1;
 
 const ROOM = 130;
 const SMALLEST = { width: 620, height: 340 };

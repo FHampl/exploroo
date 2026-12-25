@@ -84,7 +84,7 @@ export class MarkKeeper {
 
   /** Takes one mark off the page and off the open remark. */
   remove(number: number): void {
-    const { memory, album } = this.#desk;
+    const { memory, album, camera } = this.#desk;
     const { capture } = memory.now;
     const spot = capture?.spots.find((one) => one.number === number);
     if (!capture || !spot) return;
@@ -96,6 +96,7 @@ export class MarkKeeper {
     else {
       memory.change({ capture: undefined });
       album.drop(capture.key);
+      camera.forget();
     }
   }
 
@@ -105,6 +106,7 @@ export class MarkKeeper {
     if (!capture) return;
     this.#desk.memory.change({ capture: undefined });
     this.#desk.album.drop(capture.key);
+    this.#desk.camera.forget();
     void this.#takeOff(capture.spots);
   }
 
@@ -145,7 +147,7 @@ export class MarkKeeper {
     const { album, camera } = this.#desk;
     album.add(
       key,
-      pause(NUMBER_DRAWN_MS).then(() => camera.shoot(spot.tabId)),
+      pause(NUMBER_DRAWN_MS).then(() => camera.shoot(spot.tabId, "if-changed")),
     );
     album.describe(
       key,

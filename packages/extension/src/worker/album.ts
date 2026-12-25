@@ -64,6 +64,8 @@ export class Album {
     this.#follow(
       entry,
       work.then((taken) => {
+        const isKnown = taken.ok && entry.shots.includes(taken.shot);
+        if (isKnown) return;
         if (taken.ok) entry.shots = [...entry.shots, taken.shot].slice(-MOST_SHOTS);
         else entry.reason = taken.reason;
       }),
@@ -103,12 +105,6 @@ export class Album {
   async settled(key: string): Promise<void> {
     const entry = this.#entries.get(key);
     if (entry) await within(WAIT_MS, Promise.all(entry.open));
-  }
-
-  /** Whether one picture has all of these marks on it. */
-  showsAll(key: string, numbers: readonly number[]): boolean {
-    const shots = this.#entries.get(key)?.shots ?? [];
-    return shots.some((shot) => numbers.every((number) => shows(shot, number)));
   }
 
   /** The newest picture with the most of the wanted marks. */

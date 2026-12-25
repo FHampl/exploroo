@@ -101,7 +101,7 @@ export class Parts {
         this.session.welcomed(state);
       },
     });
-    const frames = new Frames();
+    const frames = new Frames(() => memory.now.sites);
     const camera = new Camera({
       mayShoot: (tabId) => mayShoot(memory, tabId),
       look: (tabId) => frames.look(tabId),
@@ -181,7 +181,8 @@ export class Parts {
     else if (message.type === "stop") void this.session.stop();
     else if (message.type === "point") {
       if (this.memory.now.session) this.memory.change({ pointing: message.on });
-    } else if (message.type === "remove-mark") this.#marks.remove(message.number);
+    } else if (message.type === "typing") this.#after.typing(message.on, beside);
+    else if (message.type === "remove-mark") this.#marks.remove(message.number);
     else if (message.type === "clear-marks") void this.#after.clear();
     else this.hub.again();
   }

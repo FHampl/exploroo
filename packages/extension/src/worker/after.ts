@@ -18,6 +18,9 @@ export class Afterwards {
   /** Keeps a remark's messages in order while a mark's place in the window is still being found. */
   #last: Promise<void> = Promise.resolve();
 
+  /** The panel clears its field after sending and after dropping. Only this tells the two apart. */
+  #isSent = false;
+
   /** The page a typed remark is about, by the remark's id, from its begin to its end. */
   readonly #addresses = new Map<string, string>();
 
@@ -26,7 +29,7 @@ export class Afterwards {
    * `beside` is the tab in the panel's own window.
    */
   typed(remark: Remark, beside: number | undefined): void {
-    const { memory, album, hub } = this.#desk;
+    const { memory, album, hub, camera } = this.#desk;
     const { capture } = memory.now;
     if (remark.phase === "begin") this.#addresses.set(remark.id, remark.place.address);
     const open = capture?.mode === "text" ? capture : undefined;
@@ -42,11 +45,20 @@ export class Afterwards {
       else hub.send(remark);
     });
     if (remark.phase !== "end") return;
-    const numbers = open?.marks.map(({ number }) => number) ?? [];
-    if (numbers.length === 0 || !album.showsAll(remark.id, numbers)) this.#portray(remark.id, beside);
+    this.#portray(remark.id, open?.spots.at(-1)?.tabId ?? beside);
+    camera.next();
+    this.#isSent = true;
     this.#addresses.delete(remark.id);
     if (open?.key === remark.id)
       memory.change({ capture: undefined, settled: { remarkId: remark.id, spots: open.spots } });
+  }
+
+  /** The picture is taken while the person still types, so that it is there when the remark is sent. */
+  typing(isOn: boolean, beside: number | undefined): void {
+    const { memory, camera } = this.#desk;
+    const isInside = memory.now.session?.tabs.some(({ id }) => id === beside);
+    if (isOn && isInside && beside !== undefined) void camera.shoot(beside, "if-changed");
+    if (!isOn && !memory.now.capture) camera.forget();
   }
 
   /** Beside a page outside the session the remark is about the last one inside, which may still be seen elsewhere. */
@@ -57,13 +69,15 @@ export class Afterwards {
     const tab =
       tabs.find((one) => one.id === beside) ?? tabs.find(({ place }) => place && place.address === address);
     const refused = { ok: false, reason: REASONS.notInFront } as const;
-    album.add(id, tab ? camera.shoot(tab.id) : Promise.resolve(refused));
+    album.add(id, tab ? camera.shoot(tab.id, "if-changed") : Promise.resolve(refused));
   }
 
   /** The typed remark was sent or dropped. After sending, its marks wait for their picture. */
   async clear(): Promise<void> {
-    const { memory, album } = this.#desk;
+    const { memory, album, camera } = this.#desk;
     if (memory.now.capture?.mode === "text") return this.#marks.drop();
+    if (!this.#isSent) camera.forget();
+    this.#isSent = false;
     const { settled } = memory.now;
     if (!settled) return;
     await album.settled(settled.remarkId);

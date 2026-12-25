@@ -18,6 +18,7 @@ export interface TalkParts extends Desk {
 
 /** Shorter than this a press is a tap: the microphone stays open until the next one. As in the panel. */
 const TAP_MS = 350;
+const MOST_EARLY = 20;
 
 export const placeOf = (session: KeptSession) => {
   const tab = session.tabs.find(({ id }) => id === session.currentTab);
@@ -29,6 +30,8 @@ export class Talk {
   /** The remark that is just being finished. The next one waits for it. */
   #ending: Promise<void> = Promise.resolve();
   #pressedAt = 0;
+  /** What the pointer rested on while the microphone was still opening. The remark has not begun for the hub then. */
+  #early: { key: string; at: number; target: Target }[] = [];
 
   constructor(parts: TalkParts) {
     this.#parts = parts;
@@ -105,7 +108,11 @@ export class Talk {
 
   rest(at: number, target: Target): void {
     const capture = this.#voice();
-    if (capture?.phase !== "open") return;
+    if (!capture) return;
+    if (capture.phase !== "open") {
+      this.#early = [...this.#early, { key: capture.key, at, target }].slice(-MOST_EARLY);
+      return;
+    }
     const since = sinceStart(at, capture.startedAt);
     this.#parts.hub.send({ type: "remark", id: capture.key, phase: "rest", at: since, target });
   }
@@ -146,7 +153,12 @@ export class Talk {
   #listen(key: string): void {
     this.#parts.memory.changeCapture(key, { phase: "open" });
     const { capture } = this.#parts.memory.now;
-    if (capture) this.#introduce(capture);
+    if (!capture) return;
+    this.#introduce(capture);
+    for (const { key: of, at, target } of this.#early.splice(0)) if (of === key) this.rest(at, target);
+    // Taken ahead, while the person still talks. Without a change it is the remark's picture.
+    const { camera, memory } = this.#parts;
+    if (memory.now.session) void camera.shoot(memory.now.session.currentTab, "if-changed");
   }
 
   #introduce({ key, startedAt, marks, about }: KeptCapture): void {
@@ -161,10 +173,10 @@ export class Talk {
   async #end(key: string, at: number): Promise<void> {
     const { memory, hub, album, camera, marks, microphone, catchUp } = this.#parts;
     memory.changeCapture(key, { phase: "ending" });
-    const numbers = (memory.now.capture?.marks ?? []).map(({ number }) => number);
-    const { session } = memory.now;
-    if (session && (numbers.length === 0 || !album.showsAll(key, numbers)))
-      album.add(key, camera.shoot(session.currentTab));
+    const { session, capture: open } = memory.now;
+    const tabId = open?.spots.at(-1)?.tabId ?? session?.currentTab;
+    if (tabId !== undefined) album.add(key, camera.shoot(tabId, "if-changed"));
+    camera.next();
     await Promise.all([microphone.close(key), marks.settled(), catchUp()]);
     const { capture } = memory.now;
     if (capture?.key !== key) return;

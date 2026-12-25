@@ -1,0 +1,57 @@
+# Seen live
+
+What was shown on the running product, and what was not. `pnpm trace` reads this file. A criterion listed under Open
+counts as not verified.
+
+All runs: 25 December 2026, one Mac (Apple silicon, macOS), Node 24, hub and extension built from the repository,
+throwaway settings folders and browser profiles. The app under test was the demo app in `packages/testkit`, which has
+known faults. The computer was busy with other work all night, so the times are not flattered.
+
+## How it was shown
+
+| Run | What is real in it | Result |
+|---|---|---|
+| E | `pnpm test:e2e`: extension, native messaging, hub and engine in Chromium. The AI is scripted | FINAL_E |
+| G | The same suite in installed Microsoft Edge | FINAL_G |
+| B | Page, worker and panel suites: the extension's parts in Chromium with a stand-in hub | FINAL_B |
+| H | Hub suites: real hub, relay, voice pack, plug-in and agent processes | in `pnpm check` |
+| A | `pnpm live`: everything in E with a real AI, on 12 demo faults | Claude Code 12/12, Codex 12/12, Claude API 12/12 |
+| P | `pnpm live --set=pointing`: a real AI on 30 pointing samples | Claude Code 30/30, Codex 26/30 |
+| V | `pnpm live claude-code --voice`: recorded speech through a fake microphone, the real voice pack, a real AI | all as expected |
+| T | One real issue: Claude Code with its own connector into a real tracker, read back from GitHub | one issue, text exactly as approved |
+
+## Criteria
+
+| Criteria | Shown in |
+|---|---|
+| CTX-1.a CTX-1.b CTX-2.a CTX-2.b CTX-2.c CTX-2.d CTX-3.a CTX-3.b CTX-3.c | E |
+| CTX-1.c | P. Every Codex miss was about the right element: two chose another kind of issue, two could not name an icon that has no label |
+| TLK-1.a TLK-1.b TLK-1.c TLK-1.d TLK-2.a TLK-2.b TLK-2.c TLK-3.a TLK-3.b TLK-4.a TLK-6.a | E, V. The reply was played at volume 0 |
+| TLK-2.d TLK-5.a | V |
+| TLK-3.c TLK-3.d | H. The recordings are synthetic voices, accents included: 1.2% word errors clear, 8.9% with an imitated Czech accent |
+| TLK-4.b | E |
+| ISS-1.a ISS-1.b ISS-1.c ISS-2.a ISS-2.b ISS-3.a ISS-4.a ISS-5.a ISS-5.b ISS-5.c ISS-5.d | E, T |
+| ISS-4.b | A: 36 of 36 clear remarks led to a draft without a question |
+| CHO-1.b CHO-1.c CHO-1.d | A, E |
+| CHO-2.a CHO-2.b CHO-2.c | E, T |
+| CHO-2.d | `pnpm standards`, and T needed settings only |
+| CHO-3.a | E, G on a local app |
+| CUS-1.a CUS-1.b CUS-2.a CUS-2.b CUS-3.a CUS-3.b CUS-3.c | E, H |
+| SPD-1.a SPD-1.b SPD-1.c | `pnpm budgets`: 4.5 ms, 0.33%, 21.8 KB |
+| SPD-2.a SPD-3.a SPD-3.b SPD-3.c SPD-3.d SPD-4.a SPD-5.a SPD-5.b | E, `pnpm budgets`: install size 47.5 MB |
+| SPD-2.b | A. First words, typical: Claude Code 1.4 s, Codex 2.2 s, Claude API 1.6 s, which misses its 1.5 s. Drafts: 3.2 s, 5.0 s, 3.8 s |
+| SEC-1.a SEC-1.b SEC-4.a SEC-4.b SEC-4.c SEC-5.a SEC-5.b SEC-5.c SEC-6.a SEC-6.b SEC-7.b SEC-8.a SEC-8.b | E, and the attack scripts of an independent review |
+| SEC-3.a SEC-3.b | E for a destination, H for the rest, `pnpm standards` |
+| DSN-1.a DSN-1.b DSN-1.c DSN-1.d | B, `pnpm standards` |
+
+## Open
+
+| What | Why |
+|---|---|
+| CHO-1.a, only for Grok Build | Not installed here. Built to the same protocol as the other two and tested with a stand-in |
+| OpenAI and xAI over an API | Tested against a stand-in server only. There was no key |
+| Windows and Linux | Never run. The code has their paths, and tests cover them with stand-ins |
+| The browser's own permission question, and installed Chrome | Automation cannot press the browser's own dialogs. Tests use a build that is allowed on `*.test` sites. Chromium and Edge were used |
+| A person's own voice, and hearing the replies | Recordings were synthetic and played silently |
+| A deployed app | Only a local demo app was used |
+| A program that already runs as you | It can use the relay like the browser does. See the limits in `architecture.md` |

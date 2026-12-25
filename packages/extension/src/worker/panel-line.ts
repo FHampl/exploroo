@@ -35,6 +35,8 @@ export type FromPanel =
   | { type: "stop-talking"; how: "send" | "throw-away" }
   | { type: "remove-mark"; number: number }
   | { type: "clear-marks" }
+  /** The first letter of a remark, or its last one was taken out again. */
+  | { type: "typing"; on: boolean }
   | { type: "reconnect" };
 
 export type ToPanel =
