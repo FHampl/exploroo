@@ -9,8 +9,14 @@ export function linkedFolder(settings: Settings): string | undefined {
   return ai?.via === "agent" ? ai.folder : undefined;
 }
 
-/** Without a linked project, issues go to a folder of their own that is easy to find. */
-export function issuesFolder(settings: Settings): string {
+/** Easy to find in any window that asks for a file. */
+function ownFolder(): string {
   const moved = process.env.EXPLOROO_HOME;
-  return linkedFolder(settings) ?? (moved ? join(moved, "issues") : join(homedir(), "Exploroo"));
+  return moved ? join(moved, "issues") : join(homedir(), "Exploroo");
 }
+
+/** Without a linked project, issues go to a folder of their own. */
+export const issuesFolder = (settings: Settings): string => linkedFolder(settings) ?? ownFolder();
+
+/** Never in the project, where they could end up in its repository. */
+export const uploadsFolder = (): string => join(ownFolder(), "pictures to upload");

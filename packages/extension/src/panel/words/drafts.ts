@@ -22,6 +22,8 @@ const TROUBLE: Record<Trouble["kind"], [string, string]> = {
   uncaught: ["uncaught error", "uncaught errors"],
 };
 
+const thePictures = (amount: number) => (amount === 1 ? "the picture" : `the ${amount} pictures`);
+
 export const DRAFT_WORDS = {
   draft: {
     position: (at: number, of: number) => `draft ${at} of ${of}`,
@@ -127,6 +129,10 @@ export const DRAFT_WORDS = {
     openFile: "Open the file",
     opensFile: (title: string, path: string) => `Open the file: ${title}, in ${path}`,
     handedOver: "Evidence handed over, then deleted from this computer.",
+    showPictures: (amount: number) => `Open the folder with ${thePictures(amount)}`,
+    showsPictures: (amount: number, title: string) => `Open the folder with ${thePictures(amount)}: ${title}`,
+    picturesStay: (amount: number) =>
+      `This tracker takes only text. ${amount === 1 ? "The picture stays" : "The pictures stay"} in the folder for 7 days, for you to upload.`,
   },
 
   disk: {

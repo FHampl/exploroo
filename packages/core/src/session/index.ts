@@ -13,6 +13,7 @@ export type {
   Health,
   HealthProbes,
   IssueTool,
+  LeftPictures,
   PlacedPicture,
   PluginHolder,
   RemarkJournal,

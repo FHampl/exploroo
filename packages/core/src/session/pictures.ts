@@ -80,6 +80,7 @@ export class Pictures {
     const { guard, ports } = this.#shared;
     const tidy = () => ports.evidence.dropAllExcept(openRemarkIds);
     await guard.within("evidence.tidy", DROP_WITHIN_MS, tidy, undefined);
+    guard.run("pictures.tidy", () => ports.leftPictures.tidy());
     this.count();
   }
 

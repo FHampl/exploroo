@@ -108,6 +108,8 @@ export const Decision = z.discriminatedUnion("action", [
   decision("install-voice", {}),
   /** Shows the file a logged draft went to. The hub takes the path from its own record, never from here. */
   decision("open", { draftId: Id }),
+  /** Shows the folder with the pictures of a logged draft. The hub knows which one that is. */
+  decision("show-pictures", { draftId: Id }),
   /** What the person chose for fields that a tracker refused the issue over. `option` counts from 0 in its list. */
   decision("fill", {
     draftId: Id,

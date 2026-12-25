@@ -175,17 +175,17 @@ export function approveAll(store: Store): void {
 }
 
 /** The hub opens the file it wrote. A browser cannot open one from this disk. */
-export function openFile(store: Store, draftId: string): void {
-  decide(store, { action: "open", draftId }, []);
-}
+export const openFile = (store: Store, draftId: string) =>
+  void decide(store, { action: "open", draftId }, []);
 
-export function installVoice(store: Store): void {
-  decide(store, { action: "install-voice" }, [VOICE_INSTALL]);
-}
+/** The hub opens the folder in the system's own window. */
+export const showPictures = (store: Store, draftId: string) =>
+  void decide(store, { action: "show-pictures", draftId }, []);
 
-export function findTrackers(store: Store): void {
-  decide(store, { action: "find-trackers" }, [TRACKERS]);
-}
+export const installVoice = (store: Store) =>
+  void decide(store, { action: "install-voice" }, [VOICE_INSTALL]);
+
+export const findTrackers = (store: Store) => void decide(store, { action: "find-trackers" }, [TRACKERS]);
 
 export function readTracker(store: Store, { name, folder }: ConnectorSource): void {
   decide(store, { action: "read-tracker", from: { name, ...(folder && { folder }) } }, [TRACKERS]);

@@ -51,6 +51,8 @@ export const SAYS = {
   picture: {
     notKept: "Your remark is kept and is drafted without the picture.",
     late: "The picture could not be stored in time.",
+    notLeft: (problem: string) =>
+      `The issue is logged, but its pictures could not be put in a folder for you. ${problem}`,
   },
   ai: {
     none: "No AI is chosen in your settings.",

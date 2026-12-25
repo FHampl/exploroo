@@ -1,4 +1,4 @@
-/** Shows a text file in the person's text editor, which can never run what is in it. */
+/** Shows a text file in the person's text editor, which can never run what is in it, or one of Exploroo's folders. */
 import { isAbsolute, join } from "node:path";
 import { findTool } from "./find-tool.js";
 import { SYSTEM } from "./paths.js";
@@ -18,7 +18,19 @@ export async function openTextFile(path: string): Promise<void> {
   if (SYSTEM === "mac") return launch("/usr/bin/open", ["-t", file]);
   if (SYSTEM === "windows")
     return launch(join(process.env.SYSTEMROOT ?? "C:\\Windows", "System32", "notepad.exe"), [file]);
+  return openOnLinux(file);
+}
+
+async function openOnLinux(path: string): Promise<void> {
   const opener = await findTool("xdg-open");
   if (!opener) throw new Refusal("The file could not be opened.", "Install xdg-utils, then try again.");
-  return launch(opener, [file]);
+  return launch(opener, [path]);
+}
+
+/** Shows a folder in the system's own window. Only for one that Exploroo made and named itself. */
+export async function openFolder(folder: string): Promise<void> {
+  if (SYSTEM === "mac") return launch("/usr/bin/open", ["-a", "Finder", folder]);
+  if (SYSTEM === "windows")
+    return launch(join(process.env.SYSTEMROOT ?? "C:\\Windows", "explorer.exe"), [folder]);
+  return openOnLinux(folder);
 }

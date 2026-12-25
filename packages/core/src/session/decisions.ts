@@ -24,7 +24,8 @@ export class Decisions {
   take(decision: Decision): void {
     const { shared } = this.#parts;
     const isSafe =
-      shared.ports.settings.hasGood || ["dismiss", "forget", "open", "pass"].includes(decision.action);
+      shared.ports.settings.hasGood ||
+      ["dismiss", "forget", "open", "show-pictures", "pass"].includes(decision.action);
     if (isSafe) shared.guard.run(`decision.${decision.action}`, () => this.#carryOut(decision));
     else this.#noSettings(decision);
   }
@@ -70,6 +71,8 @@ export class Decisions {
         return remarks.forget(decision.remarkId);
       case "open":
         return this.#open(decision);
+      case "show-pictures":
+        return this.#showPictures(decision);
       case "fill":
         return this.#fill(decision);
       case "test-destination":
@@ -158,8 +161,18 @@ export class Decisions {
     const { shared, desk } = this.#parts;
     const draft = desk.get(draftId);
     if (draft?.status !== "logged" || !draft.link || /^https?:/i.test(draft.link)) return;
-    const opened = await shared.ports.openFile(draft.link);
+    this.#opened(await shared.ports.openFile(draft.link));
+  }
+
+  async #showPictures({ draftId }: Choice<"show-pictures">): Promise<void> {
+    const { shared, desk } = this.#parts;
+    const folder = desk.get(draftId)?.picturesIn;
+    if (folder) this.#opened(await shared.ports.leftPictures.show(folder));
+  }
+
+  #opened(opened: Result<undefined>): void {
     if (opened.ok) return;
+    const { shared } = this.#parts;
     const text = [opened.problem, opened.fix].filter(Boolean).join(" ");
     shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text });
   }

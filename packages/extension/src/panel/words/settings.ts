@@ -121,7 +121,7 @@ export const SETTINGS_WORDS = {
     title: "Disk",
     cap: "At most, in MB",
     now: (used: string, cap: string) => `${used} of ${cap} MB`,
-    how: "Evidence is deleted once an issue is logged or dismissed.",
+    how: "Evidence is deleted once an issue is logged or dismissed. Pictures that a tracker does not take stay 7 days in a folder, for you to upload.",
     range: "Choose a whole number from 10 to 2000.",
   },
   recent: "Changed in this session",

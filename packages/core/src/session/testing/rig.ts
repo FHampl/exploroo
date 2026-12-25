@@ -26,6 +26,7 @@ import {
 import { FakeAi } from "./fake-ai.js";
 import { Disk, NO_PICTURES, SHOP } from "./fixtures.js";
 import { Seen } from "./seen.js";
+import { MemoryLeftPictures } from "./stores.js";
 import { FakeTime, settle } from "./time.js";
 
 export { ALL, Disk, NO_PICTURES, pictureFor, SETTINGS, SHOP } from "./fixtures.js";
@@ -47,6 +48,7 @@ export class Rig extends Seen {
   readonly connectors = new FakeConnectors();
   /** Files the person asked to see. */
   readonly opened: string[] = [];
+  readonly leftPictures = new MemoryLeftPictures();
   readonly plugins = new FakePlugins();
   readonly health = new FakeHealth();
   readonly log = new FakeLog();
@@ -116,6 +118,7 @@ export class Rig extends Seen {
         dropAllExcept: this.#alive((ids) => evidence.dropAllExcept(ids)),
         usedBytes: this.#alive(() => evidence.usedBytes()),
       },
+      leftPictures: this.leftPictures,
       openAi: this.ai.open,
       speech: this.speech,
       voicePacks: this.health,

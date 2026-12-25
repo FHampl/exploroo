@@ -179,6 +179,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - b. The store refuses to pass its cap (200 MB by default) and says so.
 - c. A crashed or closed browser loses no undelivered remark.
 - d. The hub is at most 50 MB without voice packs. With no session on, no hub process runs.
+- e. When a destination takes no pictures, the logged issue has a button that shows them in a folder, so that you can upload them. Exploroo deletes them after 7 days, and they never take more than the cap.
 
 **SPD-4. One always-visible state.** `live`
 - a. Off, on, listening, thinking and waiting for you are shown in the page and in the panel, by shape and word, not by colour alone.

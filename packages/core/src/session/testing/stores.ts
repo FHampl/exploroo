@@ -2,7 +2,7 @@
 import type { Journal, JournalEntry } from "../../delivery/desk-ports.js";
 import type { Picture, Result } from "../../ports.js";
 import type { KeptRemark } from "../kept-remark.js";
-import type { EvidenceStore, RemarkJournal } from "../ports.js";
+import type { EvidenceStore, LeftPictures, RemarkJournal } from "../ports.js";
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -82,4 +82,27 @@ export class MemoryDelivered {
   readonly keys = new Set<string>();
   readonly before = async (key: string) => this.keys.has(key);
   readonly note = async (key: string) => void this.keys.add(key);
+}
+
+/** Folders for the person, by their path, and which of them were shown. */
+export class MemoryLeftPictures implements LeftPictures {
+  readonly folders = new Map<string, readonly Picture[]>();
+  readonly shown: string[] = [];
+  isBroken = false;
+
+  async leave(title: string, pictures: readonly Picture[]): Promise<Result<string>> {
+    if (this.isBroken) return { ok: false, problem: "The disk is full." };
+    const folder = `/uploads/${title}`;
+    this.folders.set(folder, pictures);
+    return { ok: true, value: folder };
+  }
+
+  async show(folder: string): Promise<Result<undefined>> {
+    this.shown.push(folder);
+    return this.folders.has(folder)
+      ? { ok: true, value: undefined }
+      : { ok: false, problem: "They are gone." };
+  }
+
+  async tidy(): Promise<void> {}
 }

@@ -1,7 +1,7 @@
 /** Issues that reached their destination, newest first, each with its link or file. */
 import type { Draft } from "@exploroo/protocol";
 import { Drawing } from "../../design/icons.js";
-import { openFile } from "../actions.js";
+import { openFile, showPictures } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { OutsideLink } from "../parts/outside-link.js";
 import { safeLink, visible } from "../safe.js";
@@ -32,6 +32,25 @@ function Way({ draft, link }: { draft: Draft; link: string }) {
   );
 }
 
+/** What became of the pictures. A tracker that takes only text leaves them to the person. */
+function Handed({ draft: { id, pictures, picturesIn, text } }: { draft: Draft }) {
+  const store = useStore();
+  if (!picturesIn) return <p class="note">{logged.handedOver}</p>;
+  return (
+    <>
+      <button
+        type="button"
+        class="link"
+        aria-label={logged.showsPictures(pictures.length, text.title)}
+        onClick={() => showPictures(store, id)}
+      >
+        {logged.showPictures(pictures.length)}
+      </button>
+      <p class="note">{logged.picturesStay(pictures.length)}</p>
+    </>
+  );
+}
+
 function LoggedIssue({ draft }: { draft: Draft }) {
   return (
     <li class="logged">
@@ -47,7 +66,7 @@ function LoggedIssue({ draft }: { draft: Draft }) {
             </>
           )}
         </p>
-        <p class="note">{logged.handedOver}</p>
+        <Handed draft={draft} />
       </div>
     </li>
   );

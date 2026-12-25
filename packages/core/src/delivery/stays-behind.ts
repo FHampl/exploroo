@@ -43,8 +43,9 @@ export function staysBehind(
     .map(([, words]) => `${words}: no field of this destination takes it.`);
   const pictures = draft.pictures.length;
   if (destination.kind === "connector" && pictures > 0) {
+    const [what, them] = pictures === 1 ? ["The picture", "it"] : [`${pictures} pictures`, "them"];
     lines.unshift(
-      `${pictures === 1 ? "The picture" : `${pictures} pictures`}: this destination takes only text.`,
+      `${what}: this destination takes only text. Once the issue is logged, a button opens the folder with ${them}, for you to upload.`,
     );
   }
   const errors = draft.trouble.length;

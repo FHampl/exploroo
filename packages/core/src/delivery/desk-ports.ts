@@ -41,8 +41,11 @@ export interface DeskOptions {
   explain?(draft: Draft, refused: Extract<CallOutcome, { status: "refused" }>): Partial<Draft>;
   /** Before the call leaves: what the draft holds now and is written elsewhere too, such as its remarks, goes from there. */
   beforeCall?(draft: Draft): Promise<void>;
-  /** Before "logged" is said: what else the issue left on disk goes, such as its pictures. */
-  beforeLogged?(draft: Draft): Promise<void>;
+  /**
+   * Before "logged" is said: what else the issue left on disk goes, such as its pictures. Gives the folder of those that
+   * the destination does not take.
+   */
+  beforeLogged?(draft: Draft): Promise<Pick<Draft, "picturesIn"> | undefined>;
   /** The approval switch of a destination. */
   needsApproval(destinationId: string): boolean;
   /** Called after every change of a draft, for the panel. Must not throw. */

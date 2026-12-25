@@ -48,6 +48,28 @@ test.describe("a tracker behind an address", () => {
     await tester.logged(TITLE);
     expect(callsIn(log)).toMatchObject([{ title: TITLE }]);
   });
+
+  test("[SPD-3.e][SPD-3.a] its pictures wait in a folder for the person, and nowhere else", async ({
+    desk,
+  }) => {
+    const { home } = desk;
+    const tester = await desk.start();
+    await tester.say(FILTER);
+    const card = tester.card(TITLE);
+    await expect(card.getByText("1 picture", { exact: true })).toBeVisible();
+    await expect(card).toContainText("a button opens the folder with it");
+    await tester.approve(TITLE);
+    await tester.logged(TITLE);
+    await expect(tester.button(`Open the folder with the picture: ${TITLE}`)).toBeVisible();
+    const left = home.files().filter(({ path }) => /\.(png|jpg)$/.test(path));
+    expect(left.map(({ path }) => path.split(/[\\/]/).slice(-3))).toEqual([
+      [
+        "pictures to upload",
+        expect.stringMatching(/^[\d-]{10} \d{6} Seen The filter forgets/),
+        "picture-1.png",
+      ],
+    ]);
+  });
 });
 
 test.describe("a tracker that Exploroo holds", () => {

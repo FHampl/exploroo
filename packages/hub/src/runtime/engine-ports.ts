@@ -14,13 +14,14 @@ import {
 } from "../platform/index.js";
 import type { PluginRunner, PluginStore } from "../plugins/index.js";
 import { createSpeech } from "../speech/index.js";
-import { createEvidenceStore } from "../storage/index.js";
+import { createEvidenceStore, createLeftPictures } from "../storage/index.js";
 import { createAgentConnectors } from "./agent-connectors.js";
 import { systemClock } from "./clock.js";
 import { createCouriers } from "./couriers.js";
 import { deliveredBefore } from "./delivered-before.js";
 import type { Pending } from "./pending.js";
 import { createProbes } from "./probes.js";
+import { uploadsFolder } from "./project-folder.js";
 import type { SettingsInForce } from "./settings-in-force.js";
 
 export interface HubParts {
@@ -48,6 +49,7 @@ export function enginePorts(parts: HubParts): EnginePorts {
   const { paths, keychain, socket, settings, pending, log, send, openHook, plugins } = parts;
   const { book, gate } = settings;
   const current = () => book.current;
+  const capBytes = () => current().storage.capMegabytes * 1_000_000;
   const aiDeps: AiDeps = { gate, openHook, keychain, socket, emptyFolder: join(paths.data, "empty") };
   const speech = createSpeech({
     packs: paths.packs,
@@ -72,7 +74,8 @@ export function enginePorts(parts: HubParts): EnginePorts {
     gate,
     drafts: pending.drafts,
     remarks: pending.remarks,
-    evidence: createEvidenceStore(paths.evidence, () => current().storage.capMegabytes * 1_000_000),
+    evidence: createEvidenceStore(paths.evidence, capBytes),
+    leftPictures: createLeftPictures(uploadsFolder(), capBytes),
     openAi: (ai) => openAi(ai, { ...aiDeps, connectors: agentConnectors(current()) }),
     speech: speech.engine,
     voicePacks: speech.packs,

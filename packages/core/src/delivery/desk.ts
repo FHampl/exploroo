@@ -12,7 +12,7 @@ const LEFT_UNANSWERED: CallOutcome = { status: "unknown", problem: NO_ANSWER };
 const MAX_PROBLEM = 1000;
 const MAX_LINK = 2000;
 type Refusal = Extract<Result<never>, { ok: false }>;
-type News = Pick<Draft, "status"> & Partial<Pick<Draft, "problem" | "link" | "preview" | "refusal">>;
+type News = Pick<Draft, "status"> & Partial<Draft>;
 
 const refuse = (problem: string): Refusal => ({ ok: false, problem });
 const BUSY: Partial<Record<Draft["status"], string>> = {
@@ -199,8 +199,8 @@ export class DeliveryDesk {
       // An entry that cannot be removed says `sending`, so a restart asks instead of sending again.
       await this.#forget(id).catch(() => undefined);
       const known = this.#entries.get(id)?.draft;
-      if (known) await this.#quietly(this.#options.beforeLogged, { ...known, ...news });
-      return { ok: true, value: this.#tell(id, news) };
+      const left = known && (await this.#quietly(this.#options.beforeLogged, { ...known, ...news }));
+      return { ok: true, value: this.#tell(id, { ...news, ...left }) };
     }
     this.#tell(id, news);
     await this.#trySave(id);
@@ -236,8 +236,8 @@ export class DeliveryDesk {
   }
 
   /** A hook has its own time limit. One that fails holds nothing up. */
-  async #quietly(hook: ((draft: Draft) => Promise<void>) | undefined, draft: Draft): Promise<void> {
-    await hook?.(draft).catch(() => undefined);
+  async #quietly<T>(hook: ((draft: Draft) => Promise<T>) | undefined, draft: Draft): Promise<T | undefined> {
+    return hook?.(draft).catch(() => undefined);
   }
 
   #trySave(id: string): Promise<boolean> {

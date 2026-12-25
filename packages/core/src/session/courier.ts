@@ -8,6 +8,7 @@ import type { Hook } from "../policy/requests.js";
 import { entry, sameJson } from "../policy/same-json.js";
 import type { CallOutcome, ConnectorCall, Result } from "../ports.js";
 import type { AiRunner } from "./ai-runner.js";
+import { picturesOf } from "./left-pictures.js";
 import type { PluginCalls } from "./plugin-calls.js";
 import type { PlacedPicture } from "./ports.js";
 import type { Shared } from "./shared.js";
@@ -15,7 +16,6 @@ import { SAYS } from "./words.js";
 
 /** A little longer than a courier waits itself, so its own, more exact words win. */
 const DELIVER_WITHIN_MS = 150_000;
-const PICTURE_WITHIN_MS = 5000;
 
 const refused = (problem: string): CallOutcome => ({ status: "refused", problem });
 
@@ -141,7 +141,8 @@ export class SessionCourier implements Courier {
   }
 
   async #write(draft: Draft, destination: FileSettings, approval: ApprovalRecord): Promise<CallOutcome> {
-    const pictures = await this.#picturesOf(draft);
+    const found = await picturesOf(this.#shared, draft);
+    const pictures = found.map(({ info, picture }) => ({ path: picturePath(info), picture }));
     return destination.kind === "file"
       ? this.#toFile({ draft, destination, approval, pictures })
       : this.#toReport({ draft, destination, approval, pictures });
@@ -180,17 +181,6 @@ export class SessionCourier implements Courier {
     const outcome = await this.#inTime("courier.report", (signal) => couriers.writeReport(delivery, signal));
     if (outcome.status === "done") report.drafts.push(draft);
     return outcome;
-  }
-
-  async #picturesOf(draft: Draft): Promise<PlacedPicture[]> {
-    const { guard, ports } = this.#shared;
-    const placed: PlacedPicture[] = [];
-    for (const info of draft.pictures) {
-      const read = () => ports.evidence.read(info.id);
-      const picture = await guard.within("evidence.read", PICTURE_WITHIN_MS, read, undefined);
-      if (picture) placed.push({ path: picturePath(info), picture });
-    }
-    return placed;
   }
 
   /** No answer in time counts as unknown: the call may have left, so it is never made again by itself (ISS-5.d). */

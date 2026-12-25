@@ -1,7 +1,7 @@
 /** The only door to the disk: private and atomic writes, limited reads, appends that never lose what was there. */
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { type FileHandle, lstat, mkdir, open, readdir, rename, rm } from "node:fs/promises";
+import { type FileHandle, lstat, mkdir, open, readdir, rename, rm, rmdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { SYSTEM } from "./paths.js";
@@ -166,6 +166,13 @@ export async function fileSize(path: string): Promise<number> {
  */
 export async function remove(path: string): Promise<void> {
   await rm(path, { recursive: true, force: true, maxRetries: 8 });
+}
+
+/** Leaves a folder alone that still holds something. */
+export async function removeIfEmpty(folder: string): Promise<void> {
+  await rmdir(folder).catch((error) => {
+    if (!["ENOTEMPTY", "EEXIST", "ENOENT"].includes(codeOf(error) ?? "")) throw error;
+  });
 }
 
 export async function moveFile(from: string, to: string): Promise<void> {

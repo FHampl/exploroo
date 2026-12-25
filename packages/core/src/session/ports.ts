@@ -51,6 +51,16 @@ export interface EvidenceStore {
   usedBytes(): Promise<number>;
 }
 
+/** Pictures of logged issues whose tracker takes none, in a folder that the person can open. They do not stay for ever. */
+export interface LeftPictures {
+  /** Gives the folder made for this issue. */
+  leave(title: string, pictures: readonly Picture[]): Promise<Result<string>>;
+  /** Shows such a folder in the system's own window. */
+  show(folder: string): Promise<Result<undefined>>;
+  /** Removes what is older than they are kept. */
+  tidy(): Promise<void>;
+}
+
 /** Remarks that are not drafted yet, on disk. `put` resolves only when the remark would survive a crash. */
 export interface RemarkJournal {
   put(remark: KeptRemark): Promise<void>;
@@ -187,6 +197,7 @@ export interface EnginePorts {
   drafts: Journal;
   remarks: RemarkJournal;
   evidence: EvidenceStore;
+  leftPictures: LeftPictures;
   openAi(settings: AiSettings): AiAdapter;
   speech: SpeechEngine;
   voicePacks: VoicePacks;

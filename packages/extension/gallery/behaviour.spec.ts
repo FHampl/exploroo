@@ -105,6 +105,16 @@ test("[SEC-6.a] text from a page is shown as text, never as markup", async ({ pa
   await expect(page).toHaveTitle("Exploroo");
 });
 
+test("[SPD-3.e] pictures that a tracker does not take are one press away, and the row says how long", async ({
+  page,
+}) => {
+  await openState(page, "logged");
+  const row = page.locator(".logged").first();
+  await expect(row).toContainText("in the folder for 7 days, for you to upload.");
+  await row.getByRole("button", { name: /^Open the folder with the / }).click();
+  expect(await sentBy(page)).toMatchObject([{ type: "decision", action: "show-pictures" }]);
+});
+
 test("[ISS-5.b] a logged issue opens with one click, its file through the hub", async ({ page }) => {
   await openState(page, "draft");
   await page.evaluate(() => {

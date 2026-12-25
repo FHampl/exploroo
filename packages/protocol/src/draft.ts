@@ -91,6 +91,8 @@ export const Draft = z.strictObject({
   firstHere: z.boolean().optional(),
   status: DraftStatus,
   link: z.string().max(2000).optional(),
+  /** The folder with the pictures of a logged issue whose destination takes none, for the person to upload. */
+  picturesIn: z.string().max(2000).optional(),
   problem: z.string().max(1000).optional(),
   refusal: Refusal.optional(),
   /** Made by the person's press to see if a tracker takes issues. */

@@ -138,3 +138,42 @@ test("[SPD-3.c] a surface that reconnects is asked again for what the one before
   const [first, again] = rig.of("need");
   expect(again).toEqual(first);
 });
+
+const withPicture = async () => {
+  const rig = new Rig();
+  rig.eye = (need) => pictureFor(need);
+  await rig.on(ALL);
+  await rig.type("the total is wrong");
+  return rig;
+};
+
+test("[SPD-3.e] [SPD-3.a] a tracker takes only text, so its pictures go to a folder that the logged issue shows", async () => {
+  const rig = await withPicture();
+  const [draft] = rig.desk;
+  if (!draft) throw new Error("no draft");
+  expect(draft.staysBehind.join()).toContain("opens the folder with it");
+  await rig.approve(draft);
+  const logged = rig.of("draft").at(-1)?.draft;
+  expect(logged).toMatchObject({ status: "logged", picturesIn: `/uploads/${draft.text.title}` });
+  expect([...rig.leftPictures.folders.values()]).toMatchObject([[{ format: "image/png", width: 1000 }]]);
+  expect(rig.disk.evidence.kept.size).toBe(0);
+  await rig.decide({ action: "show-pictures", draftId: draft.id });
+  expect(rig.leftPictures.shown).toEqual([logged?.picturesIn]);
+  rig.leftPictures.folders.clear();
+  await rig.decide({ action: "show-pictures", draftId: draft.id });
+  expect(rig.said).toContain("They are gone.");
+});
+
+test("[SPD-3.e] a folder that cannot be written is told, the issue is still logged, and nobody can name a folder", async () => {
+  const rig = await withPicture();
+  rig.leftPictures.isBroken = true;
+  const [draft] = rig.desk;
+  if (!draft) throw new Error("no draft");
+  await rig.decide({ action: "show-pictures", draftId: draft.id });
+  await rig.approve(draft);
+  expect(rig.of("draft").at(-1)?.draft).toMatchObject({ status: "logged" });
+  expect(rig.of("draft").at(-1)?.draft.picturesIn).toBeUndefined();
+  expect(rig.said).toContain("its pictures could not be put in a folder for you. The disk is full.");
+  await rig.decide({ action: "show-pictures", draftId: draft.id });
+  expect(rig.leftPictures.shown).toEqual([]);
+});

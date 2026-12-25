@@ -223,7 +223,7 @@ test("[ISS-1.b] a draft that does not fit is refused before anything is prepared
 test("[CTX-3.a] what a destination cannot take is said before the approval", () => {
   const all = sampleConnector({ title: { text: "{title}" }, body: { text: "{body}" } });
   const lines = staysBehind(sampleDraft(), all);
-  expect(lines[0]).toBe("The picture: this destination takes only text.");
+  expect(lines[0]).toMatch(/^The picture: this destination takes only text\. .* opens the folder with it/);
   expect(lines.join()).toContain("The kind");
   expect(lines.join()).not.toContain("The steps");
   expect(staysBehind(sampleDraft(), sampleConnector({ t: { text: "{title}" } })).join()).toContain(

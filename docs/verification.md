@@ -188,17 +188,26 @@ had changed. It no longer does.
 | SEC-1.c | E: a second site was typed into the settings during a session, with a path and a query behind it. Only the site was added, and the next remark there was drafted. The browser's own question cannot be pressed by automation, so a no was tried with a stand-in |
 | CHO-2.e | The person's own Claude Code: the three dots and "Fetching your connectors." were on screen until the list came after 3.3 s |
 
+## Pictures for you to upload
+
+25 December 2026. See decision 0014.
+
+| Criteria | Shown by |
+|---|---|
+| SPD-3.e SPD-3.a | Claude Code drafted an issue with a picture for a stand-in tracker that takes only text. After the approval the picture was in its folder and nowhere else, and the button opened that folder in a Finder window on a Mac. The Windows and Linux openers never ran. `left-pictures.test.ts` covers the week and the cap |
+
 ## Open
 
 | What | Why |
 |---|---|
 | CHO-1.a, only for Grok Build | Not installed here. Built to the same protocol as the other two and tested with a stand-in |
 | OpenAI and xAI over an API | Tested against a stand-in server only. There was no key |
-| Windows and Linux | Never run. The code has their paths, and tests cover them with stand-ins |
+| Windows and Linux | Never used by a person there. On Windows the unit and hub tests pass on GitHub's machines. Linux never ran |
 | The browser's own permission question, and installed Chrome | Automation cannot press the browser's own dialogs. Tests use a build that is allowed on `*.test` sites. Chromium and Edge were used |
 | A person's own voice, and hearing the replies | Recordings were synthetic and played silently |
 | Listening in a noisy room, or with other people talking | What is heard is sent. Pauses are found by the words stopping, and a pause of 2 seconds inside one thought splits it |
 | A deployed app | Only a local demo app was used |
 | Two faults seen once and never again | An allowed page gave no picture right after a session started (then 50 of 50). One of about 400 talk presses never reached "listening". The tests now name the reason |
-| The checks on GitHub | They run on a pull request, and there has been none |
+| A panel test that failed once | On a busy computer the newest answer did not scroll into view (then 15 of 15, with and without the change of that day) |
+| The checks on GitHub | They pass on macOS and Windows when started by hand. There has been no pull request yet |
 | A program that already runs as you | It can use the relay like the browser does. See the limits in `architecture.md` |

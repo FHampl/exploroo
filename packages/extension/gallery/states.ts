@@ -28,7 +28,11 @@ const logged = on(
     totalDraft(),
     labelDraft(),
     saveDraft(),
-    totalDraft({ status: "logged", link: "https://tracker.example.com/issues/418" }),
+    totalDraft({
+      status: "logged",
+      link: "https://tracker.example.com/issues/418",
+      picturesIn: "/Users/you/Exploroo/pictures to upload/2026-12-25 174205 The total is wrong",
+    }),
   ),
   reply("a2", "exploroo", "Logged. Two drafts are still waiting for you.", { aloud: true }),
 );
@@ -120,7 +124,9 @@ const typing: Scene = andThen(three, (panel, store) => {
 
 const longDraft = totalDraft({
   words: [{ text: `${LONG} [1]`, spoken: false, marks: [TOTAL] }],
-  staysBehind: ["2 pictures stay here: the tracker's tool takes only text."],
+  staysBehind: [
+    "2 pictures: this destination takes only text. Once the issue is logged, a button opens the folder with them, for you to upload.",
+  ],
   text: {
     ...totalDraft().text,
     title: LONG,

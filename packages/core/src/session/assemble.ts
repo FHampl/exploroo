@@ -17,6 +17,7 @@ import { HealthWatch } from "./health.js";
 import { Journey } from "./journey.js";
 import { knownRemark } from "./known-remark.js";
 import { type Late, late } from "./late.js";
+import { leavePictures } from "./left-pictures.js";
 import { Needs } from "./needs.js";
 import { Pictures } from "./pictures.js";
 import { PluginCalls } from "./plugin-calls.js";
@@ -127,11 +128,13 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
     beforeLogged: async (draft) => {
       // Before the pictures go: a plug-in that was granted them reads them now.
       await calls.logged(draft);
+      const left = await leavePictures(shared, draft);
       // A remark the AI still works on may give another draft, and one more draft may hold the same picture.
       const others = desk.drafts.filter((other) => other.id !== draft.id && other.status !== "logged");
       const isHeld = (id: string) =>
         threads.isOpen(id) || others.some((other) => other.remarkIds.includes(id));
       await pictures.drop(draft.remarkIds.filter((id) => !isHeld(id)));
+      return left;
     },
   });
   const drafts = new Drafts(shared, {
