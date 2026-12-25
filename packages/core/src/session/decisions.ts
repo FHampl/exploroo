@@ -10,7 +10,7 @@ type Refusal = Extract<Result<never>, { ok: false }>;
 function draftsOf(decision: Decision): string[] {
   if (decision.action === "approve") return decision.drafts.map(({ id }) => id);
   if (decision.action === "merge") return decision.draftIds;
-  return decision.action === "edit" ? [decision.draftId] : [];
+  return decision.action === "edit" || decision.action === "fill" ? [decision.draftId] : [];
 }
 
 export class Decisions {
@@ -70,6 +70,10 @@ export class Decisions {
         return remarks.forget(decision.remarkId);
       case "open":
         return this.#open(decision);
+      case "fill":
+        return this.#fill(decision);
+      case "test-destination":
+        return this.#test();
       case "find-trackers":
         return this.#parts.trackers.find();
       case "read-tracker":
@@ -97,6 +101,20 @@ export class Decisions {
     if (edited.ok) return;
     const problem = edited.draft ? SAYS.draft.notStored : SAYS.draft.notChanged(edited.problem);
     this.#refused(draftId, { ok: false, problem });
+  }
+
+  async #fill({ draftId, values }: Choice<"fill">): Promise<void> {
+    const draft = this.#parts.desk.get(draftId);
+    const filled = draft
+      ? await this.#parts.refusals.fill(draft, values)
+      : ({ ok: false, problem: SAYS.draft.gone } as const);
+    if (!filled.ok) this.#refused(draftId, filled);
+  }
+
+  async #test(): Promise<void> {
+    const { shared, journey, drafts } = this.#parts;
+    const put = await drafts.test({ origin: journey.origin ?? "", address: "", title: "" });
+    if (!put.ok) shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: put.problem });
   }
 
   async #merge({ draftIds }: Choice<"merge">): Promise<void> {

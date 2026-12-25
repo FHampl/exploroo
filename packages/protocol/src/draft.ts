@@ -1,6 +1,7 @@
 /** A drafted issue, from the first words to the link in the tracker. */
 import { z } from "zod";
 import { Place, Step, Trouble } from "./journey.js";
+import { Json } from "./json.js";
 import { Mark } from "./target.js";
 
 export const Kind = z.enum(["bug", "improvement", "question"]);
@@ -42,6 +43,34 @@ export type PictureInfo = z.infer<typeof PictureInfo>;
 export const DraftStatus = z.enum(["waiting", "sending", "logged", "failed", "unknown", "dismissed"]);
 export type DraftStatus = z.infer<typeof DraftStatus>;
 
+/** One field that a tracker insists on, read from its refusal. Every word in it is data from the tracker. */
+export const Want = z.strictObject({
+  /** As the tracker calls it in a call. */
+  field: z.string().min(1).max(200),
+  /** As its people call it. */
+  name: z.string().min(1).max(200),
+  reason: z.string().max(500).default(""),
+  /** What it accepts, when it says so. `value` is what goes into the call. */
+  options: z
+    .array(z.strictObject({ label: z.string().max(200), value: Json }))
+    .max(200)
+    .default([]),
+  takes: z.enum(["text", "number", "list"]).default("text"),
+  /** False for a field that an issue fills already, such as the title. */
+  canFill: z.boolean(),
+  /** What the person chose for it since. */
+  now: z.string().max(500).optional(),
+});
+export type Want = z.infer<typeof Want>;
+
+/** What a tracker answered when it did not take the issue. */
+export const Refusal = z.strictObject({
+  wants: z.array(Want).max(20),
+  /** Its own words, for whoever looks after the tracker. */
+  answer: z.string().max(4000),
+});
+export type Refusal = z.infer<typeof Refusal>;
+
 export const Draft = z.strictObject({
   id: z.string(),
   remarkIds: z.array(z.string()).min(1),
@@ -63,5 +92,8 @@ export const Draft = z.strictObject({
   status: DraftStatus,
   link: z.string().max(2000).optional(),
   problem: z.string().max(1000).optional(),
+  refusal: Refusal.optional(),
+  /** Made by the person's press to see if a tracker takes issues. */
+  isTest: z.boolean().optional(),
 });
 export type Draft = z.infer<typeof Draft>;

@@ -27,6 +27,21 @@ export const SETTINGS_WORDS = {
     notEnforced: "Your AI can log there without your OK, because it does not ask before it uses a tool.",
     notEnforcedFix: "Remove its always-allow rule for that connector, or let Exploroo hold the connector.",
   },
+  test: {
+    again: "Send a test issue",
+    note: "You see it first, and it goes only after you approve it.",
+  },
+  receives: {
+    title: (place: string) => `What ${place} receives`,
+    how: "Type a value that is the same for every issue, or {title}, {body}, {kind}, {priority} and {labels} where the issue's own parts go. Empty a field to stop sending it.",
+    becomes: (ours: string) => `${ours} becomes`,
+    words: (theirs: string[]) => `Its words: ${theirs.join(", ")}`,
+    add: "Add a field",
+    name: "Its name",
+    gets: "What it gets",
+    saved: "Saved.",
+    after: "The next issue shows the exact call before it goes.",
+  },
   connector: {
     open: "Add a tracker",
     byHand: "Not in the list? Fill it in by hand",
@@ -73,7 +88,7 @@ export const SETTINGS_WORDS = {
     } as Readonly<Record<string, string>>,
     as: (ours: string, theirs: string) => `${ours} as ${theirs}`,
     use: "Send my issues there",
-    done: (name: string) => `Your issues go to ${name} now.`,
+    done: (name: string) => `Your issues go to ${name} now. Send a test issue to see that it takes them.`,
   },
   voice: {
     title: "Voice",

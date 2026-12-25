@@ -15,6 +15,8 @@ export interface LateChanges {
   held: Signal<ReadonlySet<string>>;
   /** What the person saved in the editor, so that its return is no surprise. */
   ownEdits: Map<string, string>;
+  /** Drafts whose missing values the person just gave. The new exact text is their own doing. */
+  ownFills: Set<string>;
   /** The latest hold on each draft, so that only its own can end it. */
   holds: Map<string, object>;
   /** When each draft was first told. */
@@ -50,6 +52,14 @@ function isArriving(store: LateChanges, before: Draft, now: Draft): boolean {
     same(before.text, now.text) &&
     besidesText(before, { ...now, pictures: kept }).length === 0
   );
+}
+
+/** It came back unsent as it went, or has the values the person just gave. The card says both by itself. */
+function isExpected(store: LateChanges, before: Draft, now: Draft): boolean {
+  const isBack = before.status === "sending" && before.preview === now.preview;
+  const isFilled = store.ownFills.has(now.id);
+  if (now.refusal?.wants.some((want) => want.now !== undefined)) store.ownFills.delete(now.id);
+  return (isBack || isFilled) && same(before.text, now.text) && besidesText(before, now).length === 0;
 }
 
 /** What is different from the text the person last had reason to know. */
@@ -89,7 +99,7 @@ export function noteChange(store: LateChanges, known: readonly Draft[], message:
   }
   if (!before) store.arrivals.set(now.id, Date.now());
   if (!before || before.fingerprint === now.fingerprint) return;
-  if (isArriving(store, before, now)) {
+  if (isArriving(store, before, now) || isExpected(store, before, now)) {
     hold(store, now.id);
     return;
   }

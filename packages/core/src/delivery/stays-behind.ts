@@ -1,5 +1,6 @@
 /** Says in words what a destination will not receive, so nobody is surprised after approving. */
 import type { DestinationSettings, Draft } from "@exploroo/protocol";
+import { textsOf } from "./mapping.js";
 import { notHanded, type WithPlugin } from "./plugin-material.js";
 import { DEFAULT_TEMPLATE, type Layout, templateProblem } from "./render.js";
 import { MAX_ERRORS, type Placeholder, placeholdersIn, plainValues } from "./values.js";
@@ -25,7 +26,7 @@ function usedBy(destination: DestinationSettings, layout: Layout): Set<string> {
   if (destination.kind !== "connector") {
     return new Set(["title", "kind", "priority", "labels", ...placeholdersIn(template)]);
   }
-  const used = Object.values(destination.fields).flatMap(({ text }) => placeholdersIn(text));
+  const used = Object.values(destination.fields).flatMap(textsOf).flatMap(placeholdersIn);
   return new Set(used.includes("body") ? [...used, ...placeholdersIn(template)] : used);
 }
 

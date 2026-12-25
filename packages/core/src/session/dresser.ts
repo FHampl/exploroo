@@ -84,10 +84,11 @@ export class Dresser {
     if (destination.kind === "plugin")
       return { ...layout, plugin: entry(settings.plugins, destination.plugin) };
     if (destination.kind !== "connector") return layout;
-    return { ...layout, inputSchema: await this.#schemaOf(id, destination) };
+    return { ...layout, inputSchema: await this.schemaOf(id, destination) };
   }
 
-  async #schemaOf(id: string, destination: ConnectorSettings): Promise<unknown> {
+  /** What the connector says about the fields of its tool. Asked once. */
+  async schemaOf(id: string, destination: ConnectorSettings): Promise<unknown> {
     const { guard, ports } = this.#shared;
     const key = `${id} ${JSON.stringify(destination)}`;
     const known = this.#schemas.get(key);

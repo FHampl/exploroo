@@ -140,6 +140,12 @@ button.choice:hover {
   gap: 10px;
 }
 
+.renames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px 10px;
+}
+
 .kind-settings {
   display: flex;
   flex-direction: column;

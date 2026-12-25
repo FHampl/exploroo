@@ -132,7 +132,8 @@ export class SessionCourier implements Courier {
     const waiting = { call, approval };
     this.#forAgent.push(waiting);
     try {
-      return await this.#inTime("courier.agent", (signal) => adapter.callConnector?.(call, signal) ?? NEVER);
+      const send = (signal: AbortSignal) => adapter.callConnector?.(call, signal) ?? NEVER;
+      return await this.#ai.lent(adapter, () => this.#inTime("courier.agent", send));
     } finally {
       const at = this.#forAgent.indexOf(waiting);
       if (at >= 0) this.#forAgent.splice(at, 1);

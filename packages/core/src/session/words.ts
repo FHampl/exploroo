@@ -69,6 +69,12 @@ export const SAYS = {
   draft: {
     gone: "This draft is not here any more.",
     named: (title: string) => `the draft “${short(title)}”`,
+    nothingChosen: "Choose or type a value first. Nothing was changed.",
+    noPlace: (place: string, field: string) =>
+      `I could not find where ${short(place)} takes ${short(field)}. Add the field by hand under Settings, Where issues go, What it receives.`,
+    filledWhat: (place: string, values: readonly string[]) =>
+      `for every issue to ${short(place)}, ${values.map((value) => short(value, 200)).join(" and ")}`,
+    filled: (what: string) => `From now on, ${what}. Nothing was sent yet.`,
     rewritten: (what: string) => `I changed ${what}.`,
     notStored: "The draft could not be stored on disk. It is lost if Exploroo closes before you send it.",
     cannotGo: (problem: string, fix?: string) => `It cannot be sent yet. ${problem}${fix ? ` ${fix}` : ""}`,
@@ -123,7 +129,14 @@ export const SAYS = {
       `The voice pack was not installed. ${problem} You can type your remarks.`,
     installLate: "The download did not finish.",
   },
+  testIssue: {
+    title: "Test issue from Exploroo, you can delete it",
+    happened: "Exploroo sent this to check that issues arrive here. There is nothing to do.",
+    words: "Send a test issue, so I know that it works.",
+  },
   delivery: {
+    refusedBy: (place: string, says: string) => `${short(place)} did not take it. ${says}`,
+    refusedUnread: (place: string) => `${short(place)} did not take it, and its answer names no reason.`,
     noAnswer: "The call left, but no answer came back. Check your tracker before sending again.",
     destinationGone: "This destination is no longer in your settings. Nothing was sent.",
     noFields: "The fields for this destination could not be filled. Nothing was sent.",

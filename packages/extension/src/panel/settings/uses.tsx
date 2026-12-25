@@ -5,7 +5,9 @@ import { useStore } from "../parts/context.js";
 import { HealthLine } from "../parts/health.js";
 import { WORDS } from "../words.js";
 import { PickTracker } from "./pick-tracker.js";
+import { Receives } from "./receives.js";
 import { Section } from "./section.js";
+import { TestIssue } from "./test-issue.js";
 
 const { settings: say } = WORDS;
 
@@ -92,6 +94,8 @@ export function DestinationChoice({ destination, isOpen }: { destination: Destin
     >
       <Options used={destination} setting="destination" />
       <HealthLine health={destination.health} />
+      {destination.tracker && <TestIssue />}
+      <Receives destination={destination} />
       <PickTracker destination={destination} />
       <Approval destination={destination} />
     </Section>

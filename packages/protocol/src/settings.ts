@@ -1,6 +1,7 @@
 /** The one settings file. Everything a person or the AI can adjust, with a safe default for each. */
 import { z } from "zod";
 import { Priority } from "./draft.js";
+import { Json } from "./json.js";
 
 const Name = z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/, "use lower case letters, digits and hyphens");
 const perKind = <T extends z.ZodType>(value: T) =>
@@ -32,11 +33,23 @@ export const ServerSettings = z.union([
   }),
 ]);
 
-/** Which field of the connector's tool takes what. `{title}` style text, with optional translation of values. */
-export const FieldMapping = z.strictObject({
-  text: z.string().max(8000),
-  translate: z.record(z.string(), z.string()).optional(),
-});
+const translate = z.record(z.string(), z.string()).optional();
+const LONGEST_VALUE = 8000;
+
+/**
+ * Which field of the connector's tool takes what. `{title}` style text, with optional translation of values. A field
+ * that holds more than text gets a `value`, and every text inside it can use the same `{title}` style.
+ */
+export const FieldMapping = z.union([
+  z.strictObject({ text: z.string().max(LONGEST_VALUE), translate }),
+  z.strictObject({
+    value: Json.refine((value) => JSON.stringify(value).length <= LONGEST_VALUE, "is too long"),
+    translate,
+    /** What was chosen for its parts, in words, because the value may hold only numbers. */
+    says: z.record(z.string(), z.string().max(500)).optional(),
+  }),
+]);
+export type FieldMapping = z.infer<typeof FieldMapping>;
 
 const approval = z.boolean().default(true);
 
@@ -123,6 +136,6 @@ export type PluginSettings = z.infer<typeof PluginSettings>;
 /** One change, addressed like `issue.priority.improvement`. A site goes by its origin. `null` removes the entry. */
 export const SettingChange = z.strictObject({
   path: z.array(z.string().min(1).max(100)).min(1).max(6),
-  value: z.json(),
+  value: Json,
 });
 export type SettingChange = z.infer<typeof SettingChange>;

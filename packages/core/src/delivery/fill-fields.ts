@@ -1,14 +1,12 @@
 /** Fills the fields of a connector's tool from a draft, by the mapping in the settings. */
 import type { ConnectorSettings, Draft, FieldMapping } from "@exploroo/protocol";
-import type { z } from "zod";
 import { entry } from "../policy/same-json.js";
 import type { Result } from "../ports.js";
+import { textsOf, withTexts } from "./mapping.js";
 import type { WithPlugin } from "./plugin-material.js";
 import { type Layout, renderBody, templateProblem } from "./render.js";
 import { accepts, fieldsOf } from "./tool-schema.js";
 import { fillText, PLACEHOLDERS, plainValues, unknownPlaceholder } from "./values.js";
-
-type Mapping = z.infer<typeof FieldMapping>;
 
 /** With the tool's schema, text such as "3" becomes the number a field asks for. */
 export interface FillOptions extends Layout, WithPlugin {
@@ -21,18 +19,21 @@ const KNOWN = [...PLACEHOLDERS, "body"];
 const ALONE = /^\s*\{([A-Za-z_]+)\}\s*$/;
 
 /** Only values from a fixed set are translated, never a title that happens to be the same word. */
-function translated(draft: Draft, mapping: Mapping) {
+function translated(draft: Draft, mapping: FieldMapping) {
   const say = (value: string) => entry(mapping.translate ?? {}, value) ?? value;
   const labels = draft.text.labels.map(say);
   return { kind: say(draft.text.kind), priority: say(draft.text.priority), labels };
 }
 
-function fillOne(draft: Draft, mapping: Mapping, body: string): unknown {
+function fillOne(draft: Draft, mapping: FieldMapping, body: string): unknown {
   const { kind, priority, labels } = translated(draft, mapping);
   const values = { ...plainValues(draft), kind, priority, labels: labels.join(", "), body };
-  const alone = ALONE.exec(mapping.text)?.[1];
-  if (alone === "labels") return labels;
-  return alone === undefined ? fillText(mapping.text, values) : (entry(values, alone) ?? "");
+  const fill = (text: string): unknown => {
+    const alone = ALONE.exec(text)?.[1];
+    if (alone === "labels") return labels;
+    return alone === undefined ? fillText(text, values) : (entry(values, alone) ?? "");
+  };
+  return "text" in mapping ? fill(mapping.text) : withTexts(mapping.value, fill);
 }
 
 function fitted(value: unknown, schema: unknown, root: unknown): unknown {
@@ -49,7 +50,9 @@ export function fillFields(
   options: FillOptions = {},
 ): Result<Record<string, unknown>> {
   const mappings = Object.entries(connector.fields);
-  const wrongTemplate = mappings.some(([, { text }]) => text.includes("{body}"))
+  const wrongTemplate = mappings.some(([, mapping]) =>
+    textsOf(mapping).some((text) => text.includes("{body}")),
+  )
     ? templateProblem(options.template ?? "")
     : undefined;
   if (wrongTemplate) {
@@ -59,7 +62,7 @@ export function fillFields(
   const { properties } = fieldsOf(options.inputSchema);
   const filled: [string, unknown][] = [];
   for (const [name, mapping] of mappings) {
-    const wrong = unknownPlaceholder(mapping.text, KNOWN);
+    const wrong = unknownPlaceholder(textsOf(mapping).join("\n"), KNOWN);
     if (wrong) {
       return {
         ok: false,

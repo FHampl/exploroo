@@ -53,6 +53,38 @@ test.describe("a tracker behind an address", () => {
 test.describe("a tracker that Exploroo holds", () => {
   test.use({ setup: toTracker() });
 
+  test("[ISS-6.a][ISS-6.b][CHO-2.g] a test issue finds the field that a team insists on, and every issue has it from then on", async ({
+    desk,
+  }) => {
+    const { home } = desk;
+    await home.trackerNow("insists");
+    const tester = await desk.start();
+    const { panel } = tester;
+    await tester.button("Settings").click();
+    await panel.getByText("Where issues go").click();
+    await tester.button("Send a test issue").click();
+    const card = panel.getByRole("article", { name: /^Test issue from Exploroo/ });
+    await expect(card).toBeVisible();
+    expect(home.tracked).toEqual([]);
+    await card.getByRole("button", { name: "Approve" }).click();
+    await expect(card.getByRole("alert")).toContainText(
+      "Fake tracker did not take it. Service area is required.",
+    );
+    await card.getByLabel("Service area").selectOption("Billing");
+    await card.getByRole("button", { name: "Use this for every issue" }).click();
+    await expect(card.getByText("Filled in now: Service area is Billing.")).toBeVisible();
+    await expect(card.getByText("Changed just now")).toHaveCount(0);
+    await expect(card.getByText(/^create_issue[\s\S]*"id": "302"/)).toBeVisible();
+    expect(home.tracked).toEqual([]);
+    await expect(card.getByRole("button", { name: "Send again" })).toHaveAttribute("aria-disabled", "false");
+    await card.getByRole("button", { name: "Send again" }).click();
+    await expect.poll(() => home.tracked.length).toBe(1);
+    await tester.say(FILTER);
+    await tester.approve(TITLE);
+    await tester.logged(TITLE);
+    expect(home.tracked[1]).toMatchObject({ title: TITLE, extra: { field_20417: { id: "302" } } });
+  });
+
   test("[CHO-2.b][ISS-1.a][ISS-1.c][SEC-4.a][TLK-6.a] one call, after the approval, with the approved fields", async ({
     desk,
   }) => {

@@ -12,15 +12,26 @@ import { covers } from "./coverage.js";
 import { canApproveUnopened } from "./first-look.js";
 import { forgetChange } from "./late-change.js";
 import type { PageInfo } from "./link.js";
-import { aboutOf, canAct, hasTypedWords, type Store, TRACKERS, VOICE_INSTALL, without } from "./store.js";
+import {
+  aboutOf,
+  canAct,
+  hasTypedWords,
+  type Store,
+  TEST_ISSUE,
+  TRACKERS,
+  VOICE_INSTALL,
+  without,
+} from "./store.js";
 import { WORDS } from "./words.js";
 
 type Choice<A extends Decision["action"]> = Omit<Extract<Decision, { action: A }>, "type">;
 
 /** Long enough for any answer that names the decision. A refusal may come as a reply that does not. */
 const LONGEST_WAIT_MS = 5000;
+/** The AI may have to look at the tracker first. */
+const LOOK_MS = 95_000;
 
-function endWaitLater(store: Store, ids: string[]): void {
+function endWaitLater(store: Store, ids: string[], longest: number): void {
   const wait = {};
   for (const id of ids) store.waits.set(id, wait);
   setTimeout(() => {
@@ -29,7 +40,7 @@ function endWaitLater(store: Store, ids: string[]): void {
     const silent = own.filter((id) => store.busy.value.has(id));
     store.unanswered.value = new Set([...store.unanswered.value, ...silent]);
     store.busy.value = new Set([...store.busy.value].filter((id) => !own.includes(id)));
-  }, LONGEST_WAIT_MS);
+  }, longest);
 }
 
 /** Sends a decision once. What it touches stays busy until the hub answers or the wait ends, so a second click does nothing. */
@@ -37,12 +48,13 @@ function decide(
   store: Store,
   choice: { [A in Decision["action"]]: Choice<A> }[Decision["action"]],
   ids: string[],
+  longest = LONGEST_WAIT_MS,
 ): boolean {
   const isBusy = ids.some((id) => store.busy.value.has(id));
   if (!canAct(store) || isBusy) return false;
   store.busy.value = new Set([...store.busy.value, ...ids]);
   store.unanswered.value = new Set([...store.unanswered.value].filter((id) => !ids.includes(id)));
-  if (ids.length > 0) endWaitLater(store, ids);
+  if (ids.length > 0) endWaitLater(store, ids, longest);
   store.link.send({ type: "decision", ...choice } as Decision);
   return true;
 }
@@ -94,6 +106,17 @@ export function edit(store: Store, draft: Draft, text: DraftText): void {
     store.editingId.value = undefined;
   }
   if (!isSame) store.ownEdits.set(draft.id, JSON.stringify(text));
+}
+
+/** Values for what a tracker refused the issue over. They stay for every issue, and nothing is sent. */
+export function fill(store: Store, { id }: Draft, values: Choice<"fill">["values"]): void {
+  store.ownFills.add(id);
+  decide(store, { action: "fill", draftId: id, values }, [id], LOOK_MS);
+}
+
+/** The test issue opens by itself once the hub has made it. */
+export function testDestination(store: Store): void {
+  decide(store, { action: "test-destination" }, [TEST_ISSUE]);
 }
 
 export function answerAsk(store: Store, ask: AskMessage, allow: boolean): void {

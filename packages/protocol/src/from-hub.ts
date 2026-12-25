@@ -1,7 +1,7 @@
 /** The messages the hub sends to a surface. Each stays under the browser's 1 MB limit. */
 import { z } from "zod";
 import { Draft, Kind, Priority } from "./draft.js";
-import { PluginMoments, SettingChange } from "./settings.js";
+import { FieldMapping, PluginMoments, SettingChange } from "./settings.js";
 import { Trackers } from "./trackers.js";
 
 export const StateName = z.enum(["off", "on", "listening", "thinking", "waiting"]);
@@ -36,6 +36,8 @@ export const Overview = z.strictObject({
     options: z.array(Choice),
     health: Health,
     approval: z.enum(["enforced", "not-enforced", "off"]),
+    /** Only for a connector: the tool that takes the issue, and what goes into its fields. */
+    tracker: z.strictObject({ tool: z.string(), fields: z.record(z.string(), FieldMapping) }).optional(),
   }),
   voice: z.strictObject({
     language: z.string(),

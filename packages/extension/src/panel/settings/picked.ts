@@ -2,6 +2,7 @@
 import type { DestinationSettings, SettingChange, TrackerProposal } from "@exploroo/protocol";
 import { WORDS } from "../words.js";
 import { idFrom } from "./connector.js";
+import { shownText } from "./mapping.js";
 
 const { tracker: say } = WORDS.settings;
 
@@ -24,7 +25,9 @@ function freeId(name: string, known: readonly Known[]): string {
 }
 
 /** "the title", or "bug, improvement as feature": what the field gets, without the marks of a template. */
-export function describeMapping({ text, translate = {} }: Mapping): string {
+export function describeMapping(mapping: Mapping): string {
+  const { translate = {} } = mapping;
+  const text = shownText(mapping);
   const renamed = Object.entries(translate).map(([ours, theirs]) => say.as(ours, theirs));
   const parts = Object.entries(say.parts).flatMap(([part, words]) => (text.includes(part) ? [words] : []));
   const what = parts.join(", ") || `“${text}”`;

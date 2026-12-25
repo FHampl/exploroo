@@ -12,6 +12,9 @@ export const VOICE_INSTALL = "install-voice";
 /** The same for looking at connectors. */
 export const TRACKERS = "trackers";
 
+/** And for the test issue. */
+export const TEST_ISSUE = "test-issue";
+
 export type Screen = "session" | "settings";
 
 function createSignals() {
@@ -79,8 +82,19 @@ export function without(ids: ReadonlySet<string>, id: string): ReadonlySet<strin
   return new Set([...ids].filter((existing) => existing !== id));
 }
 
+/** The person has just asked for it, from the settings. */
+function openTest(signals: Signals, before: Model, { id }: Draft): void {
+  if (!signals.busy.value.has(TEST_ISSUE) || before.drafts.some((known) => known.id === id)) return;
+  signals.busy.value = without(signals.busy.value, TEST_ISSUE);
+  signals.chosen.value = undefined;
+  signals.editingId.value = undefined;
+  signals.selectedId.value = id;
+  signals.screen.value = "session";
+}
+
 /** The first draft to wait opens by itself, and so does one that failed. Nothing takes the place of what the person reads. */
 function openFirstDraft(signals: Signals, before: Model, message: FromHub): void {
+  if (message.type === "draft" && message.draft.isTest) openTest(signals, before, message.draft);
   if (message.type !== "draft" || signals.selected.value || signals.chosen.value) return;
   const { id, status } = message.draft;
   const isFirst = status === "waiting" && openDrafts(before).length === 0;
@@ -163,6 +177,7 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     host,
     caret: { at: 0 },
     waits: new Map(),
+    ownFills: new Set<string>(),
     ownEdits: new Map(),
     holds: new Map(),
     arrivals: new Map(),

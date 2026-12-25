@@ -1,10 +1,10 @@
 /** Editing a draft in its place on the card. Your original words above it never change. */
 import type { Draft, DraftText, Kind, Priority } from "@exploroo/protocol";
 import { useSignal } from "@preact/signals";
-import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { edit } from "../actions.js";
 import { useStore } from "../parts/context.js";
+import { Field } from "../parts/field.js";
 import { withoutHidden } from "../safe.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
@@ -42,16 +42,6 @@ function readForm(form: HTMLFormElement): DraftText {
     priority: text("priority") as Priority,
     labels: splitList(text("labels"), ",").slice(0, 10),
   };
-}
-
-export function Field({ label, children }: { label: string; children: ComponentChildren }) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the field is the child
-    <label class="field">
-      <span>{label}</span>
-      {children}
-    </label>
-  );
 }
 
 function KindChoice({ kind }: { kind: Kind }) {

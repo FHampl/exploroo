@@ -11,12 +11,10 @@ const NO_ANSWER = "The call left, but no answer came back. Check your tracker be
 const LEFT_UNANSWERED: CallOutcome = { status: "unknown", problem: NO_ANSWER };
 const MAX_PROBLEM = 1000;
 const MAX_LINK = 2000;
-
 type Refusal = Extract<Result<never>, { ok: false }>;
-type News = Pick<Draft, "status"> & Partial<Pick<Draft, "problem" | "link" | "preview">>;
+type News = Pick<Draft, "status"> & Partial<Pick<Draft, "problem" | "link" | "preview" | "refusal">>;
 
 const refuse = (problem: string): Refusal => ({ ok: false, problem });
-
 const BUSY: Partial<Record<Draft["status"], string>> = {
   sending: "This draft is already on its way.",
   logged: "This draft is already logged.",
@@ -60,9 +58,7 @@ export class DeliveryDesk {
   }
 
   /** Resolves when nothing is on its way to the disk any more. */
-  idle(): Promise<void> {
-    return this.#writes.idle();
-  }
+  readonly idle = () => this.#writes.idle();
 
   /**
    * Adds a draft, or puts an edited one in its place. What an earlier attempt ended with stays on it.
@@ -76,7 +72,13 @@ export class DeliveryDesk {
     const { problem: _problem, link: _link, ...content } = draft;
     const before = known?.draft;
     const problem = before?.problem === undefined ? {} : { problem: before.problem };
-    const next: Draft = { ...content, ...problem, status: before?.status ?? "waiting" };
+    const refusal = content.refusal ?? before?.refusal;
+    const next: Draft = {
+      ...content,
+      ...problem,
+      ...(refusal && { refusal }),
+      status: before?.status ?? "waiting",
+    };
     if (!known) this.#entries.set(draft.id, { draft: next, attempts: 0 });
     const sealed = this.#hold(this.#seal(next));
     const saved = await this.#trySave(draft.id);
@@ -184,8 +186,11 @@ export class DeliveryDesk {
     }
     const attempts = this.#attempts(id);
     const count = attempts > 1 ? ` This was attempt ${attempts}.` : "";
-    const problem = outcome.problem.slice(0, MAX_PROBLEM - count.length) + count;
-    return { status: outcome.status === "refused" ? "failed" : "unknown", problem };
+    const cut = (text = outcome.problem) => text.slice(0, MAX_PROBLEM - count.length) + count;
+    const draft = this.get(id);
+    if (outcome.status === "unknown" || !draft) return { status: "unknown", problem: cut() };
+    const { problem, refusal } = this.#options.explain?.(draft, outcome) ?? {};
+    return { status: "failed", problem: cut(problem), ...(refusal && { refusal }) };
   }
 
   /** "Logged" is said last: when the person reads it, nothing of the issue is on this disk any more (SPD-3.a). */
@@ -205,7 +210,7 @@ export class DeliveryDesk {
   #tell(id: string, news: News): Draft {
     const known = this.#entries.get(id);
     if (!known) throw new Error("A draft left the desk while it was being delivered.");
-    const { problem: _old, ...rest } = known.draft;
+    const { problem: _old, refusal: _answer, ...rest } = known.draft;
     return this.#store(this.#seal({ ...rest, ...news }));
   }
 

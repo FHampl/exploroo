@@ -18,25 +18,25 @@ import { Journey } from "./journey.js";
 import { knownRemark } from "./known-remark.js";
 import { type Late, late } from "./late.js";
 import { Needs } from "./needs.js";
-import { overviewOf } from "./overview.js";
 import { Pictures } from "./pictures.js";
 import { PluginCalls } from "./plugin-calls.js";
 import { PluginProposals } from "./plugin-proposals.js";
 import type { EnginePorts } from "./ports.js";
 import { PromptQueue } from "./prompt-queue.js";
 import { ReadingTools } from "./reading-tools.js";
+import { Refusals } from "./refusals.js";
 import { RemarkIntake } from "./remark-intake.js";
 import { Remarks } from "./remarks.js";
 import { Changes } from "./settings-changes.js";
 import type { Shared } from "./shared.js";
 import { Voice } from "./speak.js";
 import { SpokenOrders } from "./spoken-orders.js";
-import { type StateFacts, StateTeller } from "./state.js";
+import { StateTeller } from "./state.js";
+import { factsOf } from "./state-facts.js";
 import { Threads } from "./threads.js";
 import { SessionTools } from "./tool-host.js";
 import { Trackers } from "./trackers.js";
 import { Turns } from "./turns.js";
-import { SAYS } from "./words.js";
 
 const NO_ABILITIES: Abilities = {
   console: false,
@@ -54,6 +54,7 @@ export interface Whole {
 }
 
 interface Lates {
+  changes: Late<Changes>;
   state: Late<StateTeller>;
   tools: Late<ToolHost>;
   remarks: Late<Remarks>;
@@ -108,7 +109,13 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
     if (draft.status !== "sending") whole.rest();
     shared.touch();
   };
+  const refusals = new Refusals(shared, {
+    dresser,
+    drafts: () => drafts,
+    changes: () => lates.changes.get(),
+  });
   const desk = new DeliveryDesk({
+    explain: (draft, refused) => refusals.explain(draft, refused),
     journal: ports.drafts,
     courier,
     approvals: new Approvals({ fingerprint: ports.fingerprint, clock: ports.clock }),
@@ -142,7 +149,7 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
       await drafts.attach(thread.id, picture);
     },
   });
-  return { ai, courier, desk, drafts, pictures, calls };
+  return { ai, courier, desk, drafts, pictures, calls, refusals };
 }
 
 function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
@@ -193,42 +200,19 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
       return id !== undefined && threads.isOpen(id) ? id : undefined;
     },
   });
+  lates.changes.set(changes);
   lates.tools.set(tools);
   lates.remarks.set(remarks);
   return { queue, remarks, turns, changes, plugins, intake, orders };
 }
 
-const needsPerson = ({ status }: Draft) =>
-  status === "waiting" || status === "failed" || status === "unknown";
-
-function factsOf(parts: Basics & DeskSide & AiSide): StateFacts {
-  const { shared, journey, health, asks, ai, desk, pictures, queue, intake } = parts;
-  const started = ai.health;
-  const voice = health.voice;
-  return {
-    isOn: journey.on,
-    isListening: intake.isListening,
-    steps: journey.log.count,
-    drafting: queue.size,
-    waiting: desk.drafts.filter(needsPerson).length,
-    asks: asks.count,
-    overview: overviewOf({
-      settings: shared.settings(),
-      origin: journey.origin,
-      ai: started ?? health.ai,
-      aiAsksBeforeTools: started?.asksBeforeTools,
-      destination: health.destination,
-      voice: health.installing === undefined ? voice : { ...voice, says: SAYS.voice.installing },
-      installing: health.installing,
-      natural: health.natural,
-      usedBytes: pictures.usedBytes,
-      settingsFile: shared.ports.settingsFile,
-    }),
-  };
-}
-
 export function assemble(ports: EnginePorts, whole: Whole): Parts {
-  const lates: Lates = { state: late("state"), tools: late("tools"), remarks: late("remarks") };
+  const lates: Lates = {
+    state: late("state"),
+    changes: late("changes"),
+    tools: late("tools"),
+    remarks: late("remarks"),
+  };
   const base = basics(ports, lates);
   const desks = deskSide(base, lates, whole);
   const parts = { ...base, ...desks, ...aiSide(base, desks, lates, whole) };

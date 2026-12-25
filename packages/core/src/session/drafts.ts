@@ -4,7 +4,14 @@ import type { Departed } from "../context/card.js";
 import type { DeliveryDesk } from "../delivery/desk.js";
 import { sameJson } from "../policy/same-json.js";
 import type { Result, ToolAnswer } from "../ports.js";
-import { correctedDraft, freshDraft, joinPictures, textFor, type Undressed } from "./draft-parts.js";
+import {
+  correctedDraft,
+  freshDraft,
+  joinPictures,
+  testDraft,
+  textFor,
+  type Undressed,
+} from "./draft-parts.js";
 import type { Dresser } from "./dresser.js";
 import { inTurn } from "./guard.js";
 import { mergeDrafts } from "./merge.js";
@@ -109,6 +116,25 @@ export class Drafts {
       if (!draft) return { ok: false, problem: SAYS.draft.gone };
       return this.#put({ ...draft, text });
     });
+  }
+
+  /** The settings fill these fields now, by their names, so every draft that was refused over them says so. */
+  filled(destinationId: string, values: ReadonlyMap<string, string>): Promise<void> {
+    return this.#inTurn(async () => {
+      for (const draft of this.#parts.desk.drafts) {
+        const wants = draft.refusal?.wants.map((want) => {
+          const now = values.get(want.field);
+          return now === undefined ? want : { ...want, now };
+        });
+        if (!isOpen(draft) || !draft.refusal || !wants || draft.destination.id !== destinationId) continue;
+        await this.#put({ ...draft, refusal: { ...draft.refusal, wants } });
+      }
+    });
+  }
+
+  /** A test issue for the tracker in use, so its first real one meets no surprise (CHO-2.h). */
+  test(place: Draft["place"]): Promise<Put> {
+    return this.#inTurn(() => this.#put(testDraft(this.#shared.ports.clock.id("draft"), place)));
   }
 
   /** Puts a draft back as it was before a remark changed it. False when the change is none of a draft. */

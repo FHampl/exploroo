@@ -1,11 +1,10 @@
 /** Suggests a first field mapping from a tool's schema alone, without an AI. */
 import type { FieldMapping, Kind, Priority } from "@exploroo/protocol";
-import type { z } from "zod";
 import { entry, isRecord } from "../policy/same-json.js";
 import { accepts, alternatives, fieldsOf, optionsOf, resolve } from "./tool-schema.js";
 import { placeholdersIn } from "./values.js";
 
-type Mapping = z.infer<typeof FieldMapping>;
+type Mapping = Extract<FieldMapping, { text: string }>;
 
 export interface ProposedMapping {
   fields: Record<string, Mapping>;

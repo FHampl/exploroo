@@ -2,12 +2,14 @@
 import { isDeepStrictEqual } from "node:util";
 import type { CallOutcome, ConnectorCall } from "@exploroo/core";
 import { findLink } from "../../destinations/find-link.js";
-import { readableText } from "../../destinations/mcp-call.js";
+import { MAX_ANSWER, readableText } from "../../destinations/mcp-call.js";
 import type { Followed } from "./tool-calls.js";
 
 const MAY_EXIST = "The issue may exist already. Look there before you approve it again.";
 const SHOWN = 200;
 const LISTED = 3;
+/** Around an answer that the agent gave itself, such as for a tool it does not have. */
+const AGENT_TAG = /<\/?tool_use_error>/g;
 
 export const refused = (problem: string): CallOutcome => ({ status: "refused", problem });
 export const unknown = (problem: string): CallOutcome => ({
@@ -47,9 +49,12 @@ function wasAnswered(texts: string[]): boolean {
 function outcomeOf({ ended, output }: Followed, fields: Record<string, unknown>): CallOutcome | undefined {
   if (!ended) return undefined;
   const { texts, data } = readOutput(output);
-  const says = readableText(texts.join("\n"));
+  const whole = texts.join("\n").replace(AGENT_TAG, "");
+  const says = readableText(whole);
   if (ended === "failed") {
-    return wasAnswered(texts) ? refused(says) : unknown("The call left, but no clear answer came back.");
+    return wasAnswered(texts)
+      ? { status: "refused", problem: says, answer: readableText(whole, [], MAX_ANSWER) }
+      : unknown("The call left, but no clear answer came back.");
   }
   const link = findLink(data, texts, fields);
   return { status: "done", says, ...(link ? { link } : {}) };

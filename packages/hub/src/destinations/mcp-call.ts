@@ -35,6 +35,8 @@ interface Told {
 }
 
 const MAX_SAYS = 2000;
+/** Whole, because it is read as data. A tracker can list every value that a field takes. */
+export const MAX_ANSWER = 60_000;
 const MAX_PAGES = 20;
 const MAY_EXIST = "The issue may exist already. Look there before you approve it again.";
 
@@ -67,12 +69,12 @@ export async function listTools(client: Client, timeoutMs: number): Promise<Tool
 }
 
 /** Plain text of limited length, without control characters and without the key. */
-export function readableText(text: string, hidden: string[] = []): string {
+export function readableText(text: string, hidden: string[] = [], most = MAX_SAYS): string {
   let clean = text;
   for (const secret of hidden) if (secret.length > 3) clean = clean.replaceAll(secret, "(key)");
   // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this removes.
   clean = clean.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim();
-  return clean.length > MAX_SAYS ? `${clean.slice(0, MAX_SAYS)}...` : clean;
+  return clean.length > most ? `${clean.slice(0, most)}...` : clean;
 }
 
 function textsOf(result: CallToolResult): string[] {
@@ -85,7 +87,11 @@ function textsOf(result: CallToolResult): string[] {
 function answered(result: CallToolResult, fields: Record<string, unknown>, told: Told): CallOutcome {
   const texts = textsOf(result);
   const says = readableText(texts.join("\n"), told.hidden);
-  if (result.isError) return { status: "refused", problem: says || `${told.who} refused, without a reason.` };
+  if (result.isError) {
+    const answer = readableText(texts.join("\n"), told.hidden, MAX_ANSWER);
+    const problem = says || `${told.who} refused, without a reason.`;
+    return { status: "refused", problem, ...(answer && { answer }) };
+  }
   const link = findLink(result.structuredContent, texts, fields);
   return { status: "done", says, ...(link ? { link } : {}) };
 }
@@ -113,8 +119,9 @@ function failed(error: unknown, { who, hidden }: Told): CallOutcome {
   }
   if (error instanceof SignInNeeded) return { status: "refused", problem: error.message };
   if (wasTurnedAway(error)) {
-    const says = error instanceof Error ? readableText(error.message, hidden) : "";
-    return { status: "refused", problem: `${who} refused. ${says}`.trim() };
+    const answer = error instanceof Error ? readableText(error.message, hidden, MAX_ANSWER) : "";
+    const problem = `${who} refused. ${answer.slice(0, MAX_SAYS)}`.trim();
+    return { status: "refused", problem, ...(answer && { answer }) };
   }
   return { status: "unknown", problem: `The call was sent, but no clear answer came back. ${MAY_EXIST}` };
 }

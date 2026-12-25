@@ -108,6 +108,22 @@ export const Decision = z.discriminatedUnion("action", [
   decision("install-voice", {}),
   /** Shows the file a logged draft went to. The hub takes the path from its own record, never from here. */
   decision("open", { draftId: Id }),
+  /** What the person chose for fields that a tracker refused the issue over. `option` counts from 0 in its list. */
+  decision("fill", {
+    draftId: Id,
+    values: z
+      .array(
+        z.strictObject({
+          field: z.string().min(1).max(200),
+          option: z.number().int().min(0).optional(),
+          text: z.string().max(2000).optional(),
+        }),
+      )
+      .min(1)
+      .max(20),
+  }),
+  /** Puts a test issue for the tracker in use on the desk. It leaves like any other, with an approval. */
+  decision("test-destination", {}),
   /** Which connectors does the AI in use have? Answered with `trackers`. */
   decision("find-trackers", {}),
   /** Reads which tool of this connector creates an issue. Nothing is called and nothing is saved. */

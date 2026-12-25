@@ -5,12 +5,13 @@ import { useEffect, useRef } from "preact/hooks";
 import { change, findTrackers, readTracker } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
+import { Field } from "../parts/field.js";
 import { withoutHidden } from "../safe.js";
 import { TRACKERS } from "../store.js";
-import { Field } from "../views/draft-editor.js";
 import { WORDS } from "../words.js";
 import { ConnectorForm } from "./connector-form.js";
 import { describeMapping, folderName, pickedChange, shownName } from "./picked.js";
+import { TestIssue } from "./test-issue.js";
 
 const { connector, tracker: say } = WORDS.settings;
 
@@ -50,7 +51,14 @@ function Proposal({ proposal, destination }: { proposal: TrackerProposal; destin
   const { from, tool, fields, missing, help } = proposal;
   const name = shownName(from.name);
   const made = pickedChange(proposal, typed.value, destination.options);
-  if (made && destination.id === made.id) return <p role="status">{say.done(name)}</p>;
+  if (made && destination.id === made.id) {
+    return (
+      <div class="card">
+        <p role="status">{say.done(name)}</p>
+        <TestIssue isMain />
+      </div>
+    );
+  }
   return (
     <article class="card" ref={card} aria-label={say.ready(name)}>
       <h4 class="card-title">{say.ready(name)}</h4>

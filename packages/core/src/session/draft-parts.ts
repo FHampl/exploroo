@@ -3,6 +3,7 @@ import type { Draft, DraftText, Settings, Step, ToolInput, Trouble } from "@expl
 import { isRecord } from "../policy/same-json.js";
 import { joinWords, onlyMarks } from "./mark-numbers.js";
 import type { Thread } from "./threads.js";
+import { SAYS } from "./words.js";
 
 type Handed = ToolInput<"submit_issue_draft">;
 
@@ -103,5 +104,22 @@ export function correctedDraft(
     trouble: joinTrouble(before.trouble, thread.trouble),
     pictures: joinPictures(before.pictures, thread.pictures),
     status: before.status,
+  };
+}
+
+/** Says in the tracker what it is, so whoever finds it there knows that it can go. */
+export function testDraft(id: string, place: Draft["place"]): Undressed {
+  const { title, happened, words } = SAYS.testIssue;
+  return {
+    id,
+    remarkIds: [`test-${id}`],
+    text: { kind: "bug", title, happened, expected: "", steps: [], priority: "low", labels: [] },
+    words: [{ text: words, spoken: false, marks: [] }],
+    place,
+    path: [],
+    trouble: [],
+    pictures: [],
+    status: "waiting",
+    isTest: true,
   };
 }

@@ -2,7 +2,8 @@
 import type { Kind, Overview, Priority, SettingChange } from "@exploroo/protocol";
 import { change } from "../actions.js";
 import { useStore } from "../parts/context.js";
-import { Field, splitList } from "../views/draft-editor.js";
+import { Field } from "../parts/field.js";
+import { splitList } from "../views/draft-editor.js";
 import { WORDS } from "../words.js";
 import { Section } from "./section.js";
 

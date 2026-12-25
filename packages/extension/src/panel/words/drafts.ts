@@ -60,6 +60,7 @@ export const DRAFT_WORDS = {
     dismiss: "Dismiss",
     sending: (place: string) => `Sending to ${place}`,
     failed: "Not logged. The draft is safe here.",
+    test: "This is a test issue. Approve it to see that it arrives, then delete it there.",
     unknown: (place: string) => `No answer came back from ${place}, so it may be logged already.`,
     unknownNext: "Look there first. If it is missing, send it again. If it is there, dismiss this draft.",
     saving: "Saving your change",
@@ -71,6 +72,20 @@ export const DRAFT_WORDS = {
     labelsHint: "Labels, with commas between",
     tooShort: "A draft needs a title of at least 3 letters, and what happened.",
     moved: "This draft changed while you were editing. Saving puts your version in its place.",
+  },
+
+  wanted: {
+    title: (place: string) => `What ${place} wants to know`,
+    choose: "Choose one",
+    nothing: "Choose or type a value first.",
+    keep: "Use this for every issue",
+    stays: (place: string) =>
+      `Nothing is sent yet. You can change it later in Settings, under What ${place} receives.`,
+    finding: (place: string) => `Finding where ${place} takes this. It can need some seconds.`,
+    filled: (values: string) => `Filled in now: ${values}.`,
+    value: (name: string, value: string) => `${name} is ${value}`,
+    next: "Look at the exact text, then send it again.",
+    answered: (place: string) => `What ${place} answered`,
   },
 
   waiting: {

@@ -10,6 +10,7 @@ import { canAct, isHandsFree, type Store } from "../store.js";
 import { WORDS } from "../words.js";
 import { Attached, Evidence } from "./draft-evidence.js";
 import { FirstPreview } from "./first-preview.js";
+import { FullAnswer, filledWants, openWants, Wanted } from "./wanted.js";
 
 const { draft: say } = WORDS;
 
@@ -38,6 +39,14 @@ function JustChanged({ draft }: { draft: Draft }) {
 
 function Outcome({ draft }: { draft: Draft }) {
   const place = draft.destination.label;
+  const filled = filledWants(draft).map(({ name, now = "" }) => WORDS.wanted.value(name, now));
+  if (filled.length > 0) {
+    return (
+      <p class="outcome" role="status">
+        <strong>{WORDS.wanted.filled(filled.join(", "))}</strong> {WORDS.wanted.next}
+      </p>
+    );
+  }
   if (draft.status === "failed") {
     return (
       <div class="outcome" role="alert">
@@ -65,12 +74,14 @@ function Buttons({ draft }: { draft: Draft }) {
   const isBusy = store.busy.value.has(draft.id);
   if (draft.status === "sending") return <p class="note">{say.sending(draft.destination.label)}</p>;
   const isStuck = isBusy || !canAct(store);
+  // What the tracker wants comes first. Sending the same again would only be refused again.
+  const isSecond = draft.status === "unknown" || openWants(draft).length > 0;
   return (
     <>
       <div class="buttons">
         <button
           type="button"
-          class={draft.status === "unknown" ? "side" : "main"}
+          class={isSecond ? "side" : "main"}
           disabled={isStuck}
           aria-disabled={store.held.value.has(draft.id)}
           onKeyDown={stopRepeat}
@@ -140,7 +151,10 @@ export function DraftCard({ draft }: { draft: Draft }) {
         {draft.text.title}
       </h2>
       <JustChanged draft={draft} />
+      {draft.isTest && draft.status === "waiting" && <p class="outcome">{say.test}</p>}
       <Outcome draft={draft} />
+      <Wanted draft={draft} />
+      <FullAnswer draft={draft} />
       <DraftFacts draft={draft} />
       <Attached draft={draft} />
       <FirstPreview draft={draft} />

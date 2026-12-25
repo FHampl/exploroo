@@ -81,7 +81,8 @@ export interface PluginCall {
 /** `unknown` means the call left and no answer came back. It is never repeated on its own. */
 export type CallOutcome =
   | { status: "done"; link?: string; says: string }
-  | { status: "refused"; problem: string }
+  /** `answer` is there when the destination itself refused: its own words, at full length. */
+  | { status: "refused"; problem: string; answer?: string }
   | { status: "unknown"; problem: string };
 
 export interface AiHealth {

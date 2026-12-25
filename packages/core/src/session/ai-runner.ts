@@ -37,6 +37,7 @@ export class AiRunner {
   readonly #shared: Shared;
   readonly #parts: AiParts;
   readonly #inTurn = inTurn();
+  readonly #lent = new WeakMap<AiAdapter, Promise<void>>();
   #running: Running | undefined;
   #health: AiHealth | undefined;
   #failed: { key: string; at: number } | undefined;
@@ -78,7 +79,7 @@ export class AiRunner {
     const wanted = this.#wanted();
     if (!wanted) return { ok: false, problem: SAYS.ai.none, fix: SAYS.ai.chooseOne };
     const isOutdated = between && this.#running?.instructions !== this.#instructions();
-    if (this.#running && (this.#running.key !== wanted.key || isOutdated)) await this.#stop();
+    if (this.#running && (this.#running.key !== wanted.key || isOutdated)) await this.#replace(this.#running);
     if (!this.#running && !this.#hasJustFailed(wanted.key)) await this.#start(wanted.settings, wanted.key);
     if (this.#running) return { ok: true, value: this.#running.adapter };
     const { says, fix } = this.#health ?? notReady(SAYS.ai.notOpened(wanted.settings.label), SAYS.ai.doctor);
@@ -108,6 +109,25 @@ export class AiRunner {
     }
     log.note("ai.started", { ready: health.ready });
     this.#shared.touch();
+  }
+
+  /** Work that must not end when another AI takes over, such as an approved call that is on its way. */
+  async lent<T>(adapter: AiAdapter, work: () => Promise<T>): Promise<T> {
+    const done = work();
+    const others = this.#lent.get(adapter) ?? Promise.resolve();
+    this.#lent.set(
+      adapter,
+      Promise.allSettled([others, done]).then(() => undefined),
+    );
+    return done;
+  }
+
+  async #replace({ adapter }: Running): Promise<void> {
+    const work = this.#lent.get(adapter);
+    if (!work) return this.#stop();
+    this.#running = undefined;
+    const { guard } = this.#shared;
+    void work.then(() => guard.within("ai.stop", STOP_WITHIN_MS, () => adapter.stop(), undefined));
   }
 
   async #stop(): Promise<void> {

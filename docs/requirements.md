@@ -113,6 +113,13 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - c. A failed delivery keeps the draft and shows the reason in plain words.
 - d. One approval never makes two issues, also after a crash between the call and the answer.
 
+**ISS-6. A tracker that refuses an issue can be satisfied from the panel.** `live`
+- a. The draft says which field the tracker wants and why, in plain words. Its whole answer is one press away.
+- b. You pick or type the value on the draft. It is kept for every issue to that tracker, shown in the exact text, and
+  nothing is sent until you approve again.
+- c. The settings show every field that a tracker receives. Each can be changed, added or removed, and each kind and
+  priority can have the tracker's own word.
+
 ## Choice
 
 **CHO-1. Any AI, reached two ways.** `live`
@@ -128,6 +135,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - d. No code in the product names a tracker.
 - e. A connector that Claude Code already has, from any folder or the account, becomes a destination by picking it and saying yes once. No field has to be filled in.
 - f. Reading a connector calls none of its tools and saves nothing. What its tool insists on and no issue can fill is asked for, with a line on what it is and where to find it.
+- g. Right after a tracker is picked, and later from the settings, one press makes a test issue. It says what it is, and like any other it leaves only after an approval.
 
 **CHO-3. Any app.**
 - a. Web apps in the browser, local and deployed. `live`

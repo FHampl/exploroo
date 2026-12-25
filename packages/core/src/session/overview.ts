@@ -37,6 +37,11 @@ function approvalOf(settings: Settings, aiAsks: boolean | undefined): Overview["
   return isOnAgent && aiAsks === false ? "not-enforced" : "enforced";
 }
 
+function trackerOf({ destinations, destination }: Settings): Pick<Overview["destination"], "tracker"> {
+  const used = entry(destinations, destination);
+  return used?.kind === "connector" ? { tracker: { tool: used.tool, fields: used.fields } } : {};
+}
+
 export function overviewOf(facts: OverviewFacts): Overview {
   const { settings, origin, installing, natural } = facts;
   const { ai, ais, destination, destinations, issue } = settings;
@@ -52,6 +57,7 @@ export function overviewOf(facts: OverviewFacts): Overview {
       options: choices(destinations),
       health: safeHealth(facts.destination),
       approval: approvalOf(settings, facts.aiAsksBeforeTools),
+      ...trackerOf(settings),
     },
     voice: {
       language: settings.speech.language,
