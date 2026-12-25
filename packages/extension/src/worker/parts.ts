@@ -7,11 +7,13 @@ import {
   NATIVE_HOST,
   type StateMessage,
 } from "@exploroo/protocol";
+import { bareAddress } from "../page/redact/scrub.js";
 import { Afterwards } from "./after.js";
 import { Album } from "./album.js";
-import { Camera, REASONS } from "./camera.js";
+import { Camera, type InFront, REASONS } from "./camera.js";
 import { catchUp } from "./catch-up.js";
 import { COLOURS } from "./colours.js";
+import { Decisions } from "./decisions.js";
 import { Frames } from "./frames.js";
 import { FromPages } from "./from-page.js";
 import { HubLine } from "./hub-line.js";
@@ -19,9 +21,12 @@ import { type Desk, MarkKeeper } from "./marks.js";
 import { Memory } from "./memory.js";
 import { Microphone } from "./microphone.js";
 import { Needs } from "./needs.js";
+import { showSign } from "./pages.js";
+import { pack, unpack } from "./paint.js";
 import { type OtherFromPanel, Panels } from "./panels.js";
 import { Requests } from "./requests.js";
 import { Session, type SessionParts } from "./session.js";
+import type { Store } from "./shelf.js";
 import { PageTeller, pageIn, pageStateOf, presentFor } from "./show.js";
 import { originOf } from "./sites.js";
 import { Talk } from "./talk.js";
@@ -39,18 +44,21 @@ function hello(): FromSurface {
 }
 
 /** Pictures only of a covered page of the session, and only while its tab is in front. */
-async function mayShoot(memory: Memory, tabId: number): Promise<{ windowId: number } | { reason: string }> {
+async function mayShoot(memory: Memory, tabId: number): Promise<InFront | { reason: string }> {
   const { session, sites } = memory.now;
   if (!session) return { reason: REASONS.off };
   const tab = await chrome.tabs.get(tabId).catch(() => undefined);
   const origin = originOf(tab?.url);
   const isOurs = session.tabs.some(({ id }) => id === tabId);
   if (!tab || !origin || !isOurs || !sites.includes(origin)) return { reason: REASONS.notHere };
-  return tab.active ? { windowId: tab.windowId } : { reason: REASONS.notInFront };
+  return tab.active
+    ? { windowId: tab.windowId, address: bareAddress(tab.url ?? "") }
+    : { reason: REASONS.notInFront };
 }
 
 export class Parts {
   readonly memory = new Memory(chrome.storage.session, () => this.show());
+  readonly album = new Album(chrome.storage.session as Store, { pack, unpack });
   readonly requests: Requests;
   readonly microphone: Microphone;
   readonly welcome = new WelcomeTab();
@@ -68,6 +76,10 @@ export class Parts {
   readonly #marks: MarkKeeper;
   readonly #after: Afterwards;
   readonly #needs: Needs;
+  readonly #decisions = new Decisions({
+    send: (decision) => this.hub.send(decision),
+    tell: (reply) => this.panels.say(reply),
+  });
   readonly #pageTeller = new PageTeller();
   /** The last state of the hub. Only shown, never decided from. */
   #told: StateMessage | undefined;
@@ -80,14 +92,21 @@ export class Parts {
       problem: () => chrome.runtime.lastError?.message ?? "",
       hello,
       hear: (message) => this.#hear(message),
-      status: () => void this.panels.refresh(),
-      welcomed: (state) => this.session.welcomed(state),
+      status: (status) => {
+        if (status !== "connected") this.#decisions.lost();
+        void this.panels.refresh();
+      },
+      welcomed: (state) => {
+        this.#decisions.connected();
+        this.session.welcomed(state);
+      },
     });
     const frames = new Frames();
     const camera = new Camera({
       mayShoot: (tabId) => mayShoot(memory, tabId),
       look: (tabId) => frames.look(tabId),
       capture: (windowId) => chrome.tabs.captureVisibleTab(windowId, { format: "png" }),
+      showSign,
       colours: COLOURS,
     });
     const desk: Desk = {
@@ -95,7 +114,7 @@ export class Parts {
       hub: this.hub,
       frames,
       camera,
-      album: new Album(),
+      album: this.album,
       catchUp: () => catchUp(memory, this.requests),
     };
     this.#marks = new MarkKeeper(desk);
@@ -145,7 +164,8 @@ export class Parts {
       start: (tabId, origin) => this.session.start(tabId, origin),
       talk: (about) => this.talk.start(about),
       stopTalking: (how) => void this.talk.stop(how),
-      take: (message) => this.#fromPanel(message),
+      take: (message, beside) => this.#fromPanel(message, beside),
+      use: (tabId) => this.session.use(tabId),
       changed: (count) => {
         this.#panelCount = count;
         void this.memory.ready.then(() => this.show());
@@ -156,8 +176,8 @@ export class Parts {
     });
   }
 
-  #fromPanel(message: OtherFromPanel): void {
-    if (message.type === "send") this.#send(message.message);
+  #fromPanel(message: OtherFromPanel, beside: number | undefined): void {
+    if (message.type === "send") this.#send(message.message, beside);
     else if (message.type === "stop") void this.session.stop();
     else if (message.type === "point") {
       if (this.memory.now.session) this.memory.change({ pointing: message.on });
@@ -167,9 +187,15 @@ export class Parts {
   }
 
   /** A panel sends decisions and typed remarks. Everything else is the worker's own to say. */
-  #send(message: FromSurface): void {
-    if (message.type === "decision") this.hub.send(message satisfies Decision);
-    else if (message.type === "remark") this.#after.typed(message);
+  #send(message: FromSurface, beside: number | undefined): void {
+    if (message.type === "decision") this.#decide(message);
+    else if (message.type === "remark") this.#after.typed(message, beside);
+  }
+
+  /** Noted first, because a line that has just broken says nothing about it. */
+  #decide(decision: Decision): void {
+    this.#decisions.made(decision);
+    this.hub.send(decision);
   }
 
   /** A sentence may still be on its way when the person begins to talk or stops the session. */
@@ -194,5 +220,6 @@ export class Parts {
     }
     if (message.type === "draft") this.#after.drafted(message.draft);
     this.panels.say(message);
+    this.#decisions.heard(message);
   }
 }

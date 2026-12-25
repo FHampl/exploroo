@@ -6,6 +6,7 @@ import { type Colours, paint, type Shot } from "./paint.js";
 export const REASONS = {
   off: "No session is on, so nothing may be captured.",
   notHere: "The page in front is not part of this session.",
+  movedOn: "The page changed before its picture could be taken.",
   notInFront: "The tab of this session is not in front.",
   noGrant:
     "The browser gives no picture of this site yet. Press the Exploroo icon in the toolbar, or its shortcut, once on this page. After that pictures work here.",
@@ -17,11 +18,18 @@ export const REASONS = {
 
 export type Taken = { ok: true; shot: Shot } | { ok: false; reason: string };
 
+export interface InFront {
+  windowId: number;
+  address: string;
+}
+
 export interface CameraWork {
   /** Why no picture may be taken of this tab now, or the window it is in. */
-  mayShoot(tabId: number): Promise<{ windowId: number } | { reason: string }>;
+  mayShoot(tabId: number): Promise<InFront | { reason: string }>;
   look(tabId: number): Promise<Look | undefined>;
   capture(windowId: number): Promise<string>;
+  /** Exploroo's own sign on the page. Ends when it is really gone from the screen. */
+  showSign(tabId: number, isShown: boolean): Promise<void>;
   colours: Colours;
 }
 
@@ -44,32 +52,39 @@ export class Camera {
   }
 
   shoot(tabId: number): Promise<Taken> {
-    const next = this.#last.then(() => this.#shoot(tabId)).catch(() => refuse(REASONS.failed));
+    // Looked up now, because this may wait for another picture while the person goes on to the next page.
+    const asked = this.#work.mayShoot(tabId).catch(() => ({ reason: REASONS.failed }));
+    const next = this.#last
+      .then(async () => this.#shoot(tabId, await asked))
+      .catch(() => refuse(REASONS.failed));
     this.#last = next;
     return next;
   }
 
-  async #shoot(tabId: number): Promise<Taken> {
+  async #shoot(tabId: number, asked: InFront | { reason: string }): Promise<Taken> {
+    if ("reason" in asked) return refuse(asked.reason);
     for (let left = TRIES; left > 0; left--) {
-      const taken = await this.#try(tabId, left === 1);
+      const taken = await this.#try(tabId, asked.address, left === 1);
       if (taken) return taken;
     }
     return refuse(REASONS.moving);
   }
 
   /** `undefined` when the page moved. The picture is thrown away then. */
-  async #try(tabId: number, isLast: boolean): Promise<Taken | undefined> {
+  async #try(tabId: number, address: string, isLast: boolean): Promise<Taken | undefined> {
     await pause(Math.max(0, this.#tookAt + BETWEEN_MS - Date.now()));
     const may = await this.#work.mayShoot(tabId);
     if ("reason" in may) return refuse(may.reason);
+    if (may.address !== address) return refuse(REASONS.movedOn);
     const before = await this.#work.look(tabId);
     if (!before) return refuse(REASONS.noLayer);
     this.#tookAt = Date.now();
-    const answer = await this.#capture(may.windowId);
+    const answer = await this.#withoutSign(tabId, () => this.#capture(may.windowId));
     if ("reason" in answer) return refuse(answer.reason);
     const [after, still] = await Promise.all([this.#work.look(tabId), this.#work.mayShoot(tabId)]);
     // Another tab may have come to the front, and then the picture shows that one.
     if ("reason" in still) return refuse(still.reason);
+    if (still.address !== address) return refuse(REASONS.movedOn);
     if (!after || still.windowId !== may.windowId) return undefined;
     const isSafe = isSameLook(before, after) || (isLast && hidesNothing(before) && hidesNothing(after));
     if (!isSafe) return undefined;
@@ -80,6 +95,15 @@ export class Camera {
       marks: marksIn(before),
     };
     return { ok: true, shot: await paint(raw, this.#work.colours) };
+  }
+
+  async #withoutSign<T>(tabId: number, work: () => Promise<T>): Promise<T> {
+    await this.#work.showSign(tabId, false);
+    try {
+      return await work();
+    } finally {
+      await this.#work.showSign(tabId, true);
+    }
   }
 
   async #capture(windowId: number): Promise<{ dataAddress: string } | { reason: string }> {

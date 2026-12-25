@@ -10,7 +10,10 @@ export interface PanelWork {
   start(tabId: number, origin: string): Promise<StartResult>;
   talk(about: AnswerTo | undefined): Promise<TalkResult>;
   stopTalking(how: "send" | "throw-away"): void;
-  take(message: OtherFromPanel): void;
+  /** `beside` is the tab in the panel's own window, when it may be named. */
+  take(message: OtherFromPanel, beside: number | undefined): void;
+  /** The person does something in this panel, so its own window is the one that counts. */
+  use(tabId: number): void;
   /** A panel has come or gone. */
   changed(count: number): void;
   opened(): void;
@@ -19,9 +22,17 @@ export interface PanelWork {
   present(): ToPanel[];
 }
 
+/** An approval or a setting can be pressed in any window. A remark is about the page beside it. */
+function isAboutPage(message: FromPanel): boolean {
+  if (message.type === "send") return message.message.type === "remark";
+  return message.type === "talk" || message.type === "stop-talking" || message.type === "point";
+}
+
 interface Panel {
   port: chrome.runtime.Port;
   windowId?: number;
+  /** The tab this panel was last told of. What it sends is about that one. */
+  beside?: number | undefined;
   /** The last message of each kind, so that nothing is told twice. */
   told: Map<ToPanel["type"], string>;
   isTalking: boolean;
@@ -62,7 +73,9 @@ export class Panels {
   async #refresh(panel: Panel): Promise<void> {
     if (panel.windowId === undefined) return;
     for (const message of this.#work.present()) this.#tell(panel, message);
-    this.#tell(panel, { type: "page", ...(await this.#work.pageIn(panel.windowId)) });
+    const tab = await this.#work.pageIn(panel.windowId);
+    panel.beside = tab.page?.tabId;
+    this.#tell(panel, { type: "page", ...tab });
   }
 
   #tell(panel: Panel, message: ToPanel): void {
@@ -84,6 +97,7 @@ export class Panels {
     }
     if (message.type === "start")
       return this.#answer(panel, message.id, await this.#work.start(message.tabId, message.origin));
+    if (panel.beside !== undefined && isAboutPage(message)) this.#work.use(panel.beside);
     if (message.type === "talk") {
       panel.isTalking = true;
       return this.#answer(panel, message.id, await this.#work.talk(message.about));
@@ -92,6 +106,6 @@ export class Panels {
       panel.isTalking = false;
       return this.#work.stopTalking(message.how);
     }
-    this.#work.take(message);
+    this.#work.take(message, panel.beside);
   }
 }

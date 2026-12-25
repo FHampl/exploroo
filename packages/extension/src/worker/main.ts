@@ -9,7 +9,7 @@ const PANEL_PAGE = "panel.html";
 
 const parts = new Parts();
 const { memory, session, panels, talk, microphone, welcome, requests, pages } = parts;
-const { ready } = memory;
+const ready = Promise.all([memory.ready, parts.album.ready]).then(() => undefined);
 
 /** The panel must open within the click itself. The same click lets us take pictures of this page. */
 function openPanel(tab: chrome.tabs.Tab | undefined): void {
@@ -20,7 +20,11 @@ function openPanel(tab: chrome.tabs.Tab | undefined): void {
 chrome.action.onClicked.addListener(openPanel);
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === "open-panel") openPanel(tab);
-  if (command === "toggle-talk") void ready.then(() => talk.toggle());
+  if (command === "toggle-talk")
+    void ready.then(() => {
+      if (tab?.id !== undefined) session.use(tab.id);
+      talk.toggle();
+    });
 });
 
 chrome.runtime.onConnect.addListener((port) => {
@@ -45,6 +49,13 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
   void ready.then(() => {
     session.use(tabId);
     return panels.refresh();
+  });
+});
+chrome.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId === chrome.windows.WINDOW_ID_NONE) return;
+  void ready.then(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, windowId }).catch(() => []);
+    if (tab?.id !== undefined) session.use(tab.id);
   });
 });
 chrome.tabs.onUpdated.addListener((tabId, { status, url, title }) => {

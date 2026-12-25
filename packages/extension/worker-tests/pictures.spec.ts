@@ -101,3 +101,114 @@ test("[SEC-1.a] no picture is taken of another tab", async ({ started }) => {
   await other.bringToFront();
   expect(await hub.need({ kind: "picture" })).toMatchObject({ kind: "missing" });
 });
+
+test("[CTX-3.a] a remark of before is never given the picture of now, and keeps its own through a stopped worker", async ({
+  started,
+}) => {
+  const { hub, app, sites } = started;
+  const panel = await startSession(started);
+  await panel.getByRole("textbox").fill("about the shop");
+  await panel.keyboard.press("Enter");
+  const { id } = await hub.wait((m) => m.type === "remark" && m.phase === "end" && m);
+  const first = await hub.need({ kind: "picture", remarkId: id });
+  if (first.type !== "evidence" || first.kind !== "picture") throw new Error(JSON.stringify(first));
+  await app.waitForTimeout(500);
+  await app.goto(`${sites.a}/inner.html`);
+  const before = hub.connections;
+  await started.stopWorker();
+  await expect.poll(() => hub.connections).toBe(before + 1);
+  const again = await hub.need({ kind: "picture", remarkId: id });
+  expect(again).toMatchObject({ kind: "picture", width: first.width, height: first.height });
+  if (again.type !== "evidence" || again.kind !== "picture") return;
+  await writeFile(shot("picture-after-stop"), again.data, "base64");
+  const difference = await app.evaluate(
+    async (pictures) => {
+      const [one, two] = await Promise.all(
+        pictures.map(async (data) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+          const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d");
+          canvas?.drawImage(image, 0, 0);
+          return canvas?.getImageData(0, 0, image.width, image.height).data ?? [];
+        }),
+      );
+      let far = 0;
+      for (let at = 0; at < (one?.length ?? 0); at += 1)
+        if (Math.abs((one?.[at] ?? 0) - (two?.[at] ?? 0)) > 60) far += 1;
+      return far / (one?.length || 1);
+    },
+    [first.data, again.data],
+  );
+  expect(difference).toBeLessThan(0.005);
+  expect(await hub.need({ kind: "picture", remarkId: "never-pictured" })).toMatchObject({
+    kind: "missing",
+    reason: expect.stringContaining("no picture of that remark"),
+  });
+});
+
+test("[CTX-1.a][CTX-3.a] with two windows, a remark is about the page beside its own panel", async ({
+  started,
+}) => {
+  const { hub, app, context, cdp, sites } = started;
+  const panel = await startSession(started);
+  const opened = context.waitForEvent("page");
+  await cdp.send("Target.createTarget", { url: `${sites.a}/inner.html`, newWindow: true });
+  const other = await opened;
+  await other.waitForLoadState();
+  const beside = await started.openPanel(other);
+  await beside.getByRole("button", { name: "Add this tab" }).click();
+  await expect(beside.getByRole("textbox")).toBeEnabled();
+  for (const [index, one] of [
+    { panel, page: app, name: "shop.html" },
+    { panel: beside, page: other, name: "inner.html" },
+    { panel, page: app, name: "shop.html" },
+  ].entries()) {
+    await one.panel.getByRole("textbox").fill(`remark ${index}`);
+    await one.panel.getByRole("textbox").press("Enter");
+    const end = await hub.wait(
+      (m) => m.type === "remark" && m.phase === "end" && m.text === `remark ${index}` && m,
+    );
+    const begin = await hub.wait((m) => m.type === "remark" && m.phase === "begin" && m.id === end.id && m);
+    expect(begin.place.address).toBe(`${sites.a}/${one.name}`);
+    const at = hub.heard.indexOf(begin);
+    const steps = hub.heard.slice(0, at).flatMap((m) => (m.type === "journey" ? m.steps : []));
+    expect(steps.at(-1)?.place.address).toBe(`${sites.a}/${one.name}`);
+    const picture = await hub.need({ kind: "picture", remarkId: end.id });
+    if (picture.type !== "evidence" || picture.kind !== "picture") throw new Error(JSON.stringify(picture));
+    await writeFile(shot(`window-${index}`), picture.data, "base64");
+    // The shop has more to paint over than the other page.
+    expect(picture.masked).toBe(one.name === "shop.html" ? 3 : 1);
+  }
+});
+
+test("[CTX-3.a][TLK-1.d] Exploroo's sign is not in the picture, and is back on the page after it", async ({
+  started,
+}) => {
+  const { hub, app, sites } = started;
+  await app.goto(`${sites.a}/inner.html`);
+  await startSession(started);
+  await app.evaluate(() => {
+    document.body.replaceChildren();
+    document.documentElement.style.background = "rgb(255, 0, 255)";
+    document.body.style.background = "rgb(255, 0, 255)";
+  });
+  hub.tell("thinking");
+  await app.waitForTimeout(400);
+  const colours = (data: string) =>
+    app.evaluate(async (address) => {
+      const image = await createImageBitmap(await (await fetch(address)).blob());
+      const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d");
+      canvas?.drawImage(image, 0, 0);
+      const pixels = canvas?.getImageData(0, 0, image.width, image.height).data ?? [];
+      let other = 0;
+      for (let at = 0; at < pixels.length; at += 4)
+        if (pixels[at] !== 255 || pixels[at + 1] !== 0 || pixels[at + 2] !== 255) other += 1;
+      return other;
+    }, `data:image/png;base64,${data}`);
+  const seen = async () => colours((await app.screenshot()).toString("base64"));
+  expect(await seen()).toBeGreaterThan(200);
+  const picture = await hub.need({ kind: "picture" });
+  if (picture.type !== "evidence" || picture.kind !== "picture") throw new Error(JSON.stringify(picture));
+  await writeFile(shot("picture-without-sign"), picture.data, "base64");
+  expect(await colours(picture.data)).toBe(0);
+  expect(await seen()).toBeGreaterThan(200);
+});

@@ -132,6 +132,38 @@ test("[SPD-3.c] a remark that was thrown away does not come back", () => {
   expect(ports[1]?.sent).toHaveLength(1);
 });
 
+const settles = { type: "reply", from: "you", text: "", final: true, aloud: false, problem: false };
+
+test("[SPD-3.c] a refused or empty remark is settled too, and an answer settles only itself", () => {
+  const { line, ports, fail } = rig();
+  line.want(true);
+  ports[0]?.say(STATE);
+  for (const id of ["refused", "asked", "answer"]) line.send({ ...begin, id });
+  ports[0]?.say({ ...settles, id: "said-refused", gone: true });
+  for (const id of ["refused", "asked", "answer"]) line.send({ ...end, id });
+  ports[0]?.say({ ...settles, id: "said-answer", remarkId: "asked" });
+  ports[0]?.say({ ...settles, id: "said-asked", final: false });
+  fail("Native host has exited.");
+  vi.advanceTimersByTime(250);
+  ports[1]?.say(STATE);
+  expect(ports[1]?.sent.slice(1)).toEqual([
+    { ...begin, id: "asked" },
+    { ...end, id: "asked" },
+  ]);
+});
+
+test("[SPD-3.c] thirty remarks made without a hub all arrive", () => {
+  const { line, ports } = rig();
+  line.want(true);
+  const ids = Array.from({ length: 30 }, (_, index) => `r${index}`);
+  for (const id of ids) {
+    line.send({ ...begin, id });
+    line.send({ ...end, id });
+  }
+  ports[0]?.say(STATE);
+  expect(ports[0]?.sent).toHaveLength(61);
+});
+
 test("[SPD-3.d] nobody needs the hub, so it is left after a moment", () => {
   const { line, ports, statuses } = rig();
   line.want(true);

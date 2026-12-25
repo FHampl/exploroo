@@ -48,6 +48,8 @@ export function samplesOf(heard: readonly FromSurface[], id: string): Float32Arr
 const WINDOW = RATE / 10;
 /** On a very busy computer the browser itself slips by one of its buffers of 10 ms. A piece of ours is 100 ms. */
 const SLIP = RATE / 40;
+/** 5 ms. The tenth of a second with a slip in it agrees less, and says nothing about ours. */
+const SAME = RATE / 200;
 
 /** Where in the file the loudest agreement with this part lies, in samples, and how good it is. */
 function placeOf(part: Float32Array): { shift: number; likeness: number } {
@@ -73,7 +75,7 @@ export interface Heard {
   leadMs: number;
   /** Moments at which the sound jumps against the file, with how far. A gap is positive, a repetition negative. */
   jumps: { atMs: number; byMs: number }[];
-  /** The worst agreement of any tenth of a second, apart from those the file's own end falls into. */
+  /** The worst agreement of any tenth of a second, apart from those with a slip or the file's own end in them. */
   worst: number;
 }
 
@@ -82,18 +84,22 @@ export function follow(samples: Float32Array): Heard {
   const start = samples.findIndex((one) => Math.abs(one) > 0.02);
   const heard: Heard = { leadMs: (start / RATE) * 1000, jumps: [], worst: 1 };
   const whole = RATE * SECONDS;
-  let before: number | undefined;
+  const parts: { at: number; lies: number | undefined; likeness: number }[] = [];
   for (let at = start + WINDOW; at + WINDOW <= samples.length; at += WINDOW) {
     const { shift, likeness } = placeOf(samples.subarray(at, at + WINDOW));
-    if (shift > whole - 2 * WINDOW || shift < WINDOW) {
-      before = undefined;
-      continue;
-    }
-    heard.worst = Math.min(heard.worst, likeness);
-    const now = shift - at;
-    const off = before === undefined ? 0 : now - before;
-    if (Math.abs(off) > SLIP) heard.jumps.push({ atMs: (at / RATE) * 1000, byMs: (off / RATE) * 1000 });
-    before = now;
+    const isAtEnd = shift > whole - 2 * WINDOW || shift < WINDOW;
+    parts.push({ at, lies: isAtEnd ? undefined : shift - at, likeness });
+  }
+  const off = (index: number) => {
+    const [before, now] = [parts[index - 1]?.lies, parts[index]?.lies];
+    return before === undefined || now === undefined ? 0 : now - before;
+  };
+  for (const [index, { at, lies, likeness }] of parts.entries()) {
+    const by = off(index);
+    if (Math.abs(by) > SLIP) heard.jumps.push({ atMs: (at / RATE) * 1000, byMs: (by / RATE) * 1000 });
+    // A slip late in one part is seen only in the next.
+    const isSteady = Math.abs(by) < SAME && Math.abs(off(index + 1)) < SAME;
+    if (lies !== undefined && isSteady) heard.worst = Math.min(heard.worst, likeness);
   }
   return heard;
 }

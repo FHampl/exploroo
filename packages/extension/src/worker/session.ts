@@ -183,7 +183,11 @@ export class Session {
     const tab = session.tabs.find(({ id }) => id === tabId);
     if (!tab) return;
     this.#parts.memory.changeSession({ currentTab: tabId });
-    if (tab.place && tab.view) this.#isAt(tab.place, tab.view);
+    if (!tab.place || !tab.view) return;
+    this.#isAt(tab.place, tab.view);
+    // The page itself does not notice that the person is back, and the path must end where a remark is made.
+    const step = { at: Date.now(), kind: "open", place: tab.place } as const;
+    this.#parts.hub.send({ type: "journey", steps: [step], trouble: [] });
   }
 
   /** A link that opens a covered page in a new tab leads the session there. An empty new tab is the person's own. */

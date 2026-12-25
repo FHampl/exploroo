@@ -27,6 +27,7 @@ export interface Cut {
 }
 
 const PNG = "image/png";
+const PACKED = "image/webp";
 const THUMBNAIL = { longSide: 360, longest: 60_000, qualities: [0.75, 0.5, 0.3, 0.1] };
 const PIECE = 0x8000;
 
@@ -124,6 +125,17 @@ async function thumbnailOf(picture: OffscreenCanvas): Promise<string | undefined
   }
   return undefined;
 }
+
+/** Much smaller, and still sharp enough to read. What was painted over is painted over in here too. */
+export async function pack({ picture }: Shot): Promise<string> {
+  const whole = await createImageBitmap(picture);
+  const canvas = new OffscreenCanvas(whole.width, whole.height);
+  pen(canvas).drawImage(whole, 0, 0);
+  whole.close();
+  return base64Of(await canvas.convertToBlob({ type: PACKED, quality: 0.9 }));
+}
+
+export const unpack = (packed: string): Blob => new Blob([bytesOf(packed)], { type: PACKED });
 
 /** The part around the marks. Without any the whole window. */
 export async function cut(shot: Shot, boxes: readonly Box[], longSide: number): Promise<Cut> {

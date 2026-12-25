@@ -8,6 +8,7 @@ export interface FrameAt {
 }
 
 const ANSWER_MS = 1500;
+const SIGN_MS = 300;
 
 /** `undefined` when it takes longer or fails. */
 export function within<T>(ms: number, work: Promise<T>): Promise<T | undefined> {
@@ -22,6 +23,14 @@ export const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 /** The answer is unchecked: read it with `wire/check.ts`. */
 export function askFrame({ tabId, frameId }: FrameAt, message: ToPage & { type: keyof PageAnswers }) {
   return within<unknown>(ANSWER_MS, chrome.tabs.sendMessage(tabId, message, { frameId }));
+}
+
+/** A page that does not answer soon has its sign in the picture, which is better than no picture. */
+export async function showSign(tabId: number, shown: boolean): Promise<void> {
+  await within(
+    SIGN_MS,
+    chrome.tabs.sendMessage(tabId, { type: "sign", shown } satisfies ToPage, { frameId: 0 }),
+  );
 }
 
 /** Ends when the frame has done it, so that what is sent next cannot overtake it. */

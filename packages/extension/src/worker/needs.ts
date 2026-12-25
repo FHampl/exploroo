@@ -9,6 +9,8 @@ import { cut, type Shot } from "./paint.js";
 
 /** The longest side of a picture an AI gets (CTX-3.c). */
 const LONGEST = 1000;
+const NO_PICTURE =
+  "There is no picture of that remark any more. The page may look different now, so none was taken instead.";
 const NO_MARK = "That mark is no longer on the page.";
 const NO_OUTLINE = "The page in front is not part of this session, or it did not answer.";
 
@@ -43,6 +45,7 @@ export class Needs {
     const found = await this.#shotFor(remarkId, markNumber);
     if ("reason" in found) return this.#missing(need, found.reason);
     const { shot } = found;
+    if (remarkId) this.#desk.album.given(remarkId);
     const boxes = shot.marks.filter(({ number }) => markNumber === undefined || number === markNumber);
     if (markNumber !== undefined && boxes.length === 0) return this.#missing(need, NO_MARK);
     const wanted = Math.min(need.longSide, LONGEST);
@@ -62,7 +65,10 @@ export class Needs {
     };
   }
 
-  /** The picture taken with the remark. Only without one a new picture of the page as it is now. */
+  /**
+   * The picture taken with the remark. Later the page may show something else, and a wrong picture is worse than none.
+   * Asked for no remark in particular, the page as it is now.
+   */
   async #shotFor(
     remarkId: string | undefined,
     markNumber: number | undefined,
@@ -72,10 +78,7 @@ export class Needs {
       await album.settled(remarkId);
       const numbers = markNumber === undefined ? this.#numbersOf(remarkId) : [markNumber];
       const shot = album.best(remarkId, numbers);
-      if (shot) return { shot };
-      const reason = album.reason(remarkId);
-      // Later the page may show something else, and a wrong picture is worse than none.
-      if (reason) return { reason };
+      return shot ? { shot } : { reason: album.reason(remarkId) ?? NO_PICTURE };
     }
     const { session } = memory.now;
     if (!session) return { reason: REASONS.off };

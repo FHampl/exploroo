@@ -21,7 +21,8 @@ const WAITS_MS = [250, 500, 1000, 2000, 5000];
 /** So a panel that is opened again at once does not start the hub twice. */
 const LEAVE_AFTER_MS = 1000;
 const MOST_WAITING = 300;
-const MOST_UNCONFIRMED = 5;
+/** Losing one silently is worse than sending many again. */
+const MOST_UNCONFIRMED = 100;
 /** A hub that ends this often without a word cannot start: its Node is gone, or its files are. */
 const SILENT_ENDS = 3;
 const NOT_INSTALLED = /not found|forbidden/i;
@@ -37,7 +38,7 @@ export class HubLine {
   #leave: ReturnType<typeof setTimeout> | undefined;
   #status: LinkStatus = "connecting";
   #waiting: FromSurface[] = [];
-  /** Remarks the hub has not confirmed. A new connection gets them whole. The hub skips what it already has. */
+  /** Remarks the hub has not written down yet. A new connection gets them whole. The hub skips what it already has. */
   readonly #unconfirmed = new Map<string, Remark[]>();
 
   constructor(work: HubWork) {
@@ -123,12 +124,9 @@ export class HubLine {
     this.#tell("connected");
   }
 
-  /** The words came back, so the hub has the whole remark. An answer comes back under the remark it answers. */
-  #confirm({ id, remarkId }: { id: string; remarkId?: string | undefined }): void {
-    for (const [known, messages] of this.#unconfirmed) {
-      const hasEnded = messages.some(({ phase }) => phase === "end");
-      if (hasEnded && (remarkId === known || id.includes(known))) this.#unconfirmed.delete(known);
-    }
+  /** The words come back once they are written down, or empty when the hub did not take them. An answer names itself. */
+  #confirm({ id }: { id: string }): void {
+    for (const known of this.#unconfirmed.keys()) if (id.includes(known)) this.#unconfirmed.delete(known);
   }
 
   #lost(problem: string): void {

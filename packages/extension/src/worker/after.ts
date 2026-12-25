@@ -1,5 +1,6 @@
 /** What happens to marks once their remark is sent: typed remarks, and the look that follows the draft's kind. */
 import type { Draft, FromSurface } from "@exploroo/protocol";
+import { REASONS } from "./camera.js";
 import type { Desk, MarkKeeper } from "./marks.js";
 import { tellFrame } from "./pages.js";
 
@@ -17,10 +18,17 @@ export class Afterwards {
   /** Keeps a remark's messages in order while a mark's place in the window is still being found. */
   #last: Promise<void> = Promise.resolve();
 
-  /** The panel names and sends a typed remark. Its pictures were taken under another name. */
-  typed(remark: Remark): void {
-    const { memory, album, camera, hub } = this.#desk;
-    const { capture, session } = memory.now;
+  /** The page a typed remark is about, by the remark's id, from its begin to its end. */
+  readonly #addresses = new Map<string, string>();
+
+  /**
+   * The panel names and sends a typed remark. Its pictures were taken under another name.
+   * `beside` is the tab in the panel's own window.
+   */
+  typed(remark: Remark, beside: number | undefined): void {
+    const { memory, album, hub } = this.#desk;
+    const { capture } = memory.now;
+    if (remark.phase === "begin") this.#addresses.set(remark.id, remark.place.address);
     const open = capture?.mode === "text" ? capture : undefined;
     if (remark.phase === "begin" && open) {
       album.rename(open.key, remark.id);
@@ -35,10 +43,21 @@ export class Afterwards {
     });
     if (remark.phase !== "end") return;
     const numbers = open?.marks.map(({ number }) => number) ?? [];
-    if (session && (numbers.length === 0 || !album.showsAll(remark.id, numbers)))
-      album.add(remark.id, camera.shoot(session.currentTab));
+    if (numbers.length === 0 || !album.showsAll(remark.id, numbers)) this.#portray(remark.id, beside);
+    this.#addresses.delete(remark.id);
     if (open?.key === remark.id)
       memory.change({ capture: undefined, settled: { remarkId: remark.id, spots: open.spots } });
+  }
+
+  /** Beside a page outside the session the remark is about the last one inside, which may still be seen elsewhere. */
+  #portray(id: string, beside: number | undefined): void {
+    const { memory, album, camera } = this.#desk;
+    const tabs = memory.now.session?.tabs ?? [];
+    const address = this.#addresses.get(id);
+    const tab =
+      tabs.find((one) => one.id === beside) ?? tabs.find(({ place }) => place && place.address === address);
+    const refused = { ok: false, reason: REASONS.notInFront } as const;
+    album.add(id, tab ? camera.shoot(tab.id) : Promise.resolve(refused));
   }
 
   /** The typed remark was sent or dropped. After sending, its marks wait for their picture. */
