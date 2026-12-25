@@ -1,6 +1,7 @@
 /** `pnpm live <ai>`: the whole way with a real AI on the demo app, in a throwaway home and profile. Costs a little. */
 /*
- * `--set=pointing` takes the pointing samples, `--only=a,b` some of a set, `--voice` speaks one remark from a recording,
+ * `--set=pointing` takes the pointing samples, `--only=a,b` some of a set, `--voice` speaks one remark from a
+ * recording, or two in one breath with `--only=two-in-one`,
  * `--connector` approves every draft into the fake tracker, `--edge` takes the installed Edge.
  */
 import { execFileSync } from "node:child_process";
@@ -8,6 +9,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync }
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { judge, outcomeOf, present, questionIn, takeDrafts } from "./live-drafts.mjs";
+import { judgeVoice, marksOf, recordingFor, speak } from "./live-voice.mjs";
 
 const [ai, ...options] = process.argv.slice(2);
 const has = (name) => options.includes(`--${name}`);
@@ -43,33 +45,18 @@ function ownCodex() {
 const only = given("only")?.split(",");
 const isWanted = ({ id }) => !only || only.includes(id);
 const isPointing = given("set") === "pointing";
+const spoken = only?.includes("two-in-one") ? "two-in-one" : "wrong-total";
 
 function faultJobs() {
   const voice = has("voice");
   return testkit.FAULTS.filter(isWanted)
-    .filter(({ id }) => !voice || id === "wrong-total")
+    .filter(({ id }) => !voice || id === spoken)
     .map((fault) => ({
       ...fault,
       expected: fault.title,
       rule: { kinds: fault.kinds, holds: fault.holds, count: fault.drafts },
-      make: (tester) => (voice ? speak(tester) : tester.compose(fault.say)),
+      make: (tester) => (voice ? speak(tester, fault.id) : tester.compose(fault.say)),
     }));
-}
-
-/** Holds the button, and clicks while the recording says "this total". */
-async function speak(tester) {
-  await tester.button("Hold to talk").hover();
-  await tester.panel.mouse.down();
-  await tester.panel
-    .getByText(/go ahead|hears you|not heard/i)
-    .first()
-    .waitFor();
-  await tester.app.locator("#total").click();
-  await tester.panel
-    .getByText(/the quote/i)
-    .first()
-    .waitFor({ timeout: 30_000 });
-  await tester.panel.mouse.up();
 }
 
 const FRAMES = { pax: "Passenger details", pay: "Payment form" };
@@ -140,6 +127,11 @@ async function play(tester, job, home) {
   if (!has("voice")) await tester.field.press("Enter");
   const outcome = await outcomeOf(panel, before);
   await panel.screenshot({ path: `${picturesOf(job.id)}-panel.png`, fullPage: true });
+  const said = outcome.answers.at(-1);
+  const isAloud = await panel.getByText("Exploroo, said aloud").first().isVisible();
+  const spokenProblems = has("voice")
+    ? judgeVoice({ said, isAloud, marked: marksOf(home) }, job.rule.count)
+    : [];
   const question = questionIn(outcome);
   if (question) await panel.getByRole("button", { name: "Skip it" }).click();
   if (question) await outcomeOf(panel, await present(panel));
@@ -148,9 +140,9 @@ async function play(tester, job, home) {
     await panel.getByRole("article").getByRole("button", { name, exact: true }).click();
     if (has("connector")) await panel.getByRole("button", { name: "Approve" }).waitFor({ state: "detached" });
   });
-  const problems = judge(drafts, job.rule, question);
+  const problems = [...judge(drafts, job.rule, question), ...spokenProblems];
   if (has("connector") && home.tracked.length === 0) problems.push("nothing reached the tracker");
-  tell(job, { ...outcome, drafts, problems, said: outcome.answers.at(-1) });
+  tell(job, { ...outcome, drafts, problems, said });
   return { id: job.id, problems, question, times: outcome.times };
 }
 
@@ -179,7 +171,9 @@ async function openDesk() {
     hosts: { shop: "shop.test", billing: "billing.test" },
     ...(isPointing ? { pages: testkit.pointingPages() } : {}),
   });
-  const args = has("voice") ? microphone(join(home.folder, "test", "voice.wav"), "Samantha-1") : [];
+  const args = has("voice")
+    ? microphone(join(home.folder, "test", "voice.wav"), recordingFor(spoken, join(home.folder, "test")))
+    : [];
   if (has("voice")) await linkVoice(home);
   const desk = new Desk(home, demo, { args });
   const { output } = await home.command("setup", "--yes", "--profile", desk.profile);

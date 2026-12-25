@@ -33,3 +33,26 @@ export async function hasBar(page: Page, picture: Buffer | undefined): Promise<b
     return rows.some((_, y) => y + high <= rows.length && rows.slice(y, y + high).every(Boolean));
   }, input);
 }
+
+/** The longer side of a picture that an AI was given, and how many of its dots are as red as the pen of the marks. */
+export async function sizeAndRed(
+  page: Page,
+  picture: { format: string; data: string } | undefined,
+): Promise<{ long: number; red: number }> {
+  if (!picture) throw new Error("The AI got no picture.");
+  return page.evaluate(async ({ format, data }) => {
+    const image = new Image();
+    image.src = `data:${format};base64,${data}`;
+    await image.decode();
+    const pen = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    if (!pen) throw new Error("This page cannot look at pictures.");
+    pen.drawImage(image, 0, 0);
+    const { data: dots } = pen.getImageData(0, 0, image.width, image.height);
+    let red = 0;
+    for (let at = 0; at < dots.length; at += 4) {
+      const [r = 0, g = 0, b = 0] = dots.subarray(at, at + 3);
+      if (r > 150 && g < 90 && b < 80) red += 1;
+    }
+    return { long: Math.max(image.width, image.height), red };
+  }, picture);
+}

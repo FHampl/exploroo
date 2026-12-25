@@ -33,11 +33,16 @@ export interface Script {
   connector?: { name: string; command: string; args: string[] };
 }
 
+export interface NotedPicture {
+  format: string;
+  data: string;
+}
+
 /** One line of the record: what the AI was given and what came back. */
 export type Noted =
   | { kind: "started"; pid: number }
-  | { kind: "prompt"; text: string; picture?: { format: string; data: string } }
-  | { kind: "answer"; tool: string; ok: boolean; text: string }
+  | { kind: "prompt"; text: string; picture?: NotedPicture }
+  | { kind: "answer"; tool: string; ok: boolean; text: string; picture?: NotedPicture }
   | { kind: "permission"; tool: string; allowed: boolean };
 
 export const readScript = (path: string): Script => JSON.parse(readFileSync(path, "utf8"));

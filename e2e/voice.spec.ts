@@ -50,6 +50,28 @@ test.describe("in the browser", () => {
     expect(home.files().some(({ bytes }) => bytes.includes("RIFF"))).toBe(false);
   });
 
+  for (const [when, isEarly] of [
+    ["was resting on before the talk", true],
+    ["came to rest on as the talk began", false],
+  ] as const) {
+    test(`[TLK-4.b] without a click, a spoken this takes what the pointer ${when}`, async ({ desk }) => {
+      const tester = await desk.start("new-order.html");
+      await ready(desk.home, tester);
+      const total = tester.app.locator("#total");
+      if (isEarly) await total.hover();
+      await tester.button("Hold to talk").hover();
+      await tester.panel.mouse.down();
+      await expect(tester.panel.getByRole("banner").getByText("listening", { exact: true })).toBeVisible();
+      if (!isEarly) await total.hover();
+      await expect(tester.panel.getByText(/the quote/i).first()).toBeVisible();
+      await tester.panel.mouse.up();
+      await expect(tester.cards.first()).toBeVisible();
+      const card = desk.home.noted("prompt").at(-1)?.text.split("\nRemark ").at(-1);
+      expect(card).toMatch(/The person: This \[1\] total does not match the quote/i);
+      expect(card).toContain("#total");
+    });
+  }
+
   test("[TLK-1.a] Esc throws the spoken remark away", async ({ desk }) => {
     const tester = await desk.start("new-order.html");
     await ready(desk.home, tester);

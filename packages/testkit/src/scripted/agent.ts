@@ -4,7 +4,16 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { type Card, type Move, movesFor, type Noted, readCard, readScript, toolCall } from "./script.js";
+import {
+  type Card,
+  type Move,
+  movesFor,
+  type Noted,
+  type NotedPicture,
+  readCard,
+  readScript,
+  toolCall,
+} from "./script.js";
 
 interface Block {
   type: string;
@@ -42,6 +51,11 @@ async function open(start: Start): Promise<Client> {
 const textOf = (answer: unknown) =>
   ((answer as { content?: Block[] }).content ?? []).map(({ text = "" }) => text).join("\n");
 
+function pictureIn(blocks: Block[]): { picture?: NotedPicture } {
+  const image = blocks.find(({ type }) => type === "image");
+  return image ? { picture: { format: image.mimeType ?? "", data: image.data ?? "" } } : {};
+}
+
 const update = (sessionId: string, body: object) =>
   write({ method: "session/update", params: { sessionId, update: body } });
 
@@ -65,7 +79,8 @@ async function play(move: Move, card: Card, sessionId: string): Promise<void> {
   const call = toolCall(move, card);
   if (!call || !tools) return;
   const answer = await tools.callTool({ name: call.name, arguments: call.input });
-  note({ kind: "answer", tool: call.name, ok: !answer.isError, text: textOf(answer) });
+  const picture = pictureIn((answer as { content?: Block[] }).content ?? []);
+  note({ kind: "answer", tool: call.name, ok: !answer.isError, text: textOf(answer), ...picture });
 }
 
 async function mayCall(sessionId: string, toolCallId: string, tool: string): Promise<boolean> {
@@ -113,9 +128,7 @@ async function deliver(sessionId: string, text: string): Promise<string> {
 
 async function prompt(sessionId: string, blocks: Block[]): Promise<{ stopReason: string }> {
   const text = blocks.map((block) => block.text ?? "").join("\n");
-  const image = blocks.find(({ type }) => type === "image");
-  const picture = image && { format: image.mimeType ?? "", data: image.data ?? "" };
-  note({ kind: "prompt", text, ...(picture ? { picture } : {}) });
+  note({ kind: "prompt", text, ...pictureIn(blocks) });
   if (text.includes("The person approved this issue")) return { stopReason: await deliver(sessionId, text) };
   const card = readCard(text);
   const cancelled = new Promise<string>((resolve) => cancels.set(sessionId, () => resolve("cancelled")));

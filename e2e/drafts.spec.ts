@@ -125,3 +125,22 @@ test("[ISS-4.a] the AI asks one question, and the answer reaches the same remark
     .map(({ text }) => /^Remark (\S+?)[,: ]/m.exec(text)?.[1]);
   expect(answered).toBe(asked);
 });
+
+test("[ISS-2.b] a draft without a kind or a title is refused, and the AI is told what is missing", async ({
+  desk,
+}) => {
+  const { home } = desk;
+  const halves = [
+    { happened: "It broke.", title: "No kind" },
+    { happened: "It broke.", kind: "bug" },
+  ].map((half) => ({ tool: "submit_issue_draft" as const, input: { remarkId: "", ...half } }));
+  await home.play([{ when: ".", moves: [...halves, { draft: {} }] }]);
+  const tester = await desk.start();
+  await tester.say("The total is wrong");
+  await expect(tester.card(TITLE("The total is wrong"))).toBeVisible();
+  const [noKind, noTitle, whole] = home.noted("answer");
+  expect(noKind).toMatchObject({ ok: false, text: expect.stringContaining("kind is missing") });
+  expect(noTitle).toMatchObject({ ok: false, text: expect.stringContaining("title is missing") });
+  expect(whole).toMatchObject({ ok: true });
+  await expect(tester.panel.getByText("draft 1 of 1")).toBeVisible();
+});

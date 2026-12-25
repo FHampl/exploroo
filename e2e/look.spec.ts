@@ -49,3 +49,44 @@ test("[DSN-1.d][DSN-1.b] at 320 px nothing is cut off, and every control has a n
     ).toEqual([]);
   }
 });
+
+test("[DSN-1.c] with reduced motion nothing moves, in the panel or in the page", async ({ desk }) => {
+  await desk.home.play([{ when: ".", moves: [{ until: "go" }, { draft: {} }] }]);
+  const tester = await desk.start("new-order.html");
+  /** Everything that was animated since the last look, also what ended meanwhile. */
+  const watch = (page: Page) =>
+    page.evaluate(() => {
+      const seen = new Set<string>();
+      Object.assign(globalThis, { moved: seen });
+      const look = () => {
+        for (const one of document.getAnimations())
+          seen.add((one as CSSAnimation).animationName ?? "transition");
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+  const moved = (page: Page) =>
+    page.evaluate(() => {
+      const { moved: seen } = globalThis as unknown as { moved: Set<string> };
+      const names = [...seen];
+      seen.clear();
+      return names;
+    });
+  const both = [tester.app, tester.panel];
+  for (const page of both) await watch(page);
+  const remark = async (text: string) => {
+    await tester.say(text, { mark: "#total" });
+    await desk.home.let("go");
+    await expect(tester.cards.first()).toBeVisible();
+    const names = await Promise.all(both.map(moved));
+    await tester.cards.first().getByRole("button", { name: "Dismiss" }).click();
+    await expect(tester.cards).toHaveCount(0);
+    return names;
+  };
+  // First with motion, or a watch that sees nothing would prove nothing.
+  const [, inPanel] = await remark("This moves ");
+  expect(inPanel).not.toEqual([]);
+  for (const page of both) await page.emulateMedia({ reducedMotion: "reduce" });
+  await Promise.all(both.map(moved));
+  expect(await remark("This stays ")).toEqual([[], []]);
+});

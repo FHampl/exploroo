@@ -1,7 +1,7 @@
 /** Recorded, synthetic speech for the tests: as a microphone that the browser believes, and as the messages of a surface. */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, symlink } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Home } from "./home.js";
 
@@ -21,8 +21,11 @@ export async function linkVoice(home: Home): Promise<void> {
   await symlink(PACKS, join(home.folder, "data", "packs"));
 }
 
-const clip = (id: string) =>
-  readFileSync(here(`../../packages/hub/src/speech/testing/${id}.wav`)).subarray(HEAD);
+/** The samples of a clip by its name, or of a recording by its path. A recorder may put more before them. */
+function clip(id: string): Buffer {
+  const bytes = readFileSync(isAbsolute(id) ? id : here(`../../packages/hub/src/speech/testing/${id}.wav`));
+  return bytes.subarray(bytes.indexOf("data") + 8);
+}
 
 /** The arguments that make the browser hear these clips, with a pause between two of them. */
 export function microphone(file: string, ...ids: string[]): string[] {

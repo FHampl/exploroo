@@ -1,6 +1,6 @@
 /** What the page tells and what it must not: the path, the errors, the marks, secrets, other sites, hostile pages. */
 import { randomBytes } from "node:crypto";
-import { hasBar } from "./kit/picture.js";
+import { hasBar, sizeAndRed } from "./kit/picture.js";
 import { expect, test } from "./kit/test.js";
 
 test("[CTX-1.a][CTX-1.b][CTX-2.a][CTX-2.d][CTX-3.a][CTX-3.b] the card names the place, the marks, the path and the errors", async ({
@@ -152,4 +152,72 @@ test("[CTX-3.a][CTX-2.a] a remark right after a click takes the click and its fa
     await tester.cards.first().getByRole("button", { name: "Dismiss" }).click();
     await expect(tester.cards).toHaveCount(0);
   }
+});
+
+const STEPS = 205;
+const BUTTONS = `<!doctype html><title>Many steps</title>${Array.from(
+  { length: STEPS },
+  (_, at) => `<button>Step ${at + 1}</button>`,
+).join(" ")}`;
+
+test.describe("a long path", () => {
+  test.use({ setup: { pages: { "steps.html": BUTTONS } } });
+
+  test("[CTX-2.b][CTX-2.c] the card holds the last eight steps, get_journey the earlier ones, and 200 are kept", async ({
+    desk,
+  }) => {
+    const { home } = desk;
+    const reads = [0, 100].map((from) => ({ tool: "get_journey" as const, input: { from, count: 100 } }));
+    await home.play([{ when: ".", moves: [...reads, { draft: {} }] }]);
+    const tester = await desk.start("steps.html");
+    const middles = await tester.app.locator("button").evaluateAll((all) =>
+      all.map((one) => {
+        const { x, y, width, height } = one.getBoundingClientRect();
+        return [x + width / 2, y + height / 2] as const;
+      }),
+    );
+    for (const middle of middles) await tester.app.mouse.click(...middle);
+    await tester.say("That was long");
+    await expect(tester.cards.first()).toBeVisible();
+    const numbersIn = (text = "") => [...text.matchAll(/«Step (\d+)»/g)].map(([, number]) => Number(number));
+    const path = /^\s*Path, newest last: .*$/m.exec(home.noted("prompt").at(-1)?.text ?? "")?.[0];
+    expect(path?.split("; ")).toHaveLength(8);
+    expect(numbersIn(path)).toEqual([198, 199, 200, 201, 202, 203, 204, 205]);
+    const [older, newer] = home.noted("answer").map(({ text }) => text);
+    expect(older).toContain("Steps 0 to 99 of 200");
+    // The page's opening and the first five clicks are gone.
+    expect([...numbersIn(older), ...numbersIn(newer)]).toEqual(
+      Array.from({ length: 200 }, (_, at) => at + 6),
+    );
+  });
+});
+
+test.describe("a wide window", () => {
+  test.use({ setup: { args: ["--window-size=1800,1000"] } });
+
+  test("[CTX-3.c] a picture for the AI shows the marks and is at most 1,000 px long", async ({ desk }) => {
+    const { home } = desk;
+    const look = { tool: "get_screenshot" as const, input: { remarkId: "" } };
+    await home.play([{ when: ".", moves: [look, { draft: {} }] }]);
+    const tester = await desk.open("new-order.html");
+    expect(await tester.app.evaluate(() => innerWidth)).toBeGreaterThan(1200);
+    // The page itself has nothing this red, and our sign is kept out of pictures, so what is red is a mark.
+    const plain = { format: "image/png", data: (await tester.app.screenshot()).toString("base64") };
+    expect((await sizeAndRed(tester.app, plain)).red).toBe(0);
+    await tester.startSession();
+    await tester.say("The whole page");
+    await expect(tester.cards.first()).toBeVisible();
+    await tester.cards.first().getByRole("button", { name: "Dismiss" }).click();
+    await expect(tester.cards).toHaveCount(0);
+    await tester.say("This ", { mark: "#total" }, " is wrong");
+    await expect(tester.cards.first()).toBeVisible();
+    const [whole, marked] = home
+      .noted("answer")
+      .filter(({ tool }) => tool === "get_screenshot")
+      .map(({ picture }) => picture);
+    expect(await sizeAndRed(tester.app, whole)).toEqual({ long: 1000, red: 0 });
+    const { long, red } = await sizeAndRed(tester.app, marked);
+    expect(long).toBeLessThanOrEqual(1000);
+    expect(red).toBeGreaterThan(50);
+  });
 });

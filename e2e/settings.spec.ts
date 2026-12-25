@@ -144,6 +144,42 @@ test("[CUS-3.a][CUS-3.b] an approved issue goes to an installed plug-in, with on
   await expect(tester.panel.locator('a[href="https://notes.test/draft"]')).toBeVisible();
 });
 
+test("[CUS-3.c] a plug-in whose code changed after the approval does not run", async ({ desk }) => {
+  const { home } = desk;
+  const plugin = {
+    id: "notes",
+    label: "Team notes",
+    why: "You asked.",
+    code: PLUGIN,
+    receives: ["draft"],
+    tools: ["note"],
+    runs: { remark: "note" },
+  };
+  await home.play([{ when: "plug-in", moves: [{ plugin }, { say: "Have a look at the code." }] }]);
+  const tester = await desk.start();
+  await tester.say("Write a plug-in for the team notes");
+  await tester.button("Approve and install").click();
+  await expect.poll(async () => (await home.settings()).plugins).toMatchObject({ notes: {} });
+  const isRunning = async () =>
+    (await home.processes()).some(({ line }) => line.includes("installed/notes/plugin.mjs"));
+  const [file] = home.files().filter(({ path }) => path.endsWith("installed/notes/plugin.mjs"));
+  if (!file) throw new Error("The plug-in is not on the disk.");
+  await writeFile(file.path, `console.error("changed");${PLUGIN}`);
+  let isSeen = false;
+  await tester.say("After the change");
+  await expect
+    .poll(async () => {
+      isSeen ||= await isRunning();
+      return home.noted("prompt").length;
+    })
+    .toBe(2);
+  expect(isSeen).toBe(false);
+  // With the approved code back in its place, the same plug-in runs.
+  await writeFile(file.path, PLUGIN);
+  await tester.newRemark("After it was put back");
+  await expect.poll(isRunning).toBe(true);
+});
+
 test.describe("a small disk limit", () => {
   test.use({ setup: { settings: (): Json => ({ storage: { capMegabytes: 10 } }) } });
 
