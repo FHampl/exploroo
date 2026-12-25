@@ -4,8 +4,17 @@ import { type Remark, RemarkRecorder } from "../context/remark-recorder.js";
 import type { Heard } from "../ports.js";
 import { inTurn } from "./guard.js";
 import type { KnownRemark } from "./known-remark.js";
-import { hasNoWords, type Live, type Phase, remember, samplesOf } from "./live-remark.js";
+import {
+  hasNoWords,
+  isOnlyFiller,
+  type Live,
+  lastWords,
+  type Phase,
+  remember,
+  samplesOf,
+} from "./live-remark.js";
 import { safeMark, safePlace, safeSaid, safeTarget, safeWords } from "./mask-intake.js";
+import { Pauses } from "./pauses.js";
 import { Echo } from "./remark-echo.js";
 import type { Finished } from "./remarks.js";
 import type { Shared } from "./shared.js";
@@ -14,8 +23,6 @@ import { SAYS } from "./words.js";
 
 /** A remark that stops arriving is ended with what came, so the state never hangs on "listening". */
 const SILENT_MS = 20_000;
-/** On a busy machine the last words can take many seconds. Nothing a person said is given up sooner. */
-const LAST_WORDS_WITHIN_MS = 60_000;
 /** After this long the panel says that the words are still being written down. */
 const WRITING_SHOWN_AFTER_MS = 1500;
 const MOST_REMEMBERED = 500;
@@ -32,6 +39,8 @@ export interface IntakeParts {
   finished(remark: Remark, root: string, endedAt: number, lost?: "all" | "end"): Finished;
   /** A remark the hub holds already under this id, from this run or from the one before. */
   known(id: string): KnownRemark | undefined;
+  /** The remark whose question is open now, if one is. */
+  asked(): string | undefined;
 }
 
 export class RemarkIntake {
@@ -44,15 +53,22 @@ export class RemarkIntake {
   readonly #inOrder = inTurn();
   #closing = 0;
   readonly #echo: Echo;
+  readonly #pauses: Pauses;
 
   constructor(shared: Shared, parts: IntakeParts) {
     this.#shared = shared;
     this.#parts = parts;
     this.#echo = new Echo(shared);
+    this.#pauses = new Pauses(shared);
   }
 
   get isListening(): boolean {
     return [...this.#live.values()].some((live) => live.stream !== undefined && !live.hasEnded);
+  }
+
+  /** The page has changed. */
+  moved(): void {
+    for (const live of this.#live.values()) if (!live.hasEnded) this.#pauses.moved(live);
   }
 
   take(message: RemarkMessage): void {
@@ -67,6 +83,7 @@ export class RemarkIntake {
     if (message.phase === "audio") this.#hear(live, message);
     else if (message.phase === "end") void this.#end(live, message);
     else if (message.phase === "cancel") this.#cancel(live);
+    else if (message.phase === "listen") this.#pauses.listen(live, message);
     else if (message.phase === "mark") live.recorder.take({ ...message, mark: safeMark(message.mark, own) });
     else live.recorder.take({ ...message, target: safeTarget(message.target, own) });
   }
@@ -153,6 +170,8 @@ export class RemarkIntake {
     if (this.#live.get(live.begin.id) !== live) return;
     live.recorder.heard(heard);
     if (live.hasEnded || heard.text.trim() === "") return;
+    // Said to an open question, so it is the answer (ISS-4.a).
+    if (this.#pauses.heard(live, heard.text)) live.root = this.#parts.asked() ?? live.root;
     this.#echo.soFar(live, safeSaid(heard.text, this.#shared.settings().privacy.mask));
   }
 
@@ -160,11 +179,12 @@ export class RemarkIntake {
     if (live.hasEnded) return;
     live.hasEnded = true;
     live.end = end;
+    this.#pauses.stop(live);
     live.stopWaiting();
     live.recorder.take(end);
     this.#shared.touch();
     this.#showWaiting(live);
-    const last = this.#lastWords(live);
+    const last = lastWords(this.#shared, live);
     this.#closing += 1;
     await this.#inOrder(async () => {
       const isWhole = await last;
@@ -191,8 +211,15 @@ export class RemarkIntake {
     this.#live.delete(live.begin.id);
     const heard = live.recorder.finish();
     const isEmpty = hasNoWords(heard);
+    if (heard.handsFree && (isEmpty || isOnlyFiller(heard))) {
+      this.#takeBack(live);
+      this.#shared.touch();
+      return;
+    }
     if (isEmpty && isWhole) {
-      this.#nothingSaid(live);
+      this.#takeBack(live);
+      this.#echo.nothingSaid(live);
+      this.#shared.touch();
       return;
     }
     // SEC-5.c: masked here, before the AI, the journal and the draft get the words.
@@ -204,27 +231,10 @@ export class RemarkIntake {
     else this.#echo.lost(live, joined, isEmpty);
   }
 
-  /** True when the speech engine gave its last words. A stream that is late or broken is closed. */
-  async #lastWords({ stream, recorder }: Live): Promise<boolean> {
-    if (!stream) return true;
-    const { guard } = this.#shared;
-    const heard = await guard.within("speech.finish", LAST_WORDS_WITHIN_MS, () => stream.finish(), undefined);
-    if (heard) recorder.heard({ ...heard, final: true });
-    else guard.attempt("speech.cancel", () => stream.cancel());
-    return heard !== undefined;
-  }
-
-  /** Said plainly, and no AI is asked. */
-  #nothingSaid(live: Live): void {
-    const { talk, ports } = this.#shared;
-    this.#takeBack(live);
-    talk.exploroo({ id: ports.clock.id("reply"), remarkId: live.root, text: SAYS.remark.empty });
-    this.#shared.touch();
-  }
-
   #cancel(live: Live): void {
     live.hasEnded = true;
     live.stopWaiting();
+    this.#pauses.stop(live);
     this.#live.delete(live.begin.id);
     const { stream } = live;
     if (stream) this.#shared.guard.attempt("speech.cancel", () => stream.cancel());
@@ -232,7 +242,7 @@ export class RemarkIntake {
     this.#shared.touch();
   }
 
-  /** Words that were shown while speaking leave the panel, because the remark was thrown away. */
+  /** Words shown while speaking leave the panel: nothing of the remark is kept. */
   #takeBack(live: Live): void {
     this.#echo.none(live.begin.id);
     this.#echo.written(live);

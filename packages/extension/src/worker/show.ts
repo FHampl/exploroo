@@ -21,13 +21,16 @@ export function pageStateOf(kept: Readonly<Kept>, told: Told): PageState {
   const { session, sites, readValues, mask, pointing, capture } = kept;
   if (!session) return { on: false };
   const talking = capture?.mode === "voice" && capture.phase !== "ending";
+  const handsFree = talking && capture?.handsFree === true;
   return {
     on: true,
     sites,
     readValues,
     mask,
-    pointing: pointing || talking,
+    // While holding, a click marks. While listening, it reaches the app unless Point is on (TLK-7.b).
+    pointing: pointing || (talking && !handsFree),
     talking,
+    handsFree,
     sign: signOf(capture, told),
   };
 }
@@ -35,9 +38,10 @@ export function pageStateOf(kept: Readonly<Kept>, told: Told): PageState {
 /** A spoken remark is shown once the microphone is open, and no longer than it is. */
 export function captureOf({ capture }: Readonly<Kept>): Capture | undefined {
   if (!capture) return undefined;
-  const { mode, key, startedAt, marks, hearing, phase } = capture;
+  const { mode, key, startedAt, marks, hearing, phase, handsFree, since } = capture;
   if (mode === "text") return { mode, startedAt, marks, hearing };
-  return phase === "open" ? { mode, remarkId: key, startedAt, marks, hearing } : undefined;
+  const listening = handsFree ? { handsFree, startedAt: since ?? startedAt } : { startedAt };
+  return phase === "open" ? { mode, remarkId: key, marks, hearing, ...listening } : undefined;
 }
 
 export function presentFor(kept: Readonly<Kept>): ToPanel[] {

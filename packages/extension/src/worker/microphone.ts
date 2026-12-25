@@ -7,6 +7,7 @@ export type Opened = "opened" | "ask" | "refused";
 export interface MicWork {
   audio(key: string, sequence: number, samples: string): void;
   heard(key: string): void;
+  level(key: string, level: number): void;
 }
 
 const OPEN_MS = 6000;
@@ -95,6 +96,7 @@ export class Microphone {
     if (message.type === "opened") this.#opening.get(key)?.("opened");
     if (message.type === "not-opened") this.#opening.get(key)?.(message.why);
     if (message.type === "heard") this.#work.heard(key);
+    if (message.type === "level") this.#work.level(key, message.level);
     if (message.type === "closed") this.#closing.get(key)?.();
     if (message.type !== "audio") return;
     this.#work.audio(key, message.sequence, message.samples);

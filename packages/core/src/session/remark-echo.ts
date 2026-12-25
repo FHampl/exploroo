@@ -42,6 +42,11 @@ export class Echo {
     else talk.settled(id);
   }
 
+  nothingSaid(live: Live): void {
+    const id = this.#shared.ports.clock.id("reply");
+    this.#shared.talk.exploroo({ id, remarkId: live.root, text: SAYS.remark.empty });
+  }
+
   /** The last words take long: the panel says that they are still being written down. */
   writing(live: Live): void {
     live.isShownWriting = true;

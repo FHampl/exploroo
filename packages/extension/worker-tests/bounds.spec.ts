@@ -161,7 +161,7 @@ test("[TLK-1.a] a refused microphone is said plainly and typing still works", as
   const { hub, context, app } = started;
   const panel = await startSession(started);
   const opened = context.waitForEvent("page");
-  await panel.getByRole("button", { name: "Hold to talk" }).click();
+  await panel.getByRole("button", { name: "Start listening" }).click();
   const welcome = await opened;
   await welcome.getByRole("button", { name: "Allow the microphone" }).waitFor();
   await welcome.evaluate(() => {

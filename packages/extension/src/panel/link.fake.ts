@@ -1,6 +1,7 @@
 /** A link and a host in memory, for tests and the gallery. It records what the panel does and says what it is told to. */
 import type { FromHub, FromSurface } from "@exploroo/protocol";
 import type {
+  AnswerTo,
   Capture,
   HubLink,
   LinkStatus,
@@ -58,6 +59,34 @@ export interface FakePanel {
   /** Left out, the reach is "inside" for a page and "nothing" without one. */
   page(value: PageInfo | undefined, reach?: PageReach): void;
   capture(value: Capture | undefined): void;
+  level(value: number): void;
+}
+
+type Note = (name: string) => (detail?: unknown) => void;
+
+function fakeTalking(
+  answers: FakeAnswers,
+  note: Note,
+  capture: ReturnType<typeof teller<Capture | undefined>>,
+) {
+  return {
+    async startTalking(about?: AnswerTo) {
+      note("talk")(about);
+      if (answers.talk === "listening") {
+        capture.tell({ mode: "voice", remarkId: "live", startedAt: Date.now(), marks: [], hearing: false });
+      }
+      return answers.talk;
+    },
+    stopTalking(how: "send" | "throw-away") {
+      note("stop-talking")(how);
+      capture.tell(undefined);
+    },
+    keepListening() {
+      note("keep-listening")();
+      const present = capture.get();
+      if (present) capture.tell({ ...present, handsFree: true });
+    },
+  };
 }
 
 export function createFakePanel(answers: FakeAnswers = { start: "started", talk: "listening" }): FakePanel {
@@ -66,6 +95,7 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
   const status = teller<LinkStatus>("connecting");
   const tab = tabTeller();
   const pointing = teller(false);
+  const level = teller(0);
   const capture = teller<Capture | undefined>(undefined);
   const hearers = new Set<(message: FromHub) => void>();
   const note =
@@ -92,17 +122,7 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
       note("point")(String(on));
       pointing.tell(on);
     },
-    async startTalking(about) {
-      note("talk")(about);
-      if (answers.talk === "listening") {
-        capture.tell({ mode: "voice", remarkId: "live", startedAt: Date.now(), marks: [], hearing: false });
-      }
-      return answers.talk;
-    },
-    stopTalking(how) {
-      note("stop-talking")(how);
-      capture.tell(undefined);
-    },
+    ...fakeTalking(answers, note, capture),
     removeMark(number) {
       note("remove-mark")(String(number));
       const present = capture.get();
@@ -113,6 +133,7 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
       note("clear-marks")();
       capture.tell(undefined);
     },
+    onLevel: level.on,
     openLink: note("open"),
     openShortcuts: () => note("shortcuts")(),
     reconnect: () => note("reconnect")(),
@@ -133,5 +154,6 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
     status: status.tell,
     page: tab.tell,
     capture: capture.tell,
+    level: level.tell,
   };
 }

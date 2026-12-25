@@ -3,6 +3,7 @@
 import type { Target } from "@exploroo/protocol";
 import type { AnswerTo, TalkResult } from "../panel/link.js";
 import { sinceStart } from "../wire/rules.js";
+import { endBehind, followingOn, micOf } from "./listening.js";
 import type { Desk, MarkKeeper } from "./marks.js";
 import type { KeptCapture, KeptSession } from "./memory.js";
 import type { Microphone, Opened } from "./microphone.js";
@@ -14,12 +15,13 @@ export interface TalkParts extends Desk {
   voice: Voice;
   /** Opens the tab that asks for the microphone, and ends when the person has answered there. */
   askForMicrophone(): Promise<boolean>;
+  /** How loud it is now, for the panels. */
+  level(level: number): void;
 }
 
-/** Shorter than this a press is a tap: the microphone stays open until the next one. As in the panel. */
+/** Shorter than this a press is a tap: listening stays on until the next one. As in the panel. */
 const TAP_MS = 350;
 const MOST_EARLY = 20;
-
 export const placeOf = (session: KeptSession) => {
   const tab = session.tabs.find(({ id }) => id === session.currentTab);
   return tab?.place && tab.view ? { place: tab.place, view: tab.view } : session.last;
@@ -37,7 +39,7 @@ export class Talk {
     this.#parts = parts;
   }
 
-  /** Asked anew every time, because it changes while something is awaited. */
+  /** Asked anew each time: it changes while something is awaited. */
   #voice(): KeptCapture | undefined {
     const { capture } = this.#parts.memory.now;
     return capture?.mode === "voice" && capture.phase !== "ending" ? capture : undefined;
@@ -74,11 +76,38 @@ export class Talk {
     if (capture.phase === "open") hub.send({ type: "remark", id: capture.key, phase: "cancel" });
     if (how === "throw-away") marks.drop();
     else this.#backToText(capture.key, capture);
-    this.#ending = microphone.close(capture.key);
+    this.#ending = microphone.close(micOf(capture));
     await this.#ending;
   }
 
-  /** The key in the page. Held it talks until the release, tapped until the next press. */
+  /** A tap: listening stays on. */
+  async latch(): Promise<void> {
+    await this.#ending;
+    const capture = this.#voice();
+    if (!capture || capture.handsFree) return;
+    this.#parts.memory.changeCapture(capture.key, { handsFree: true });
+    if (capture.phase === "open") this.#parts.hub.send({ type: "remark", id: capture.key, phase: "listen" });
+  }
+
+  /** The hub heard a pause. This remark ends, and the next begins without the microphone closing. */
+  async cut(remarkId: string): Promise<void> {
+    if (this.#voice()?.key !== remarkId) return;
+    await this.#parts.marks.settled();
+    const before = this.#voice();
+    if (before?.key !== remarkId || before.phase !== "open" || !before.handsFree) return;
+    const { memory, marks } = this.#parts;
+    const startedAt = Date.now();
+    const next = followingOn(before, startedAt);
+    memory.change({ capture: next });
+    this.#listen(next.key);
+    // Numbers start again with the new remark, so the marks of this one leave the page first.
+    memory.change({ settled: { remarkId, spots: before.spots } });
+    void marks.retire();
+    this.#ending = endBehind(this.#parts, before, startedAt);
+    await this.#ending;
+  }
+
+  /** The key in the page. Held it talks until the release, tapped it listens until the next press. */
   press(at: number): void {
     if (this.#voice()) return void this.stop("send");
     this.#pressedAt = at;
@@ -88,22 +117,35 @@ export class Talk {
   release(at: number): void {
     const capture = this.#voice();
     // The worker may have been stopped since the press. The remark still knows when it began.
-    if (capture && at - (this.#pressedAt || capture.startedAt) >= TAP_MS) void this.stop("send");
+    const isHeld = capture && at - (this.#pressedAt || capture.startedAt) >= TAP_MS;
+    if (capture && !capture.handsFree) void (isHeld ? this.stop("send") : this.latch());
     this.#pressedAt = 0;
   }
 
   toggle(): void {
-    if (this.#voice()) void this.stop("send");
-    else void this.start();
+    if (this.#voice()) return void this.stop("send");
+    void this.start();
+    void this.latch();
   }
 
-  audio(key: string, sequence: number, samples: string): void {
-    if (this.#parts.memory.now.capture?.key !== key) return;
-    this.#parts.hub.send({ type: "remark", id: key, phase: "audio", sequence, samples });
+  /** `mic` names the microphone's recording. Its sound goes to whichever remark is open in it. */
+  audio(mic: string, sequence: number, samples: string): void {
+    const capture = this.#recorded(mic);
+    if (capture) this.#parts.hub.send({ type: "remark", id: capture.key, phase: "audio", sequence, samples });
   }
 
-  heard(key: string): void {
-    this.#parts.memory.changeCapture(key, { hearing: true });
+  heard(mic: string): void {
+    const capture = this.#recorded(mic);
+    if (capture) this.#parts.memory.changeCapture(capture.key, { hearing: true });
+  }
+
+  level(mic: string, level: number): void {
+    if (this.#recorded(mic)) this.#parts.level(level);
+  }
+
+  #recorded(mic: string): KeptCapture | undefined {
+    const { capture } = this.#parts.memory.now;
+    return capture && micOf(capture) === mic ? capture : undefined;
   }
 
   rest(at: number, target: Target): void {
@@ -167,6 +209,7 @@ export class Talk {
     if (!session) return;
     const begin = { type: "remark", id: key, phase: "begin", mode: "voice", at: startedAt } as const;
     hub.send({ ...begin, ...placeOf(session), ...(about && { about }) });
+    if (this.#parts.memory.now.capture?.handsFree) hub.send({ type: "remark", id: key, phase: "listen" });
     for (const mark of marks) hub.send({ type: "remark", id: key, phase: "mark", mark });
   }
 
@@ -177,7 +220,8 @@ export class Talk {
     const tabId = open?.spots.at(-1)?.tabId ?? session?.currentTab;
     if (tabId !== undefined) album.add(key, camera.shoot(tabId, "if-changed"));
     camera.next();
-    await Promise.all([microphone.close(key), marks.settled(), catchUp()]);
+    const mic = open ? micOf(open) : key;
+    await Promise.all([microphone.close(mic), marks.settled(), catchUp()]);
     const { capture } = memory.now;
     if (capture?.key !== key) return;
     hub.send({ type: "remark", id: key, phase: "end", at });

@@ -101,7 +101,7 @@ test.describe("spoken", () => {
           }) as typeof chrome.tts.speak;
         });
       await listen();
-      await tester.button("Hold to talk").click();
+      await tester.button("Start listening").click();
       await expect(panel.getByText("The microphone hears you")).toBeVisible();
       await app.waitForTimeout(isStopped ? 1500 : 4500);
       if (isStopped) {

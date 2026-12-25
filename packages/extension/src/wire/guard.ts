@@ -14,11 +14,12 @@ const KINDS = ["bug", "improvement", "question"];
 const PLAIN = ["leave", "clear-marks", "flush", "measure", "outline"];
 
 function isRunning(state: Loose): boolean {
-  const { sites, readValues, mask, pointing, talking, sign } = state;
+  const { sites, readValues, mask, pointing, talking, handsFree, sign } = state;
   return (
     [sites, readValues, mask].every(isTexts) &&
     typeof pointing === "boolean" &&
     typeof talking === "boolean" &&
+    typeof handsFree === "boolean" &&
     isObject(sign) &&
     SIGNS.includes(sign.state as string) &&
     isNumber(sign.waiting)

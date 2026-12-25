@@ -123,6 +123,7 @@ export class Parts {
     this.microphone = new Microphone({
       audio: (key, sequence, samples) => this.talk.audio(key, sequence, samples),
       heard: (key) => this.talk.heard(key),
+      level: (key, level) => this.talk.level(key, level),
     });
     this.requests = new Requests({
       isOurs: async (tabId) => {
@@ -138,6 +139,7 @@ export class Parts {
       microphone: this.microphone,
       voice: this.voice,
       askForMicrophone,
+      level: (level: number) => this.panels.level(level),
     };
     this.talk = new Talk(talking);
     const language = () => this.#told?.overview.voice.language ?? "en";
@@ -164,6 +166,7 @@ export class Parts {
       start: (tabId, origin) => this.session.start(tabId, origin),
       talk: (about) => this.talk.start(about),
       stopTalking: (how) => void this.talk.stop(how),
+      latch: () => void this.talk.latch(),
       take: (message, beside) => this.#fromPanel(message, beside),
       use: (tabId) => this.session.use(tabId),
       changed: (count) => {
@@ -209,11 +212,12 @@ export class Parts {
     if (message.type === "need") void this.#needs.answer(message);
     else if (message.type === "say") this.#say(message);
     else if (message.type === "hush") this.voice.hush();
+    else if (message.type === "cut") void this.talk.cut(message.remarkId);
     else this.#share(message);
   }
 
   /** What the panels show too. */
-  #share(message: Exclude<FromHub, { type: "need" | "say" | "hush" }>): void {
+  #share(message: Exclude<FromHub, { type: "need" | "say" | "hush" | "cut" }>): void {
     if (message.type === "state") {
       this.#told = message;
       void this.session.heard(message);

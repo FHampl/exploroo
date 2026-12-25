@@ -1,7 +1,7 @@
 /** The hidden document: the only place with a microphone. It outlives a stopped worker, so a remark can go on. */
 import { type FromMic, MIC_PORT, type ToMic } from "./mic-line.js";
 import { prepare, type Recording, record } from "./recorder.js";
-import { isHeard, silence, toBase64, toInt16 } from "./samples.js";
+import { isHeard, loudness, silence, toBase64, toInt16 } from "./samples.js";
 
 type Audio = Extract<FromMic, { type: "audio" }>;
 
@@ -65,6 +65,7 @@ async function open(key: string, startedAt: number): Promise<void> {
       }
       hasBegun = true;
       send(mine, toInt16(samples));
+      tell({ type: "level", key, level: loudness(samples) });
       if (mine.isHeard || !isHeard(samples)) return;
       mine.isHeard = true;
       tell({ type: "heard", key });

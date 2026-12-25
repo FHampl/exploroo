@@ -95,7 +95,11 @@ export class FromPages {
     const { capture, pointing } = memory.now;
     const last = capture?.marks.at(-1);
     const isTalking = capture?.mode === "voice";
-    const means = onEscape({ talking: isTalking, marks: capture?.marks.length ?? 0, pointing });
+    const means = onEscape({
+      talking: isTalking && !capture?.handsFree,
+      marks: capture?.marks.length ?? 0,
+      pointing,
+    });
     if (means === "throw-away") void talk.stop("throw-away");
     else if (means === "undo-mark" && last) marks.remove(last.number);
     else if (means === "stop-pointing") memory.change({ pointing: false });

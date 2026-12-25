@@ -5,6 +5,7 @@ export const RATE = 16_000;
 export const PIECE = 1600;
 /** Quieter than this is a silent room. */
 const HEARD_FROM = 0.01;
+const LOUD = 0.15;
 
 /** Values beyond the range are cut off, not wrapped around. */
 export function toInt16(samples: Float32Array): Int16Array<ArrayBuffer> {
@@ -27,6 +28,14 @@ export function isHeard(samples: Float32Array): boolean {
   let sum = 0;
   for (const sample of samples) sum += sample * sample;
   return samples.length > 0 && Math.sqrt(sum / samples.length) >= HEARD_FROM;
+}
+
+/** How loud a piece is, from 0 for a silent room to 1 for a raised voice. Only for the wave in the panel. */
+export function loudness(samples: Float32Array): number {
+  let sum = 0;
+  for (const sample of samples) sum += sample * sample;
+  const rms = samples.length > 0 ? Math.sqrt(sum / samples.length) : 0;
+  return rms < HEARD_FROM ? 0 : Math.min(1, Math.sqrt(rms / LOUD));
 }
 
 /** Silence in pieces, for the time between the press and the first sound. The marks are timed from the press. */

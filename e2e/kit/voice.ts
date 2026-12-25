@@ -27,10 +27,8 @@ function clip(id: string): Buffer {
   return bytes.subarray(bytes.indexOf("data") + 8);
 }
 
-/** The arguments that make the browser hear these clips, with a pause between two of them. */
-export function microphone(file: string, ...ids: string[]): string[] {
-  const quiet = Buffer.alloc(RATE * QUIET_SECONDS * 2);
-  const sound = Buffer.concat(ids.flatMap((id) => [quiet, clip(id)]));
+/** A wave file of 16 kHz mono 16-bit samples. */
+function wav(sound: Buffer): Buffer {
   const head = Buffer.alloc(HEAD);
   head.write("RIFF", 0);
   head.writeUInt32LE(HEAD - 8 + sound.length, 4);
@@ -44,7 +42,16 @@ export function microphone(file: string, ...ids: string[]): string[] {
   head.writeUInt16LE(16, 34);
   head.write("data", 36);
   head.writeUInt32LE(sound.length, 40);
-  writeFileSync(file, Buffer.concat([head, sound]));
+  return Buffer.concat([head, sound]);
+}
+
+export const quietWav = (seconds: number) => wav(Buffer.alloc(RATE * seconds * 2));
+
+/** The arguments that make the browser hear these clips, with a pause between two of them. */
+export function microphone(file: string, ...ids: string[]): string[] {
+  const quiet = Buffer.alloc(RATE * QUIET_SECONDS * 2);
+  const sound = Buffer.concat(ids.flatMap((id) => [quiet, clip(id)]));
+  writeFileSync(file, wav(sound));
   return [
     "--use-fake-device-for-media-stream",
     "--use-fake-ui-for-media-stream",

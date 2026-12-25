@@ -1,4 +1,4 @@
-/** Push to talk: hold and release, or tap once to start and once to send. The microphone never stays open by accident. */
+/** Hold to talk about one thing, or tap to turn listening on and again to turn it off (TLK-7.a). */
 import { canCapture, isListening, openQuestion, type Store } from "./store.js";
 import { WORDS } from "./words.js";
 
@@ -24,6 +24,11 @@ function close(store: Store, how: "send" | "throw-away"): void {
 
 const isOpen = (store: Store) => isListening(store) || store.isLatched.value;
 
+function keepOn(store: Store): void {
+  store.isLatched.value = true;
+  store.host.keepListening();
+}
+
 export function pressTalk(store: Store, now: number): void {
   if (isOpen(store)) {
     close(store, "send");
@@ -38,8 +43,8 @@ export function releaseTalk(store: Store, now: number): void {
   const pressedAt = store.press.at;
   if (pressedAt === undefined) return;
   store.press.at = undefined;
-  if (now - pressedAt < TAP_MS) store.isLatched.value = true;
-  else close(store, "send");
+  if (now - pressedAt >= TAP_MS) close(store, "send");
+  else keepOn(store);
 }
 
 /** A click without a pointer or a key, as a screen reader or a switch makes it. */
@@ -49,8 +54,8 @@ export function toggleTalk(store: Store): void {
     return;
   }
   if (!canCapture(store)) return;
-  store.isLatched.value = true;
   void open(store);
+  keepOn(store);
 }
 
 export function throwAwayTalk(store: Store): void {

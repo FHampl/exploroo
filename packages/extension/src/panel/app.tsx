@@ -3,7 +3,7 @@ import type { RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { StoreContext } from "./parts/context.js";
 import { Settings } from "./settings/settings.js";
-import { isListening, type Store } from "./store.js";
+import { isHandsFree, isListening, type Store } from "./store.js";
 import { throwAwayTalk } from "./talk.js";
 import { Composer } from "./views/composer.js";
 import { Conversation } from "./views/conversation.js";
@@ -19,7 +19,8 @@ function Present({ store }: { store: Store }) {
   const capture = store.capture.value;
   if (store.status.value === "hub-missing") return <HubMissing />;
   if (!state) return store.status.value === "lost" ? null : <Connecting />;
-  if (capture && isListening(store)) return <Listening capture={capture} />;
+  // While listening stays on, the drafts stay in view as they arrive.
+  if (capture && isListening(store) && !isHandsFree(store)) return <Listening capture={capture} />;
   if (store.screen.value === "settings") return <Settings overview={state.overview} />;
   return state.state === "off" ? <Off overview={state.overview} /> : <Conversation state={state} />;
 }

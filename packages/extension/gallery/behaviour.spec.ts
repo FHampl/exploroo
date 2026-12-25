@@ -51,13 +51,13 @@ test("[DSN-1.b] [ISS-5.b] a draft is edited, approved and the next one opened by
 test("[TLK-1.a] holding Space on the button talks, letting go sends, Esc throws away", async ({ page }) => {
   await page.clock.install();
   await openState(page, "first-remark");
-  await tabTo(page, /Hold to talk/);
+  await tabTo(page, /Start listening/);
   await page.keyboard.down("Space");
   await expect(page.getByText("You are saying")).toBeVisible();
   await page.clock.fastForward(1000);
   await page.keyboard.up("Space");
   await expect(page.getByText("You are saying")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Hold to talk" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Start listening" })).toBeFocused();
   await page.keyboard.down("Space");
   await page.keyboard.press("Escape");
   await page.keyboard.up("Space");
@@ -69,7 +69,7 @@ test("[TLK-1.a] holding the button with the pointer talks, and letting go outsid
 }) => {
   await page.clock.install();
   await openState(page, "first-remark");
-  await page.getByRole("button", { name: "Hold to talk" }).hover();
+  await page.getByRole("button", { name: "Start listening" }).hover();
   await page.mouse.down();
   await page.clock.fastForward(1000);
   await page.mouse.move(200, 100);
@@ -120,6 +120,29 @@ test("[ISS-5.b] a logged issue opens with one click, its file through the hub", 
   expect(await sentBy(page)).toEqual([{ type: "decision", action: "open", draftId: "x" }]);
 });
 
+test("[TLK-7.f] the wave rises with the voice, rests in quiet, and stays still with reduced motion", async ({
+  page,
+}) => {
+  await openState(page, "draft");
+  await page.getByRole("button", { name: "Start listening" }).click();
+  const wave = page.locator(".wave-live svg");
+  await expect(wave).toHaveCount(0);
+  const heightAt = async (level: number) => {
+    await page.evaluate((value) => window.panel.level(value), level);
+    await page.waitForTimeout(250);
+    return (await wave.locator("path").boundingBox())?.height ?? 0;
+  };
+  expect(await heightAt(1)).toBeGreaterThan((await heightAt(0.1)) * 1.5);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(wave.locator("path")).toHaveCSS("animation-name", "none");
+  await page.evaluate(() => window.panel.level(0));
+  await expect(wave).toHaveCount(0);
+  await page.screenshot({ path: "packages/extension/gallery/.out/listening.png" });
+  await page.evaluate(() => window.panel.level(0.8));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.screenshot({ path: "packages/extension/gallery/.out/listening-loud.png" });
+});
+
 test("[CUS-2.b] a guarded change is applied only by the person's own press", async ({ page }) => {
   await openState(page, "approval");
   expect(await sentBy(page)).toEqual([]);
@@ -163,7 +186,7 @@ test("[SEC-1.a] outside the session's sites talk and point are off, drafts work 
 }) => {
   await openState(page, "outside");
   await expect(page.getByRole("heading", { name: "This site is not part of the session" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Hold to talk" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Start listening" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Point" })).toBeDisabled();
   await expect(page.locator("header")).not.toContainText("Inbox");
   await page.getByRole("button", { name: "Add this site" }).click();

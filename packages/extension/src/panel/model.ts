@@ -46,6 +46,7 @@ export function receive(model: Model, message: FromHub): Model {
     case "need":
     case "say":
     case "hush":
+    case "cut":
       return model;
   }
 }

@@ -178,6 +178,10 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
     rootOf: (begin) => remarks.rootOf(begin),
     finished: (remark, root, endedAt, lost) => remarks.finished(remark, root, endedAt, lost),
     known: (id) => knownRemark(threads, desk, id),
+    asked: () => {
+      const id = asks.question?.remarkId;
+      return id !== undefined && threads.isOpen(id) ? id : undefined;
+    },
   });
   lates.tools.set(tools);
   lates.remarks.set(remarks);

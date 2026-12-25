@@ -39,6 +39,12 @@ export interface KeptCapture {
   /** Only for a spoken one. `opening` until the microphone is really open. */
   phase?: "opening" | "open" | "ending";
   about?: AnswerTo | undefined;
+  /** The microphone stays on: each pause ends the remark, and the next one begins. */
+  handsFree?: boolean;
+  /** The key the microphone was opened with. It stays while one remark follows another. */
+  mic?: string;
+  /** When the microphone was opened. `startedAt` is when this remark began. */
+  since?: number;
 }
 
 /** Marks of a remark that was sent. They stay on the page until the next one begins. */

@@ -18,6 +18,7 @@ const running: RunningState = {
   mask: [],
   pointing: false,
   talking: false,
+  handsFree: false,
   sign: { state: "on", waiting: 0 },
 };
 

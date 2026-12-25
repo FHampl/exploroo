@@ -43,7 +43,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 
 **TLK-1. Speak, or point and type. Switch at any time.** `live`
 - a. Holding the talk key or the button records. Releasing sends. Esc throws the remark away.
-- b. A click or a drawn region while talking or typing adds a numbered mark to that remark.
+- b. A click or a drawn region while holding to talk, or while Point is on, adds a numbered mark to that remark.
 - c. A typed remark with marks and a spoken remark with marks both produce a draft in the same session.
 - d. In pointing mode a click marks the element and does not reach the app. Out of it the app gets every event.
 
@@ -68,6 +68,14 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 
 **TLK-6. The whole exchange happens beside the app.** `live`
 - a. From starting a session to a logged issue, no window other than the browser's is needed.
+
+**TLK-7. Listening stays on until you turn it off.** `live`
+- a. A tap on the talk button or key keeps the microphone on. Each pause makes what was said its own remark, and the microphone stays on.
+- b. While listening, a click reaches the app unless Point is on.
+- c. What was heard while listening gets a written reply, never a spoken one.
+- d. A stretch without words leaves nothing behind.
+- e. Talk that holds nothing to log makes no draft.
+- f. The wave beside your words moves with your voice and rests when you are quiet. With reduced motion it does not move.
 
 ## Issues
 

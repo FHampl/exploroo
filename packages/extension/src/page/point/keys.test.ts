@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { type KeyMode, Keys } from "./keys.js";
 
-const OFF: KeyMode = { pointing: false, talking: false };
-const POINTING: KeyMode = { pointing: true, talking: false };
+const OFF: KeyMode = { pointing: false, talking: false, handsFree: false };
+const POINTING: KeyMode = { pointing: true, talking: false, handsFree: false };
 
 const press = (key: string, code = key, more: Partial<KeyboardEvent> = {}) =>
   ({
@@ -73,5 +73,12 @@ describe("pointing keys", () => {
     keys.down(press("Enter"), POINTING);
     keys.down(press("Enter", "Enter", { repeat: true }), POINTING);
     expect(did).toEqual(["next", "previous", "out", "mark"]);
+  });
+});
+
+describe("listening left on", () => {
+  test("[TLK-7.b] Escape stays the app's, so its dialogs still close", () => {
+    expect(keys.down(press("Escape"), { pointing: false, talking: true, handsFree: true })).toBe(false);
+    expect(did).toEqual([]);
   });
 });

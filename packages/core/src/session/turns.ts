@@ -5,7 +5,7 @@ import { type Ending, readReply, type Watched, watchTurn } from "./ai-stream.js"
 import type { Job, Ran } from "./prompt-queue.js";
 import type { Shared } from "./shared.js";
 import type { Voice } from "./speak.js";
-import { type Thread, wasSpoken } from "./threads.js";
+import { type Thread, wantsVoice } from "./threads.js";
 import { SAYS, TELLS } from "./words.js";
 
 const PICTURE_WITHIN_MS = 3000;
@@ -97,7 +97,7 @@ export class Turns {
       refused: undefined,
       touchedAt: ports.clock.now(),
       stop: new AbortController(),
-      isAloud: wasSpoken(thread) && settings().reply.aloud,
+      isAloud: wantsVoice(thread) && settings().reply.aloud,
     };
     this.#live = live;
     this.#parts.voice.begin(live.isAloud);

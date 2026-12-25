@@ -52,7 +52,10 @@ export class MarkKeeper {
 
   async add(from: FrameAt, made: Made): Promise<MarkAnswer> {
     const { memory } = this.#desk;
-    const mayMark = () => memory.now.pointing || memory.now.capture?.mode === "voice";
+    const mayMark = () => {
+      const { pointing, capture } = memory.now;
+      return pointing || (capture?.mode === "voice" && !capture.handsFree);
+    };
     if (!mayMark()) return { number: null };
     await this.retire();
     if (!mayMark()) return { number: null };

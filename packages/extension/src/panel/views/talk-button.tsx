@@ -4,7 +4,7 @@ import { useEffect } from "preact/hooks";
 import { Drawing } from "../../design/icons.js";
 import type { Capture } from "../link.js";
 import { useStore } from "../parts/context.js";
-import { canCapture, isListening } from "../store.js";
+import { canCapture, isHandsFree, isListening } from "../store.js";
 import { pressTalk, releaseTalk, throwAwayTalk, toggleTalk } from "../talk.js";
 import { WORDS } from "../words.js";
 
@@ -45,7 +45,7 @@ export function TalkButton() {
       onContextMenu={(event) => event.preventDefault()}
     >
       <Drawing of="mic" />
-      {isOpen ? say.listening : say.hold}
+      {isOpen ? (isHandsFree(store) ? say.stop : say.listening) : say.hold}
     </button>
   );
 }
@@ -68,8 +68,8 @@ export function TalkTimer({ capture }: { capture: Capture }) {
   return (
     <>
       <span class="timer">{clock(now.value - capture.startedAt)}</span>
-      <span class="release">{store.isLatched.value ? say.press : say.release}</span>
-      {store.isLatched.value && (
+      {!capture.handsFree && <span class="release">{store.isLatched.value ? say.press : say.release}</span>}
+      {store.isLatched.value && !capture.handsFree && (
         <button type="button" class="link" onClick={() => throwAwayTalk(store)}>
           {say.clear}
         </button>

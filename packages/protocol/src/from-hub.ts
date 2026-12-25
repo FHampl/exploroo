@@ -124,7 +124,10 @@ export const Say = z.strictObject({
 /** Silence now, and forget what is still to be said. */
 export const Hush = z.strictObject({ type: z.literal("hush") });
 
-export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need, Say, Hush]);
+/** A pause while listening: end this remark now, and go on listening under a new one. */
+export const Cut = z.strictObject({ type: z.literal("cut"), remarkId: z.string() });
+
+export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need, Say, Hush, Cut]);
 export type FromHub = z.infer<typeof FromHub>;
 export type StateMessage = z.infer<typeof State>;
 export type ReplyMessage = z.infer<typeof Reply>;

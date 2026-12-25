@@ -133,3 +133,36 @@
   font-size: 14.5px;
   font-style: italic;
 }
+
+.wave {
+  min-height: 36px;
+}
+
+.wave-live path {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: drift 0.45s linear infinite;
+}
+
+.wave-live svg {
+  transform: scaleY(var(--level));
+  transition: transform 100ms ease-out;
+}
+
+/* One swell of the drawn wave is 16 units long, so the loop has no seam. */
+@keyframes drift {
+  to {
+    transform: translateX(-16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-live path {
+    animation: none;
+  }
+
+  .wave-live svg {
+    transform: none;
+    transition: none;
+  }
+}

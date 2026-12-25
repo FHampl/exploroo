@@ -31,7 +31,7 @@ test.describe("in the browser", () => {
     await home.play([{ when: "total", moves: [{ draft: {} }, { say: "They differ by the delivery fee." }] }]);
     const tester = await desk.start("new-order.html");
     await ready(home, tester);
-    const talk = tester.button("Hold to talk");
+    const talk = tester.button("Start listening");
     await talk.hover();
     await tester.panel.mouse.down();
     await expect(tester.panel.getByRole("banner").getByText("listening", { exact: true })).toBeVisible();
@@ -59,7 +59,7 @@ test.describe("in the browser", () => {
       await ready(desk.home, tester);
       const total = tester.app.locator("#total");
       if (isEarly) await total.hover();
-      await tester.button("Hold to talk").hover();
+      await tester.button("Start listening").hover();
       await tester.panel.mouse.down();
       await expect(tester.panel.getByRole("banner").getByText("listening", { exact: true })).toBeVisible();
       if (!isEarly) await total.hover();
@@ -75,12 +75,12 @@ test.describe("in the browser", () => {
   test("[TLK-1.a] Esc throws the spoken remark away", async ({ desk }) => {
     const tester = await desk.start("new-order.html");
     await ready(desk.home, tester);
-    await tester.button("Hold to talk").hover();
+    await tester.button("Start listening").hover();
     await tester.panel.mouse.down();
     await expect(tester.panel.getByText(/total/i).first()).toBeVisible();
     await tester.panel.keyboard.press("Escape");
     await tester.panel.mouse.up();
-    await expect(tester.button("Hold to talk")).toBeVisible();
+    await expect(tester.button("Start listening")).toBeVisible();
     await tester.say("Typed instead");
     await expect(tester.card("Seen: Typed instead")).toBeVisible();
     expect(desk.home.noted("prompt")).toHaveLength(1);

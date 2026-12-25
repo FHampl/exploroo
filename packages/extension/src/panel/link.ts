@@ -36,6 +36,8 @@ export interface Capture {
   marks: Mark[];
   /** Whether the microphone has picked anything up yet. */
   hearing: boolean;
+  /** Listening stays on. `startedAt` is then when it was turned on. */
+  handsFree?: boolean;
 }
 
 export type AnswerTo = { kind: "ask" | "draft"; id: string };
@@ -59,6 +61,10 @@ export interface PanelHost {
   /** The typed remark was sent or dropped. Its marks leave the page once their pictures are taken. */
   clearMarks(): void;
   openLink(address: string): void;
+  /** The talk button was tapped, so listening stays on. */
+  keepListening(): void;
+  /** How loud the person is now, from 0 to 1. */
+  onLevel(listener: (level: number) => void): () => void;
   openShortcuts(): void;
   /** Tries the hub again now. */
   reconnect(): void;

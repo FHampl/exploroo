@@ -12,6 +12,8 @@ export interface KeyWork {
 export interface KeyMode {
   pointing: boolean;
   talking: boolean;
+  /** Listening left on: Escape is the app's, for there is no one remark to throw away (TLK-7.b). */
+  handsFree: boolean;
 }
 
 export class Keys {
@@ -51,7 +53,7 @@ export class Keys {
       }
       return true;
     }
-    if (event.key === "Escape" && (mode.pointing || mode.talking)) {
+    if (event.key === "Escape" && (mode.pointing || (mode.talking && !mode.handsFree))) {
       if (!event.repeat) this.#work.tell("escape");
       return true;
     }

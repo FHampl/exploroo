@@ -1,10 +1,10 @@
 /** While you talk: your words as they arrive, the marks you make, and how to send or throw away. */
 import type { Mark } from "@exploroo/protocol";
-import { Drawing } from "../../design/icons.js";
 import { MarkTag } from "../../design/kind.js";
 import type { Capture } from "../link.js";
 import { useStore } from "../parts/context.js";
 import { SaidWords } from "../parts/said.js";
+import { Wave } from "../parts/wave.js";
 import { WORDS } from "../words.js";
 
 const { listening: say } = WORDS;
@@ -40,7 +40,7 @@ export function Listening({ capture }: { capture: Capture }) {
       <section class="group">
         <h2 class="label">{say.saying}</h2>
         <LiveWords text={heard?.text ?? ""} />
-        <Drawing of={capture.hearing ? "heard" : "quiet"} />
+        <Wave />
         <p class={capture.hearing ? "unseen" : "note"}>{capture.hearing ? say.hears : say.silent}</p>
       </section>
       <section class="group">

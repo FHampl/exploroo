@@ -53,6 +53,7 @@ export function newsOf(before: Model, after: Model, message: FromHub): string {
     case "need":
     case "say":
     case "hush":
+    case "cut":
       return "";
   }
 }

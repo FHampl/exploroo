@@ -18,7 +18,7 @@ const heard = (tester, words) => tester.panel.getByText(words).first().waitFor({
 
 /** Holds the button, and clicks each thing while the recording speaks of it. */
 export async function speak(tester, id) {
-  await tester.button("Hold to talk").hover();
+  await tester.button("Start listening").hover();
   await tester.panel.mouse.down();
   await heard(tester, /go ahead|hears you|not heard/i);
   await tester.app.locator("#total").click();

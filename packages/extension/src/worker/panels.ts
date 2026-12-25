@@ -4,12 +4,17 @@ import type { AnswerTo, StartResult, TalkResult } from "../panel/link.js";
 import type { FromPanel, PanelTab, ToPanel } from "./panel-line.js";
 
 /** What a panel says that needs no answer. */
-export type OtherFromPanel = Exclude<FromPanel, { type: "open" | "start" | "talk" | "stop-talking" }>;
+export type OtherFromPanel = Exclude<
+  FromPanel,
+  { type: "open" | "start" | "talk" | "stop-talking" | "latch" }
+>;
 
 export interface PanelWork {
   start(tabId: number, origin: string): Promise<StartResult>;
   talk(about: AnswerTo | undefined): Promise<TalkResult>;
   stopTalking(how: "send" | "throw-away"): void;
+  /** The press was a tap, so listening stays on. */
+  latch(): void;
   /** `beside` is the tab in the panel's own window, when it may be named. */
   take(message: OtherFromPanel, beside: number | undefined): void;
   /** The person does something in this panel, so its own window is the one that counts. */
@@ -65,6 +70,11 @@ export class Panels {
     for (const { port } of this.#panels) port.postMessage({ type: "hub", message } satisfies ToPanel);
   }
 
+  /** Many a second and worth nothing a moment later, so not kept like the rest. */
+  level(level: number): void {
+    for (const { port } of this.#panels) port.postMessage({ type: "level", level } satisfies ToPanel);
+  }
+
   /** Tells every panel what has changed for it. */
   async refresh(): Promise<void> {
     await Promise.all([...this.#panels].map((panel) => this.#refresh(panel)));
@@ -102,6 +112,7 @@ export class Panels {
       panel.isTalking = true;
       return this.#answer(panel, message.id, await this.#work.talk(message.about));
     }
+    if (message.type === "latch") return this.#work.latch();
     if (message.type === "stop-talking") {
       panel.isTalking = false;
       return this.#work.stopTalking(message.how);

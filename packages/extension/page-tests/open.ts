@@ -32,6 +32,7 @@ export const RUNNING: RunningState = {
   mask: [],
   pointing: false,
   talking: false,
+  handsFree: false,
   sign: { state: "on", waiting: 0 },
 };
 export const POINTING: RunningState = { ...RUNNING, pointing: true };

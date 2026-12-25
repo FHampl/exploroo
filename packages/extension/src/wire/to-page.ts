@@ -20,6 +20,8 @@ export interface RunningState {
   pointing: boolean;
   /** The page reports rests while this is on. */
   talking: boolean;
+  /** The microphone stays on while the person uses the app, so Escape stays the app's. */
+  handsFree: boolean;
   /** Drawn in the top frame only. */
   sign: { state: Exclude<StateName, "off">; waiting: number };
 }

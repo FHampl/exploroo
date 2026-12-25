@@ -35,7 +35,7 @@
     },
     "toggle-talk": {
       "suggested_key": { "default": "Alt+Shift+T" },
-      "description": "Start talking, and send when pressed again"
+      "description": "Turn listening on or off"
     }
   },
   "content_security_policy": {

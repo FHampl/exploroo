@@ -30,6 +30,7 @@ function createSignals() {
     lastPage: signal<PageInfo | undefined>(undefined),
     pointing: signal(false),
     capture: signal<Capture | undefined>(undefined),
+    level: signal(0),
     screen: signal<Screen>("session"),
     selectedId,
     selected: computed<Draft | undefined>(() => drafts.value.find(({ id }) => id === selectedId.value)),
@@ -177,6 +178,9 @@ export function createStore(link: HubLink, host: PanelHost): Store {
       signals.pointing.value = on;
     }),
     host.onCapture((capture) => onCapture(store, capture)),
+    host.onLevel((level) => {
+      signals.level.value = level;
+    }),
     signals.isOutside.subscribe((isOutside) => {
       if (isOutside) signals.news.value = WORDS.outside.news;
     }),
@@ -204,3 +208,5 @@ export const canAct = (store: Store) => store.status.value === "connected";
 /** Talking and pointing need a page of the session. */
 export const canCapture = (store: Store) => canAct(store) && !store.isOutside.value;
 export const isListening = (store: Store) => store.capture.value?.mode === "voice";
+/** Listening that stays on. The panel goes on showing drafts beside it. */
+export const isHandsFree = (store: Store) => isListening(store) && store.capture.value?.handsFree === true;

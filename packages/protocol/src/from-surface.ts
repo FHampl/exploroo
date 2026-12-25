@@ -53,6 +53,8 @@ export const Remark = z.discriminatedUnion("phase", [
   remark("rest", { at: z.number().min(0), target: Target }),
   remark("end", { at: z.number(), text: z.string().max(8000).optional() }),
   remark("cancel", {}),
+  // The microphone stays on: the hub cuts this remark at the next pause.
+  remark("listen", {}),
 ]);
 
 const evidence = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>

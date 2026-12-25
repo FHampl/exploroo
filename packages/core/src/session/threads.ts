@@ -57,6 +57,8 @@ function newest(thread: KeptRemark): Said {
 }
 
 export const wasSpoken = (thread: KeptRemark) => newest(thread).remark.words.spoken;
+/** An open microphone would hear the answer and take it for the person's words (TLK-7.c). */
+export const wantsVoice = (thread: KeptRemark) => wasSpoken(thread) && !newest(thread).remark.handsFree;
 
 /** The newest words under the id the AI knows the remark by. */
 export function cardRemark(thread: KeptRemark): Remark {

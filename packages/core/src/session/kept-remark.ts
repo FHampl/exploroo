@@ -10,6 +10,7 @@ const SaidRemark = z.strictObject({
   about: z.strictObject({ kind: z.enum(["ask", "draft"]), id: z.string() }).exactOptional(),
   startedAt: z.number(),
   words: Words,
+  handsFree: z.literal(true).exactOptional(),
 });
 
 /** What the person said in one go. An answer to a question joins the remark it belongs to. */

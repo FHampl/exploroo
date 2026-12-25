@@ -50,6 +50,22 @@ The **Open the file** button on a logged issue was pressed once in the real exte
 
 `[TLK-4.b]` failed once in a full run on a busy computer, then passed 16 of 16.
 
+## Listening left on
+
+Run L: `node scripts/live-listening.mjs claude-code`, run three times. Real extension, real hub, the real voice pack and
+Claude Code, on the demo app, hearing one recording of a synthetic voice: small talk, a pause, a wrong total, a pause,
+a cut-off label. One tap, Point on for one click on the total and off again.
+
+| Criteria | Shown by |
+|---|---|
+| TLK-7.a TLK-7.c TLK-7.d | L and E: each sentence became its own remark, the quiet between them left nothing, no reply was said aloud |
+| TLK-7.e | L: the small talk got "Sure, take your time." and no draft. Each fault got one draft |
+| TLK-7.b | E followed a link while listening and the app moved. L marked the total only while Point was on. Escape staying the app's is a unit test |
+| TLK-7.f | L: the screenshot shows the line moving with the recording. The panel gallery shows it flat in quiet and still with reduced motion |
+
+After this change E is 66 of 66 and the worker suite 33 of 33 in Chromium. Edge was not run again. The idle budget of
+the page layer read over 1 % twice while other programs kept the computer busy, then 0.85 %.
+
 ## Open
 
 | What | Why |
@@ -59,6 +75,7 @@ The **Open the file** button on a logged issue was pressed once in the real exte
 | Windows and Linux | Never run. The code has their paths, and tests cover them with stand-ins |
 | The browser's own permission question, and installed Chrome | Automation cannot press the browser's own dialogs. Tests use a build that is allowed on `*.test` sites. Chromium and Edge were used |
 | A person's own voice, and hearing the replies | Recordings were synthetic and played silently |
+| Listening in a noisy room, or with other people talking | What is heard is sent. Pauses are found by the words stopping, and a pause of 2 seconds inside one thought splits it |
 | A deployed app | Only a local demo app was used |
 | Two faults seen once and never again | An allowed page gave no picture right after a session started (then 50 of 50). One of about 400 talk presses never reached "listening". The tests now name the reason |
 | The checks on GitHub | They run on a pull request, and there has been none |

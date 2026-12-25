@@ -14,6 +14,8 @@ export interface Remark {
   about?: { kind: "ask" | "draft"; id: string };
   startedAt: number;
   words: Words;
+  /** Heard while the microphone stayed on. */
+  handsFree?: true;
 }
 
 const LONGEST_TEXT = 8000;
@@ -37,6 +39,7 @@ export class RemarkRecorder {
   readonly #rests: Rest[] = [];
   #heard: Heard | undefined;
   #typed = "";
+  #isHandsFree = false;
 
   constructor(begin: Begin) {
     this.#begin = begin;
@@ -48,6 +51,7 @@ export class RemarkRecorder {
     if (message.phase === "mark") this.#marks.set(message.mark.number, message.mark);
     if (message.phase === "rest") this.#rests.push({ at: message.at, target: message.target });
     if (message.phase === "end") this.#typed = message.text ?? "";
+    if (message.phase === "listen") this.#isHandsFree = true;
   }
 
   /** The newest words of the speech engine. Late partial words never replace the final ones. */
@@ -59,7 +63,8 @@ export class RemarkRecorder {
   finish(): Remark {
     const { id, mode, place, view, about, at } = this.#begin;
     const words = mode === "voice" ? this.#spoken() : this.#written(this.#typed);
-    return { id, mode, place, view, ...(about ? { about } : {}), startedAt: at, words };
+    const handsFree = this.#isHandsFree ? { handsFree: true as const } : {};
+    return { id, mode, place, view, ...(about ? { about } : {}), startedAt: at, words, ...handsFree };
   }
 
   #written(text: string): Words {

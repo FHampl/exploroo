@@ -21,7 +21,7 @@ test("[TLK-1.a][TLK-1.b] held in the panel, the sound arrives as 16 kHz samples,
 }) => {
   const { hub, app } = started;
   const panel = await startSession(started);
-  const button = panel.getByRole("button", { name: "Hold to talk" });
+  const button = panel.getByRole("button", { name: "Start listening" });
   await button.hover();
   await panel.mouse.down();
   await hub.wait((m) => m.type === "remark" && m.phase === "audio" && m.sequence > 5);
@@ -79,14 +79,14 @@ test("[TLK-1.a][SPD-4.a] nothing says listening before the microphone really rec
     };
   }`);
   const pressed = Date.now();
-  await panel.getByRole("button", { name: "Hold to talk" }).click();
+  await panel.getByRole("button", { name: "Start listening" }).click();
   await app.waitForTimeout(700);
-  await expect(panel.getByRole("button", { name: "Hold to talk" })).toBeVisible();
-  expect(await panel.locator("body").textContent()).not.toMatch(/listening/i);
+  await expect(panel.getByRole("button", { name: "Start listening" })).toBeVisible();
+  await expect(panel.getByRole("banner").getByText("listening", { exact: true })).toHaveCount(0);
   expect(count(hub, "remark begin")).toBe(0);
-  await expect(panel.getByRole("button", { name: /Listening/ })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Stop listening" })).toBeVisible();
   expect(Date.now() - pressed).toBeGreaterThan(1400);
-  await panel.getByRole("button", { name: /Listening/ }).click();
+  await panel.getByRole("button", { name: "Stop listening" }).click();
   const end = await hub.wait((m) => m.type === "remark" && m.phase === "end" && m);
   // The time before is silence, so the marks still lie at the right words.
   expect(follow(samplesOf(hub.heard, end.id)).leadMs).toBeGreaterThan(1300);
@@ -98,8 +98,10 @@ test("[SPD-3.c] a worker stopped in the middle of a remark loses and doubles not
   const { hub, app } = started;
   const panel = await startSession(started);
   // A tap keeps the microphone open until the next one.
-  await panel.getByRole("button", { name: "Hold to talk" }).click();
+  await panel.getByRole("button", { name: "Start listening" }).click();
   await hub.wait((m) => m.type === "remark" && m.phase === "audio" && m.sequence > 4);
+  // While listening, a click marks only with Point on (TLK-7.b).
+  await panel.getByRole("button", { name: "Point" }).click();
   await app.locator("#total").click();
   const before = hub.connections;
   await started.stopWorker();
@@ -145,9 +147,9 @@ test("[CTX-3.a] no remark overtakes the failed request just before its end, type
     await panel.getByRole("textbox").press("Enter");
     expect(await toldBeforeEnd(round)).toBe(round);
   }
-  await panel.getByRole("button", { name: "Hold to talk" }).click();
-  await expect(panel.getByRole("button", { name: /Listening/ })).toBeVisible();
+  await panel.getByRole("button", { name: "Start listening" }).click();
+  await expect(panel.getByRole("button", { name: "Stop listening" })).toBeVisible();
   await fail();
-  await panel.getByRole("button", { name: /Listening/ }).click();
+  await panel.getByRole("button", { name: "Stop listening" }).click();
   expect(await toldBeforeEnd(4)).toBe(4);
 });

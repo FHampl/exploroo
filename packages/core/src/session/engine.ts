@@ -28,6 +28,7 @@ export interface Engine {
 
 function journeyCame(message: Extract<FromSurface, { type: "journey" }>, parts: Parts): void {
   if (!parts.journey.take(message)) return;
+  if (message.steps.some(({ kind }) => kind === "navigate" || kind === "open")) parts.intake.moved();
   joinLateTrouble(parts.threads, parts.journey, (thread) => parts.remarks.note(thread));
   parts.shared.touch();
 }

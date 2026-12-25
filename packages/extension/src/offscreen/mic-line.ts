@@ -16,6 +16,7 @@ export type FromMic =
   /** `ask`: the person was never asked. `refused`: no permission, or no microphone. */
   | { type: "not-opened"; key: string; why: "ask" | "refused" }
   | { type: "audio"; key: string; sequence: number; samples: string }
+  | { type: "level"; key: string; level: number }
   /** The microphone has picked something up for the first time. */
   | { type: "heard"; key: string }
   /** The last piece has been sent and the microphone is closed. */

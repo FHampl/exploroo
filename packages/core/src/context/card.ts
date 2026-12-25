@@ -175,11 +175,16 @@ function noteRows({ notes = [] }: CardInput, facts: Facts, limits: Limits): stri
     .map(({ label, text }) => facts.data(`A plug-in, ${clip(label, 8)}, adds`, text, limits.note));
 }
 
+/** The AI must know that not all of it was meant for it (TLK-7.e). */
+const LISTENING =
+  "Heard with the microphone left open. If it holds nothing to log, such as thinking aloud or talk to someone else, draft nothing and reply in a few words.";
+
 function render(input: CardInput, facts: Facts, limits: Limits): string {
   const { remark, question } = input;
   const said = clipMiddle(asWords(facts.plain(remark.words.text)), limits.words);
   const rows = [
     `Remark ${asWords(clip(remark.id, LONGEST_ID))}, ${remark.words.spoken ? "spoken" : "typed"}`,
+    remark.handsFree ? LISTENING : "",
     question ? facts.data("Answers your question", question, limits.draft) : "",
     draftRow(input, facts, limits),
     `The person: ${said || "(no words, only marks)"}`,

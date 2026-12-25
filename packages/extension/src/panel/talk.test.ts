@@ -20,14 +20,14 @@ test("[TLK-1.a] Esc throws the remark away, and the release after it sends nothi
   expect(panel.calls).toHaveLength(2);
 });
 
-test("a short tap keeps listening until the next press", () => {
+test("[TLK-7.a] a short tap keeps listening until the next press", () => {
   const { panel, store } = aSession();
   pressTalk(store, 0);
   releaseTalk(store, 100);
-  expect(panel.calls).toEqual(["talk"]);
+  expect(panel.calls).toEqual(["talk", "keep-listening"]);
   pressTalk(store, 3000);
   releaseTalk(store, 3100);
-  expect(panel.calls).toEqual(["talk", "stop-talking send"]);
+  expect(panel.calls).toEqual(["talk", "keep-listening", "stop-talking send"]);
   expect(store.isLatched.value).toBe(false);
 });
 
@@ -35,7 +35,7 @@ test("a click from assistive technology starts and then sends", () => {
   const { panel, store } = aSession();
   toggleTalk(store);
   toggleTalk(store);
-  expect(panel.calls).toEqual(["talk", "stop-talking send"]);
+  expect(panel.calls).toEqual(["talk", "keep-listening", "stop-talking send"]);
 });
 
 test("a refused microphone says so and leaves nothing open", async () => {

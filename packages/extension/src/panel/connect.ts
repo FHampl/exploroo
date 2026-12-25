@@ -124,12 +124,34 @@ function watchTyping(line: Line): { isOver(): void } {
 
 const newId = () => crypto.randomUUID();
 
+/** What the worker says about the line, the point switch and how loud it is. */
+function stateTeller(
+  status: Teller<LinkStatus>,
+  pointing: Teller<boolean>,
+  level: Teller<number>,
+): (message: Extract<ToPanel, { type: "status" | "pointing" | "level" }>) => void {
+  return (message) => {
+    if (message.type === "status") status.tell(message.status);
+    else if (message.type === "pointing") pointing.tell(message.on);
+    else level.tell(message.level);
+  };
+}
+
+type Teller<T> = ReturnType<typeof teller<T>>;
+
+/** Only a web or file address is opened. */
+function openLink(address: string): void {
+  const safe = safeLink(address);
+  if (safe) void chrome.tabs.create({ url: safe.href });
+}
+
 export function connect(): { link: HubLink; host: PanelHost } {
   const status = teller<LinkStatus>("connecting");
   const page = teller<PageInfo | undefined>(undefined);
   // Until the worker has answered, or the panel would open with a warning.
   const reach = teller<PageReach>("inside");
   const pointing = teller(false);
+  const level = teller(0);
   const capture = teller<Capture | undefined>(undefined);
   const hearers = new Set<Parameters<HubLink["onMessage"]>[0]>();
   let here: PanelPage | undefined;
@@ -146,16 +168,15 @@ export function connect(): { link: HubLink; host: PanelHost } {
     capture.tell(now);
   };
 
+  const takeState = stateTeller(status, pointing, level);
   const line = new Line((message) => {
     if (message.type === "hub") for (const hear of hearers) hear(message.message);
-    else if (message.type === "status") status.tell(message.status);
-    else if (message.type === "pointing") pointing.tell(message.on);
     else if (message.type === "capture") takeCapture(message.capture);
-    else takePage(message);
+    else if (message.type === "page") takePage(message);
+    else takeState(message);
   });
 
   const typing = watchTyping(line);
-
   async function startTalking(about?: AnswerTo): Promise<TalkResult> {
     const result = (await line.ask({ type: "talk", id: newId(), ...(about && { about }) })) as TalkResult;
     // Nothing is open: the microphone was allowed only now, or the button was let go first. Said again, so that the
@@ -194,10 +215,9 @@ export function connect(): { link: HubLink; host: PanelHost } {
         typing.isOver();
         line.tell({ type: "clear-marks" });
       },
-      openLink(address) {
-        const safe = safeLink(address);
-        if (safe) void chrome.tabs.create({ url: safe.href });
-      },
+      keepListening: () => line.tell({ type: "latch" }),
+      onLevel: level.on,
+      openLink,
       openShortcuts: () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }),
       reconnect: () => line.tell({ type: "reconnect" }),
       onPage: page.on,

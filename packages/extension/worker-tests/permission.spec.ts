@@ -27,7 +27,7 @@ test("[SEC-1.a][TLK-6.a] the site and the microphone are asked for once, in the 
   await hub.wait((m) => m.type === "journey" && m.steps.some(({ kind }) => kind === "click"));
 
   const opened = context.waitForEvent("page");
-  await panel.getByRole("button", { name: "Hold to talk" }).click();
+  await panel.getByRole("button", { name: "Start listening" }).click();
   const welcome = await opened;
   const allow = welcome.getByRole("button", { name: "Allow the microphone" });
   await expect(allow).toBeVisible();
@@ -40,6 +40,6 @@ test("[SEC-1.a][TLK-6.a] the site and the microphone are asked for once, in the 
   await welcome.getByRole("button", { name: "Back to the app" }).click();
   await expect.poll(() => welcome.isClosed()).toBe(true);
   prompts.close();
-  await panel.getByRole("button", { name: "Hold to talk" }).click();
+  await panel.getByRole("button", { name: "Start listening" }).click();
   await hub.wait((m) => m.type === "remark" && m.phase === "audio");
 });

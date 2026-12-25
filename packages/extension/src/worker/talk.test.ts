@@ -20,6 +20,7 @@ async function rig(opened: Opened = "opened", whileOpening: (talk: Talk) => void
     } as unknown as Microphone,
     voice: { hush: () => {} } as unknown as Voice,
     askForMicrophone: async () => false,
+    level: () => {},
   });
   return { ...parts, talk };
 }
@@ -64,4 +65,26 @@ test("[TLK-4.b] what the pointer rests on while the microphone opens is kept wit
   const { sent: refused, talk: other } = await rig("ask", (one) => one.rest(at, target));
   await other.start();
   expect(refused).toEqual([]);
+});
+
+test("[TLK-7.a] a tap keeps listening, and a cut begins the next remark on the same sound", async () => {
+  const { talk, sent, memory } = await rig();
+  await talk.start();
+  await talk.latch();
+  const first = memory.now.capture?.key ?? "";
+  await talk.cut("another");
+  await talk.cut(first);
+  const next = memory.now.capture?.key ?? "";
+  expect(next).not.toBe(first);
+  talk.audio(first, 7, "AAAA");
+  expect(sent).toMatchObject([
+    { phase: "begin", id: first },
+    { phase: "listen", id: first },
+    { phase: "begin", id: next },
+    { phase: "listen", id: next },
+    { phase: "end", id: first },
+    { phase: "audio", id: next, sequence: 7 },
+  ]);
+  await talk.stop("send");
+  expect(sent.at(-1)).toMatchObject({ phase: "end", id: next });
 });

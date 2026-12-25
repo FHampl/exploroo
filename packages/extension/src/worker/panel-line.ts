@@ -33,6 +33,8 @@ export type FromPanel =
   | { type: "point"; on: boolean }
   | { type: "talk"; id: string; about?: AnswerTo }
   | { type: "stop-talking"; how: "send" | "throw-away" }
+  /** The talk button was tapped, so listening stays on. */
+  | { type: "latch" }
   | { type: "remove-mark"; number: number }
   | { type: "clear-marks" }
   /** The first letter of a remark, or its last one was taken out again. */
@@ -45,4 +47,5 @@ export type ToPanel =
   | ({ type: "page" } & PanelTab)
   | { type: "pointing"; on: boolean }
   | { type: "capture"; capture?: Capture }
+  | { type: "level"; level: number }
   | { type: "answer"; id: string; result: StartResult | TalkResult };
