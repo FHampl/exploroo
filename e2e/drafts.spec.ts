@@ -67,7 +67,7 @@ test("[ISS-5.a] two remarks in a row make two drafts, though the first one is st
   await expect(tester.card(TITLE("The total is wrong"))).toBeVisible();
   await tester.say("The status is unreadable");
   await expect(tester.panel.getByText(", 2 drafts")).toBeAttached();
-  expect(desk.home.noted("prompt").at(-1)?.text).not.toContain("Corrects");
+  expect(desk.home.noted("prompt").at(-1)?.text).not.toContain("about waiting draft");
 });
 
 test("[ISS-5.a][TLK-1.b] a second remark with a mark corrects the open draft", async ({ desk }) => {
@@ -80,7 +80,9 @@ test("[ISS-5.a][TLK-1.b] a second remark with a mark corrects the open draft", a
   await tester.field.press("Enter");
   await expect(tester.card(TITLE("no, I meant the label"))).toBeVisible();
   await expect(tester.panel.getByText("draft 1 of 1")).toBeVisible();
-  expect(desk.home.noted("prompt").at(-1)?.text).toContain("#instructions-label");
+  const prompt = desk.home.noted("prompt").at(-1)?.text;
+  expect(prompt).toContain("#instructions-label");
+  expect(prompt).toContain("about waiting draft");
 });
 
 test("[ISS-5.a] two drafts become one, and one is dropped", async ({ desk }) => {

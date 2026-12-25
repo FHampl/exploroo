@@ -96,10 +96,9 @@ export class Tester {
     await expect(this.field).toHaveValue("");
   }
 
-  /** A remark of its own while a draft is open. */
+  /** A remark of its own while a draft is open, which is what a typed remark is unless the person says otherwise. */
   async newRemark(text: string): Promise<void> {
     await this.field.pressSequentially(text);
-    await this.button("New remark instead").click();
     // While the panel connects again, a press does nothing and the text stays.
     await expect(this.button("Send")).toBeEnabled();
     await this.field.press("Enter");

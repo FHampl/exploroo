@@ -51,7 +51,6 @@ test("[SPD-3.c] the browser is killed: the draft and the remark without a draft 
   await tester.say(KEEP);
   await expect(tester.card(TITLE).getByText("1 picture")).toBeVisible();
   await tester.field.pressSequentially("This never ends");
-  await tester.button("New remark instead").click();
   await tester.field.press("Enter");
   await expect(tester.panel.getByText("Your AI is reading the remark")).toBeVisible();
   await desk.browser.kill();
