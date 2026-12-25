@@ -1,6 +1,7 @@
 /** Spoken replies with a stand-in for the browser's speech. */
 import { expect, test, vi } from "vitest";
-import { Voice, voiceFor } from "./voice.js";
+import { voiceFor } from "./browser-voices.js";
+import { Voice } from "./voice.js";
 
 const local = (voiceName: string, lang: string) => ({ voiceName, lang, remote: false });
 const VOICES = [
@@ -30,14 +31,22 @@ function rig(isMuted = false, emptyLooks = 2) {
       stops += 1;
     },
   };
+  const played: string[] = [];
+  const player = {
+    warm: async () => {},
+    play: (id: string, samples: string, isLast: boolean) =>
+      void played.push(`${id}:${samples}${isLast ? "." : ""}`),
+    silence: () => void played.push("silence"),
+  };
   const work = {
+    player: () => player,
     tts: tts as unknown as typeof chrome.tts,
     isMuted,
     isTalking: () => room.isLoud,
     saying: (text: string | undefined) => void saying.push(text),
     trouble: (one: string) => void logged.push(one),
   };
-  return { voice: new Voice(work), calls, logged, stops: () => stops, saying, room };
+  return { voice: new Voice(work), calls, logged, stops: () => stops, saying, room, played };
 }
 const say = (text: string, language = "en") => ({ type: "say", text, language }) as const;
 
@@ -154,4 +163,62 @@ test("[TLK-7.c] a reply lets the person finish, but not a room that is never qui
   } finally {
     vi.useRealTimers();
   }
+});
+
+const natural = (soundId: string, text: string) => ({ ...say(text), soundId });
+const piece = (id: string, samples: string, end?: "done" | "failed") =>
+  ({ type: "sound", id, samples, ...(end && { end }) }) as const;
+
+test("[TLK-2.a] the hub's sound is played in order as it arrives, and the browser stays silent", async () => {
+  const { voice, calls, played, saying } = rig(false, 0);
+  const said = voice.say(natural("a", "One."));
+  const next = voice.say(natural("b", "Two."));
+  voice.sound(piece("b", "b1", "done"));
+  expect(saying).toEqual([]);
+  voice.sound(piece("a", "a1"));
+  await Promise.all([said, next]);
+  voice.sound(piece("a", "", "done"));
+  expect(played).toEqual(["a:a1", "b:b1.", "a:."]);
+  expect(saying).toEqual(["One."]);
+  voice.played("a");
+  expect(saying).toEqual(["One.", "Two."]);
+  expect(calls).toEqual([]);
+});
+
+test("[TLK-2.a] the browser says what the hub has no sound for, or is too slow with, after what is playing", async () => {
+  vi.useFakeTimers();
+  try {
+    const { voice, calls, played } = rig(false, 0);
+    voice.say(natural("a", "One."));
+    voice.sound(piece("a", "a1", "done"));
+    voice.say(natural("b", "Two."));
+    voice.sound(piece("b", "", "failed"));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(calls).toEqual([]);
+    voice.played("a");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(calls.map(({ text }) => text)).toEqual(["Two."]);
+    ended(calls[0]);
+    voice.say(natural("c", "Three."));
+    await vi.advanceTimersByTimeAsync(4200);
+    voice.sound(piece("c", "late", "done"));
+    expect(calls.map(({ text }) => text)).toEqual(["Two.", "Three."]);
+    expect(played).toEqual(["a:a1."]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("[TLK-2.c] a hush silences the hub's sound, and what still arrives of it", async () => {
+  const { voice, calls, played, saying } = rig(false, 0);
+  const said = voice.say(natural("a", "One."));
+  voice.sound(piece("a", "a1"));
+  await said;
+  const waiting = voice.say(natural("b", "Two."));
+  voice.hush();
+  voice.sound(piece("a", "a2", "done"));
+  await waiting;
+  expect(played).toEqual(["a:a1", "silence"]);
+  expect(saying).toEqual(["One.", undefined]);
+  expect(calls).toEqual([]);
 });

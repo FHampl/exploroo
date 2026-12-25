@@ -45,7 +45,7 @@ describe.skipIf(!existsSync(join(FOLDER, "parakeet-v3", "pack.json")))("with a r
     const listeners = () =>
       execFileSync("ps", ["-axo", "ppid=,command="], { encoding: "utf8" })
         .split("\n")
-        .filter((line) => Number.parseInt(line, 10) === hub && line.includes("speech.js"));
+        .filter((line) => Number.parseInt(line, 10) === hub && line.includes("speech.js parakeet"));
     expect(listeners()).toEqual([]);
     browser.say({ type: "session", action: "start", place, view });
     await vi.waitFor(() => expect(listeners()).toHaveLength(1), 10_000);

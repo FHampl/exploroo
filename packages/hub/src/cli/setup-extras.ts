@@ -46,8 +46,8 @@ export async function offerVoice(around: Around): Promise<void> {
   const { language } = settings.book.current.speech;
   const health = await speech.packs.health(language);
   terminal.say(`Voice: ${inWords(health)}`);
-  const offer = speech.packs.offer(language);
-  if (health.ready || !offer || !terminal.isInteractive) return;
+  const offer = await speech.packs.offer(language);
+  if (!offer || !terminal.isInteractive) return;
   terminal.say(offer.credit);
   if (!(await terminal.agrees(`Download ${offer.megabytes} MB now?`))) return;
   const installed = await installVoice(around);

@@ -1,6 +1,7 @@
-/** The hidden document: the only place with a microphone. It outlives a stopped worker, so a remark can go on. */
+/** The hidden document: the only place with a microphone, and where the natural voice plays. It outlives a stopped worker, so a remark can go on. */
 import { type FromMic, MIC_PORT, type ToMic } from "./mic-line.js";
 import { OwnVoice } from "./own-voice.js";
+import { Player } from "./player.js";
 import { prepare, type Recording, record } from "./recorder.js";
 import { isHeard, loudness, silence, toBase64, toInt16 } from "./samples.js";
 
@@ -23,6 +24,7 @@ let take: Take | undefined;
 let port = connect();
 let alone = 0;
 const ownVoice = new OwnVoice();
+const player = new Player((key) => tell({ type: "played", key }));
 
 const tell = (message: FromMic) => port.postMessage(message);
 
@@ -34,6 +36,7 @@ function connect(): chrome.runtime.Port {
     port = connect();
     // A worker that was stopped meanwhile cannot say when the voice has ended.
     speaking(false);
+    player.silence();
     for (const audio of take?.sent ?? []) tell(audio);
     if (take && !take.isClosed) alone ||= window.setTimeout(() => close(take?.key), ALONE_MS);
   });
@@ -111,6 +114,8 @@ function hear(message: ToMic): void {
   if (message.type === "open") void open(message.key, message.startedAt);
   else if (message.type === "close") void close(message.key);
   else if (message.type === "speaking") speaking(message.on);
+  else if (message.type === "play") player.play(message);
+  else if (message.type === "silence") player.silence();
   else if (take?.key === message.key)
     take.sent = take.sent.filter(({ sequence }) => sequence > message.sequence);
 }

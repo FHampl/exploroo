@@ -52,6 +52,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - b. The reply to a typed remark makes no sound.
 - c. Starting to talk stops a reply that is playing within 200 ms.
 - d. A spoken reply is at most two sentences.
+- e. With its pack, a natural voice reads the reply. It says every word, number and name in it, and starts within 1.5 seconds. Without it the browser reads.
 
 **TLK-3. Speech becomes text on the device.** `live`
 - a. With the network cut, a spoken remark still becomes text.

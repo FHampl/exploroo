@@ -9,6 +9,9 @@ export type ToMic =
   | { type: "close"; key: string }
   /** Exploroo speaks, or is silent again. It must not take its own words for the person's. */
   | { type: "speaking"; on: boolean }
+  /** A piece of the sound of a sentence, in order. The sentences play one after the other. */
+  | { type: "play"; key: string; samples: string; isLast: boolean }
+  | { type: "silence" }
   /** The worker has passed this piece on. */
   | { type: "got"; key: string; sequence: number };
 
@@ -23,5 +26,7 @@ export type FromMic =
   | { type: "heard"; key: string }
   /** The person talks over Exploroo. Their words from the first one on are on their way. */
   | { type: "interrupted"; key: string }
+  /** The whole sentence has been heard. */
+  | { type: "played"; key: string }
   /** The last piece has been sent and the microphone is closed. */
   | { type: "closed"; key: string };

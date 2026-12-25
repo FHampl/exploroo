@@ -1,6 +1,9 @@
-/** Says replies aloud with a voice that lives on this device, one after the other, and is silent at once when told to. */
+/** Says replies aloud, with the natural voice from the hub or a voice of the browser, and is silent at once when told to. */
 import type { FromHub } from "@exploroo/protocol";
+import { voiceFor } from "./browser-voices.js";
+import type { Microphone } from "./microphone.js";
 import { pause } from "./pages.js";
+import { type SoundMessage, Sounds } from "./sounds.js";
 
 export type SayMessage = Extract<FromHub, { type: "say" }>;
 type Voices = readonly chrome.tts.TtsVoice[];
@@ -8,6 +11,8 @@ type Voices = readonly chrome.tts.TtsVoice[];
 export interface VoiceWork {
   /** The browser's own speech. */
   tts: Pick<typeof chrome.tts, "getVoices" | "speak" | "stop">;
+  /** Plays the natural voice. `warm` fails where that is not possible. */
+  player(): Pick<Microphone, "warm" | "play" | "silence">;
   /** Speaks without a sound. For tests. */
   isMuted: boolean;
   /** The person is making a sound right now. They are let finish. */
@@ -18,16 +23,12 @@ export interface VoiceWork {
   trouble(problem: string): void;
 }
 
-/** The browser lists the system's joke voices beside the real ones, in the order of the alphabet. */
-const JOKES =
-  /^(albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/i;
-/** Real languages, but voices that sound like an old machine. Better than none. */
-const MACHINES = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
-
 /** A browser that has just started knows no voices for a second, and on a busy computer for much longer. */
 const LOOK_AGAIN_MS = 100;
 const MOST_LOOKS = 200;
 
+/** So long the hub has for the first sound. A computer that needs more is better off with the browser's voice. */
+const FIRST_WITHIN_MS = 4000;
 /** So long a reply waits for a quiet moment. A noisy room has none. */
 const MOST_WAIT_MS = 3000;
 /** The room still rings for a moment after the last word. */
@@ -40,18 +41,9 @@ const MUTE =
 
 const ENDS = new Set<string>(["end", "interrupted", "cancelled", "error"]);
 
-const primary = (language: string) => language.toLowerCase().split(/[-_]/)[0];
-
-/** Never a voice of a service, because a reply can hold what the app shows. Without `remote: false` it counts as one. */
-export function voiceFor(voices: Voices, language: string, wanted?: string): string | undefined {
-  const local = voices.filter(({ remote, voiceName }) => remote === false && voiceName);
-  if (wanted && local.some(({ voiceName }) => voiceName === wanted)) return wanted;
-  const speaks = local.filter(({ lang }) => lang && primary(lang) === primary(language));
-  const rank = ({ lang, voiceName = "" }: chrome.tts.TtsVoice) =>
-    (JOKES.test(voiceName) ? 4 : 0) +
-    (MACHINES.test(voiceName) ? 2 : 0) +
-    (lang?.toLowerCase() === language.toLowerCase() ? 0 : 1);
-  return speaks.sort((a, b) => rank(a) - rank(b))[0]?.voiceName;
+interface Sentence {
+  text: string;
+  isNatural: boolean;
 }
 
 export class Voice {
@@ -60,15 +52,30 @@ export class Voice {
   #last: Promise<void> = Promise.resolve();
   /** Grows with every hush, so that a sentence on its way knows it is no longer wanted. */
   #hushes = 0;
-  /** The sentences given to the browser that have not ended, in order. */
-  #open: { text: string }[] = [];
+  /** The sentences on their way to the ear that have not ended, in order. */
+  #open: Sentence[] = [];
+  readonly #sounds = new Sounds();
+  /** What to call when a sentence of the natural voice has been heard. */
+  readonly #natural = new Map<string, () => void>();
 
   constructor(work: VoiceWork) {
     this.#work = work;
   }
 
   say(message: SayMessage): Promise<void> {
+    if (message.soundId) this.#sounds.expect(message.soundId);
     return this.#queue(message, false);
+  }
+
+  /** A piece of the natural voice, made by the hub. */
+  sound(message: SoundMessage): void {
+    this.#sounds.take(message);
+  }
+
+  /** A sentence of the natural voice has been heard to its end. */
+  played(id: string): void {
+    this.#natural.get(id)?.();
+    this.#natural.delete(id);
   }
 
   /** The first use of a voice takes up to some seconds, so that happens now and without a sound. */
@@ -80,6 +87,9 @@ export class Voice {
   hush(): void {
     this.#hushes += 1;
     this.#work.tts.stop();
+    this.#work.player().silence();
+    this.#sounds.forget();
+    this.#natural.clear();
     this.#open = [];
     this.#work.saying(undefined);
   }
@@ -101,7 +111,31 @@ export class Voice {
     return [];
   }
 
-  async #speak({ text, language, voice }: SayMessage, isWarming: boolean, hushes: number): Promise<void> {
+  async #speak(message: SayMessage, isWarming: boolean, hushes: number): Promise<void> {
+    if (message.soundId && (await this.#speakNaturally(message.soundId, message.text, hushes))) return;
+    if (hushes === this.#hushes) await this.#speakWithBrowser(message, isWarming, hushes);
+  }
+
+  /** `false` when there is nothing to hear, so that the browser says it. */
+  async #speakNaturally(id: string, text: string, hushes: number): Promise<boolean> {
+    const player = this.#work.player();
+    const isReady = player.warm().then(
+      () => true,
+      () => false,
+    );
+    if (!(await this.#sounds.hasBegun(id, FIRST_WITHIN_MS)) || !(await isReady)) return false;
+    await this.#turn(true, hushes);
+    if (hushes !== this.#hushes) return true;
+    this.#natural.set(id, this.#begins(text, true));
+    this.#sounds.release(id, (samples, isLast) => player.play(id, samples, isLast));
+    return true;
+  }
+
+  async #speakWithBrowser(
+    { text, language, voice }: SayMessage,
+    isWarming: boolean,
+    hushes: number,
+  ): Promise<void> {
     const { tts, trouble, isMuted } = this.#work;
     const voiceName = voiceFor(await this.#voices(), language, voice);
     if (hushes !== this.#hushes) return;
@@ -109,11 +143,11 @@ export class Voice {
       trouble(`No voice on this device speaks ${language}. Replies are shown and not said.`);
       return;
     }
-    if (!isWarming) await this.#quiet(hushes);
+    if (!isWarming) await this.#turn(false, hushes);
     if (hushes !== this.#hushes) return;
     // Always said, so that the silent first word leaves nothing behind.
     const volume = isWarming || isMuted ? 0 : 1;
-    const over = isWarming ? () => {} : this.#begins(text);
+    const over = isWarming ? () => {} : this.#begins(text, false);
     const onEvent = ({ type }: chrome.tts.TtsEvent) => {
       if (type === "error") trouble(MUTE);
       if (ENDS.has(type)) over();
@@ -122,6 +156,12 @@ export class Voice {
       over();
       throw error;
     });
+  }
+
+  /** Each of the two voices keeps its own order. Between them a sentence waits for the other's end. */
+  async #turn(isNatural: boolean, hushes: number): Promise<void> {
+    while (this.#open.some((one) => one.isNatural !== isNatural)) await pause(LOOK_AGAIN_MS);
+    await this.#quiet(hushes);
   }
 
   /** Ends when the person makes no sound, or after a while in a room that is never quiet. */
@@ -133,8 +173,8 @@ export class Voice {
   }
 
   /** Told before the first sound, so that the microphone knows in time (TLK-7.c). Gives what to call at the end. */
-  #begins(text: string): () => void {
-    const one = { text };
+  #begins(text: string, isNatural: boolean): () => void {
+    const one = { text, isNatural };
     this.#open.push(one);
     if (this.#open.length === 1) this.#work.saying(text);
     let timer: ReturnType<typeof setTimeout>;

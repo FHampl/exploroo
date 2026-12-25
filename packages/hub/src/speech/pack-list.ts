@@ -1,7 +1,7 @@
 /** The voice packs Exploroo can use, each pinned to one commit, with the size and checksum of every file. */
 import { z } from "zod";
 
-export const Model = z.enum(["parakeet", "moonshine"]);
+export const Model = z.enum(["parakeet", "moonshine", "kokoro"]);
 export type Model = z.infer<typeof Model>;
 
 export interface PackFile {
@@ -32,9 +32,10 @@ const files = (base: string, list: [name: string, bytes: number, sha256: string]
 const SOURCE = "https://huggingface.co";
 const PARAKEET = "1b9656b62082e659d631466eedad15e7fa75b2e0";
 const MOONSHINE = "8f4d6c58c03d40bcea40043bb7120a878f2bbef6";
+const KOKORO = "f7b96bb6bef5c5da4d3aa4f4e0498fbbf62dc78b";
 const EUROPEAN = "bg cs da de el en es et fi fr hr hu it lt lv mt nl pl pt ro ru sk sl sv uk".split(" ");
 
-/** The best first. The first one that fits the language and the computer is offered. */
+/** For listening, the best first. The first one that fits the language and the computer is offered. */
 export const PACKS: readonly Pack[] = [
   {
     id: "parakeet-v3",
@@ -89,6 +90,33 @@ https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-
         ],
       ],
     ),
+  },
+];
+
+/** For speaking. Its list of words is the pack's own, so nothing of espeak-ng, which is GPL, is needed. */
+export const SPEAKING: readonly Pack[] = [
+  {
+    id: "kokoro-v1",
+    model: "kokoro",
+    commit: KOKORO,
+    languages: ["en"],
+    memory: 12e9,
+    credit: "Kokoro 82M by hexgrad, licensed under the Apache License 2.0.",
+    notice: `Kokoro 82M v1.0 by hexgrad
+https://huggingface.co/hexgrad/Kokoro-82M
+
+Licensed under the Apache License, Version 2.0. Its text is in LICENSE.
+
+Changed: converted to ONNX by the sherpa-onnx project.
+https://huggingface.co/csukuangfj/kokoro-multi-lang-v1_0
+`,
+    files: files(`${SOURCE}/csukuangfj/kokoro-multi-lang-v1_0/resolve/${KOKORO}`, [
+      ["LICENSE", 11_358, "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"],
+      ["tokens.txt", 687, "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425"],
+      ["lexicon-us-en.txt", 5_956_885, "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14"],
+      ["voices.bin", 28_200_960, "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"],
+      ["model.onnx", 325_560_556, "b40f62b166ac8164b0627ef48a0b358eda0985e272fb03ef5252e7206305da11"],
+    ]),
   },
 ];
 

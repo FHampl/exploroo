@@ -106,6 +106,9 @@ export const SESSION_WORDS = {
     ready: "Ready",
     notReady: "Not ready",
     install: "Install the voice",
+    natural: (megabytes: number) =>
+      `Replies are read by your browser's voice. A natural one is a download of ${megabytes} MB, once.`,
+    installNatural: "Get the natural voice",
     installing: (percent: number) => `Installing the voice, ${percent}%`,
   },
 

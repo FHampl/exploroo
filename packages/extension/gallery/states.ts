@@ -5,7 +5,7 @@ import { MAIL, PAGE, QUOTE, TOTAL } from "./fixtures.js";
 import { andThen, on, type Scene } from "./scene.js";
 import { conversing, listening } from "./talking.js";
 import { trackers } from "./trackers.js";
-import { broken, signedOut, unenforced } from "./troubles.js";
+import { broken, notNatural, signedOut, unenforced } from "./troubles.js";
 
 const LONG =
   `The ${"very ".repeat(18)}long title of a draft about Donaudampfschifffahrtsgesellschaftskapitänskajüte`.slice(
@@ -210,6 +210,7 @@ export const STATES: Record<string, Scene> = {
   "outside-hidden": andThen(on(state("on", { steps: 1 })), (panel) => panel.page(undefined, "needs-icon")),
   "outside-nothing": andThen(on(state("on", { steps: 1 })), (panel) => panel.page(undefined)),
   "off-hidden": andThen(on(state("off")), (panel) => panel.page(undefined, "needs-icon")),
+  "off-natural": on(state("off", {}, notNatural)),
   "off-signed-out": on(state("off", {}, signedOut)),
   "settings-signed-out": andThen(on(state("on", {}, signedOut)), (_, store) => {
     store.screen.value = "settings";

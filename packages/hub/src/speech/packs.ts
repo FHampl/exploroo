@@ -78,7 +78,8 @@ export class PackStore implements VoicePacks {
     return pack && { megabytes: megabytes(bytesOf(pack)), credit: pack.credit };
   }
 
-  async health(language: string): Promise<Health> {
+  /** `beside`: the megabytes that the same install brings beside this pack. */
+  async health(language: string, beside = 0): Promise<Health> {
     const { machine } = this.#parts;
     if (!machine.canListen) {
       return { ready: false, says: "Voice does not work on this kind of computer yet.", fix: TYPE };
@@ -91,7 +92,11 @@ export class PackStore implements VoicePacks {
     if (here) return { ready: true, says: `Voice is ready and stays on this device. ${here.pack.credit}` };
     const offer = this.offer(language);
     if (!offer) return { ready: false, says: "There is no voice pack for your language yet.", fix: TYPE };
-    return { ready: false, says: `Voice needs a download of ${offer.megabytes} MB, once.`, fix: INSTALL };
+    return {
+      ready: false,
+      says: `Voice needs a download of ${offer.megabytes + beside} MB, once.`,
+      fix: INSTALL,
+    };
   }
 
   /** A second call joins the download that runs. */

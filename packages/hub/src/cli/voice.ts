@@ -29,11 +29,11 @@ export async function voice(around: Around, action: string): Promise<number> {
   }
   if (action !== "install") throw new Refusal("Use exploroo voice install or exploroo voice remove.");
   const health = await speech.packs.health(language);
-  if (health.ready) {
+  const offer = await speech.packs.offer(language);
+  if (health.ready && !offer) {
     terminal.say(health.says);
     return 0;
   }
-  const offer = speech.packs.offer(language);
   if (offer) terminal.say(`Downloading ${offer.megabytes} MB. ${offer.credit}`);
   const installed = await installVoice(around);
   if (!installed.ok) throw new Refusal(installed.problem, installed.fix);

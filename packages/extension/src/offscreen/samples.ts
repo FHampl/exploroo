@@ -46,3 +46,10 @@ export function silence(ms: number): Int16Array<ArrayBuffer>[] {
     pieces.push(new Int16Array(Math.min(left, PIECE)));
   return pieces;
 }
+
+/** The way back, for the sound the hub makes. */
+export function fromBase64(text: string): Float32Array<ArrayBuffer> {
+  const bytes = Uint8Array.from(atob(text), (sign) => sign.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  return Float32Array.from({ length: bytes.length >> 1 }, (_, at) => view.getInt16(at * 2, true) / 0x8000);
+}

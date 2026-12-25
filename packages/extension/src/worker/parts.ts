@@ -24,7 +24,7 @@ import { Microphone } from "./microphone.js";
 import { Needs } from "./needs.js";
 import { showSign } from "./pages.js";
 import { pack, unpack } from "./paint.js";
-import { type OtherFromPanel, Panels } from "./panels.js";
+import { type ForPanels, type OtherFromPanel, Panels } from "./panels.js";
 import { Requests } from "./requests.js";
 import { Session, type SessionParts } from "./session.js";
 import type { Store } from "./shelf.js";
@@ -70,6 +70,7 @@ export class Parts {
   });
   readonly voice = new Voice({
     tts: chrome.tts,
+    player: () => this.microphone,
     isMuted: IS_MUTED,
     isTalking: () => this.#floor.isTalking(),
     saying: (text) => this.#floor.saying(text),
@@ -137,6 +138,7 @@ export class Parts {
       heard: (key) => this.talk.heard(key),
       level: (key, level) => this.talk.level(key, level),
       interrupted: () => this.voice.hush(),
+      played: (id) => this.voice.played(id),
     });
     this.requests = new Requests({
       isOurs: async (tabId) => {
@@ -228,14 +230,14 @@ export class Parts {
   #hear(message: FromHub): void {
     if (message.type === "need") void this.#needs.answer(message);
     else if (message.type === "say") this.#say(message);
+    else if (message.type === "sound") this.voice.sound(message);
     else if (message.type === "hush") this.voice.hush();
     else if (message.type === "order") void this.orders.take(message);
     else if (message.type === "cut") void this.talk.cut(message.remarkId);
-    else this.#share(message);
+    else this.#shareWithPanels(message);
   }
 
-  /** What the panels show too. */
-  #share(message: Exclude<FromHub, { type: "need" | "say" | "hush" | "cut" | "order" }>): void {
+  #shareWithPanels(message: ForPanels): void {
     if (message.type === "state") {
       this.#told = message;
       void this.session.heard(message);

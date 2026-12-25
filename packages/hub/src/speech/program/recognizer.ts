@@ -2,11 +2,13 @@
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { RATE } from "../messages.js";
-import type { Model } from "../pack-list.js";
+import type { Model as AnyModel } from "../pack-list.js";
 import { spreadWords, type TimedWord, wordsOfTokens } from "./timing.js";
 
 /** Times are seconds since the start of the piece. */
 export type Decode = (samples: Float32Array) => Promise<TimedWord[]>;
+
+type Model = Exclude<AnyModel, "kokoro">;
 
 interface Decoded {
   text: string;

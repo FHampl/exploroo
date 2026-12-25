@@ -2,9 +2,11 @@
 import type { Speaker, SpeechEngine, VoicePacks } from "@exploroo/core";
 import type { FromHub, Settings } from "@exploroo/protocol";
 import type { Log } from "../platform/index.js";
+import { BothPacks } from "./both-packs.js";
 import { LocalSpeech } from "./engine.js";
 import { thisMachine } from "./machine.js";
-import { PACKS } from "./pack-list.js";
+import { Mouth } from "./mouth.js";
+import { PACKS, SPEAKING } from "./pack-list.js";
 import { PackStore } from "./packs.js";
 import { createSpeaker } from "./speaker.js";
 
@@ -19,26 +21,25 @@ export interface SpeechParts {
 export interface Speech {
   engine: SpeechEngine;
   /** Also what an install would bring, and removing, which is fine when there was nothing. */
-  packs: VoicePacks & Pick<PackStore, "offer" | "remove">;
+  packs: VoicePacks & Pick<BothPacks, "offer" | "remove">;
   speaker: Speaker;
 }
 
 export function createSpeech({ packs: folder, settings, send, note }: SpeechParts): Speech {
-  const packs = new PackStore({
-    folder,
-    packs: PACKS,
-    machine: thisMachine(),
-    release: () => engine.rest(),
-  });
-  const engine: LocalSpeech = new LocalSpeech({ packs, note });
+  const machine = thisMachine();
+  const ears = new PackStore({ folder, packs: PACKS, machine, release: () => listening.rest() });
+  const voices = new PackStore({ folder, packs: SPEAKING, machine, release: () => mouth.rest() });
+  const listening: LocalSpeech = new LocalSpeech({ packs: ears, note });
+  const mouth: Mouth = new Mouth({ installed: () => voices.installed(), note });
+  const isNatural = async (language: string) => (await voices.installed(language)) !== undefined;
   return {
-    engine,
-    packs: {
-      health: (language) => packs.health(language),
-      install: (language, onProgress) => packs.install(language, onProgress),
-      offer: (language) => packs.offer(language),
-      remove: (language) => packs.remove(language),
+    engine: {
+      listen: (onWords) => listening.listen(onWords),
+      async prepare() {
+        await Promise.all([listening.prepare(), mouth.prepare()]);
+      },
     },
-    speaker: createSpeaker(settings, send),
+    packs: new BothPacks(ears, voices),
+    speaker: createSpeaker({ settings, send, isNatural, mouth }),
   };
 }

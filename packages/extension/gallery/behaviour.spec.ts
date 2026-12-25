@@ -179,6 +179,21 @@ test("[SPD-5.b] a missing sign-in shows its command, and a missing voice one but
   expect(await sentBy(page)).toEqual([{ type: "decision", action: "install-voice" }]);
 });
 
+test("[TLK-2.a] the natural voice is one button away, and then one of a few can be chosen", async ({
+  page,
+}) => {
+  await openState(page, "off-natural");
+  await expect(page.getByText("A natural one is a download of 360 MB, once.")).toBeVisible();
+  await page.getByRole("button", { name: "Get the natural voice" }).click();
+  expect(await sentBy(page)).toEqual([{ type: "decision", action: "install-voice" }]);
+  await openState(page, "settings");
+  await expect(page.getByRole("button", { name: "Get the natural voice" })).toHaveCount(0);
+  await page.getByLabel("Exploroo speaks as").selectOption({ label: "Michael, a man's voice" });
+  expect(await sentBy(page)).toMatchObject([
+    { type: "decision", action: "change", changes: [{ path: ["speech", "voice"], value: "michael" }] },
+  ]);
+});
+
 test("[SEC-1.a] outside the session's sites talk and point are off, drafts work and the site can be added", async ({
   page,
 }) => {
@@ -222,7 +237,7 @@ test("[CHO-2.e] a tracker is added by picking it and saying yes once, with nothi
 }) => {
   await openState(page, "settings");
   await page.getByText("Add a tracker").click();
-  expect(await sentBy(page)).toEqual([{ type: "decision", action: "find-trackers" }]);
+  await expect.poll(() => sentBy(page)).toEqual([{ type: "decision", action: "find-trackers" }]);
   await openState(page, "trackers");
   await expect(page.getByRole("button", { name: "Pick Jira" })).toHaveCount(0);
   await page.getByRole("button", { name: "Pick our-tracker" }).click();

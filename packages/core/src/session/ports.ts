@@ -6,6 +6,7 @@ import type {
   DestinationSettings,
   FoundConnector,
   FromHub,
+  NaturalVoice,
 } from "@exploroo/protocol";
 import type { Journal } from "../delivery/desk-ports.js";
 import type { Fingerprint } from "../delivery/fingerprint.js";
@@ -118,6 +119,8 @@ export interface PluginHolder {
 
 export interface VoicePacks {
   health(language: string): Promise<Health>;
+  /** What there is beside the browser's voice, with the one that is set. */
+  natural?(language: string, voice: string | undefined): Promise<NaturalVoice | undefined>;
   /** The one download. Progress goes from 0 to 1. Resolves when the pack can be used, or says why not. */
   install(language: string, onProgress: (done: number) => void): Promise<Result<undefined>>;
 }

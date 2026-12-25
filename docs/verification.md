@@ -116,6 +116,19 @@ Before this, the form asked for eight things, and a connector that was added in 
 The sentence in the panel that promised an easier way by talking was not true, and is gone.
 Only Claude Code can be looked into. For Codex and other agents the form by hand stays.
 
+## A natural voice
+
+25 December 2026, asked for by the person: "this sounds like total machine". See decision 0009.
+
+| Criteria | Shown by |
+|---|---|
+| TLK-2.e | `live-mouth.test.ts`: the built process speaks five sentences full of app words and amounts, and Parakeet writes every word back. First sound after 0.3 to 0.8 s |
+| TLK-2.a TLK-2.c TLK-7.c | `natural.spec.ts` in the real extension: played in order and to the end, its own echo does not stop it, a louder person and the hub do. The browser takes over when there is no sound |
+| TLK-2.e TLK-8.a | `scripts/live-listening.mjs` with Claude Code, the real hub and the pack: three remarks answered aloud, one draft approved by voice |
+
+The pack was downloaded once from its real address through the product's own installer. The hidden document still plays
+after 40 seconds without sound. Everything ran muted, so nobody has judged the voice by ear yet.
+
 ## Open
 
 | What | Why |

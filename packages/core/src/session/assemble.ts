@@ -215,6 +215,7 @@ function factsOf(parts: Basics & DeskSide & AiSide): StateFacts {
       destination: health.destination,
       voice: health.installing === undefined ? voice : { ...voice, says: SAYS.voice.installing },
       installing: health.installing,
+      natural: health.natural,
       usedBytes: pictures.usedBytes,
       settingsFile: shared.ports.settingsFile,
     }),

@@ -42,7 +42,17 @@ export function overview(changes: Partial<Overview> = {}): Overview {
       health: { ready: true, says: "The connector answers." },
       approval: "enforced",
     },
-    voice: { language: "en", health: { ready: true, says: "The English pack is installed." } },
+    voice: {
+      language: "en",
+      health: { ready: true, says: "The English pack is installed." },
+      natural: {
+        voices: [
+          { id: "heart", label: "Heart, a woman's voice" },
+          { id: "michael", label: "Michael, a man's voice" },
+        ],
+        chosen: "heart",
+      },
+    },
     words: { bug: "bug", improvement: "improvement", question: "question" },
     priority: { bug: "high", improvement: "normal", question: "low" },
     labels: { bug: ["orders", "found-by-hand"], improvement: [], question: [] },

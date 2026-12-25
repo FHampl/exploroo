@@ -45,6 +45,7 @@ const NAMES = [
   "off-signed-out",
   "settings-signed-out",
   "settings-changed",
+  "off-natural",
   "trackers",
   "tracker-reading",
   "tracker-ready",

@@ -69,6 +69,7 @@ export function newsOf(before: Model, after: Model, message: FromHub): string {
     case "trackers":
     case "need":
     case "say":
+    case "sound":
     case "hush":
     case "cut":
     case "order":

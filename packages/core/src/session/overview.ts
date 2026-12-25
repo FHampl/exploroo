@@ -1,5 +1,5 @@
 /** What a session uses, for the panel to show and change: labels, sites and health words, and no key or sign-in. */
-import type { Overview, Settings } from "@exploroo/protocol";
+import type { NaturalVoice, Overview, Settings } from "@exploroo/protocol";
 import { mask } from "../context/mask.js";
 import { entry } from "../policy/same-json.js";
 import type { Health } from "./ports.js";
@@ -13,6 +13,7 @@ export interface OverviewFacts {
   destination: Health;
   voice: Health;
   installing: number | undefined;
+  natural: NaturalVoice | undefined;
   usedBytes: number;
   settingsFile: string;
 }
@@ -37,7 +38,7 @@ function approvalOf(settings: Settings, aiAsks: boolean | undefined): Overview["
 }
 
 export function overviewOf(facts: OverviewFacts): Overview {
-  const { settings, origin, installing } = facts;
+  const { settings, origin, installing, natural } = facts;
   const { ai, ais, destination, destinations, issue } = settings;
   return {
     ...(origin === undefined ? {} : { origin }),
@@ -56,6 +57,7 @@ export function overviewOf(facts: OverviewFacts): Overview {
       language: settings.speech.language,
       health: safeHealth(facts.voice),
       ...(installing === undefined ? {} : { installing }),
+      ...(natural && { natural }),
     },
     words: issue.words,
     priority: issue.priority,

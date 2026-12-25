@@ -110,7 +110,7 @@ A second limit: `SEC-8` keeps out other extensions, web pages and other users of
 Voice is push to talk, turned into text on the device, and answered aloud in one or two sentences.
 - A switch, not a wake word. The microphone is open only between two presses of the talk button or key, or while the key is held. While it stays open, each pause ends a remark, and whatever it hears goes to your AI as text, other voices too.
 - Marks while speaking. A click or a drawn circle while you talk drops a numbered mark at that moment of the transcript. “This” and “that” stay tied to elements.
-- Spoken replies. A spoken remark gets a spoken reply of one or two sentences, read by the extension with a voice installed on the device. The full draft appears in the panel, and talking again interrupts the reply. A typed remark gets a written reply.
+- Spoken replies. A spoken remark gets a spoken reply of one or two sentences, played by the extension. The hub makes the sound with a natural voice on the device, and without that pack a voice of the browser reads it (`docs/decisions/0009-a-natural-voice-from-the-hub.md`). The full draft appears in the panel, and talking again interrupts the reply. A typed remark gets a written reply.
 - No stored audio. The speech engine receives audio in memory. Only the transcript moves on.
 Speech to text sits behind one small interface. The voice experiment picked the engine on measured accuracy and delay (`spikes/voice/RESULT.md`).
 
@@ -118,6 +118,7 @@ Speech to text sits behind one small interface. The voice experiment picked the 
 |---|---|---|---|
 | Parakeet v3, 600 million parameters | English in this release. The pack knows 25 European languages, Czech included | 672 MB on disk, 2 GB of memory while a voice session runs | Default |
 | Moonshine base | English | 141 MB on disk, 0.5 GB of memory | Small computers. Marks are placed less exactly |
+| Kokoro 82M | English | 360 MB on disk, 0.9 GB of memory while a session runs | Speaks the replies, from 12 GB of memory on |
 
 The engine runs in its own process, which the hub starts for a session and stops when it is idle. The microphone records at once and the sound waits in memory while the engine loads. Adding a language later means offering it in the settings.
 

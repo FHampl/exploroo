@@ -14,6 +14,16 @@ const Health = z.strictObject({
   fix: z.string().max(400).optional(),
 });
 
+/** What Exploroo speaks with when the browser's voice is not good enough. */
+export const NaturalVoice = z.strictObject({
+  /** The size of the download, while it is not here. */
+  megabytes: z.number().optional(),
+  /** The voices that are here, the default first. */
+  voices: z.array(z.strictObject({ id: z.string(), label: z.string() })).max(20),
+  chosen: z.string().optional(),
+});
+export type NaturalVoice = z.infer<typeof NaturalVoice>;
+
 /** What this session uses. Enough for the panel to show and change it, with nothing secret in it. */
 export const Overview = z.strictObject({
   origin: z.string().optional(),
@@ -31,6 +41,7 @@ export const Overview = z.strictObject({
     language: z.string(),
     health: Health,
     installing: z.number().min(0).max(1).optional(),
+    natural: NaturalVoice.optional(),
   }),
   words: z.record(Kind, z.string()),
   priority: z.record(Kind, Priority),
@@ -114,12 +125,25 @@ export const Need = z.discriminatedUnion("kind", [
   }),
 ]);
 
-/** One sentence to say aloud, after those before it. Only with a voice that lives on the device. */
+/**
+ * One sentence to say aloud, after those before it. Only with a voice that lives on the device: with `soundId` the hub
+ * makes the sound and sends it, and without it, or when that fails, the browser speaks.
+ */
 export const Say = z.strictObject({
   type: z.literal("say"),
   text: z.string().max(2000),
   language: z.string(),
   voice: z.string().optional(),
+  soundId: z.string().max(100).optional(),
+});
+
+/** A piece of the sound of one sentence, in order: 24 kHz mono signed 16-bit samples, little endian, as base64. */
+export const Sound = z.strictObject({
+  type: z.literal("sound"),
+  id: z.string().max(100),
+  samples: z.string().max(200_000),
+  /** `failed`: no more comes. Without any piece before it, the browser says the sentence. */
+  end: z.enum(["done", "failed"]).optional(),
 });
 
 /** Silence now, and forget what is still to be said. */
@@ -138,7 +162,19 @@ export const Order = z.strictObject({
   saidId: z.string(),
 });
 
-export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need, Say, Hush, Cut, Order, Trackers]);
+export const FromHub = z.union([
+  State,
+  Reply,
+  DraftMessage,
+  Ask,
+  Need,
+  Say,
+  Sound,
+  Hush,
+  Cut,
+  Order,
+  Trackers,
+]);
 export type FromHub = z.infer<typeof FromHub>;
 export type StateMessage = z.infer<typeof State>;
 export type ReplyMessage = z.infer<typeof Reply>;

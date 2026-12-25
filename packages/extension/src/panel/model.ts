@@ -56,6 +56,7 @@ export function receive(model: Model, message: FromHub): Model {
       return { ...model, trackers: message };
     case "need":
     case "say":
+    case "sound":
     case "hush":
     case "cut":
     case "order":

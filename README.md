@@ -31,7 +31,7 @@ node packages/hub/dist/exploroo.js setup
    Exploroo answers aloud, and you can talk over it. Say "approve it", "approve everything", "dismiss it" or "next one" when a draft is open.
 
 Issues go to a Markdown file until you choose a tracker: Settings, Add a tracker, and pick one that your Claude Code
-already has. Voice needs one download of 672 MB, offered in the panel.
+already has. Voice needs one download of about 1 GB, offered in the panel: 672 MB to listen and 360 MB for a natural voice.
 `node packages/hub/dist/exploroo.js doctor` checks everything and says how to fix it.
 
 ## Read more

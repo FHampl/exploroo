@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { firstSound } from "./budget-sound.mjs";
 
 // The parts measured here are TypeScript sources, and this lets plain Node read them.
 await import("../packages/hub/src/ai/testing/run-ts.mjs");
@@ -193,6 +194,7 @@ const speed = layerSpeed();
 const card = await cardTokens();
 const hub = await hubNumbers();
 const disk = await diskUse();
+const sound = await firstSound();
 const rows = [
   ["Page layer, compressed", layerSize(), 30, "KB"],
   ["Highlight after the pointer, p95", speed.highlight, 16, "ms"],
@@ -203,6 +205,7 @@ const rows = [
   ["Browser to first answer, hub not running", hub.start, 2000, "ms"],
   ["Evidence on disk, share of the cap", disk.share, 100, "%"],
   ["Cap by default", disk.usual, 200, "MB"],
+  ...sound,
 ];
 const isFine = ([, value, limit]) => value <= limit;
 for (const row of rows) {

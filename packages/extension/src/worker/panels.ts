@@ -3,6 +3,8 @@ import type { FromHub, OrderMessage } from "@exploroo/protocol";
 import type { AnswerTo, StartResult, TalkResult } from "../panel/link.js";
 import type { FromPanel, PanelTab, ToPanel } from "./panel-line.js";
 
+/** What the panels show too. The rest is for the worker alone. */
+export type ForPanels = Exclude<FromHub, { type: "need" | "say" | "sound" | "hush" | "cut" | "order" }>;
 /** What a panel says that needs no answer. */
 export type OtherFromPanel = Exclude<
   FromPanel,

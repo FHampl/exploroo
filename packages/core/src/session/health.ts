@@ -1,5 +1,5 @@
 /** Looks whether the AI, the destination and the voice are ready, and runs the one download a person can ask for. */
-import type { DestinationSettings } from "@exploroo/protocol";
+import type { DestinationSettings, NaturalVoice } from "@exploroo/protocol";
 import { entry } from "../policy/same-json.js";
 import type { Result } from "../ports.js";
 import type { Health } from "./ports.js";
@@ -20,6 +20,7 @@ export class HealthWatch {
   #ai = CHECKING;
   #destination = CHECKING;
   #voice = CHECKING;
+  #natural: NaturalVoice | undefined;
   #installing: number | undefined;
   /** Counts the looks, so an old answer never lands on top of a newer one. */
   #look = 0;
@@ -38,6 +39,11 @@ export class HealthWatch {
 
   get voice(): Health {
     return this.#voice;
+  }
+
+  /** What there is beside the browser's voice. */
+  get natural(): NaturalVoice | undefined {
+    return this.#natural;
   }
 
   /** From 0 to 1 while the voice pack is on its way. */
@@ -70,6 +76,12 @@ export class HealthWatch {
       () => ports.voicePacks.health(speech.language),
       (health) => (this.#voice = health),
     );
+    const natural = async () => ports.voicePacks.natural?.(speech.language, speech.voice);
+    void this.#shared.guard.within("health.look", LOOK_WITHIN_MS, natural, undefined).then((found) => {
+      if (look !== this.#look) return;
+      this.#natural = found;
+      this.#shared.touch();
+    });
   }
 
   /** What is wrong with a destination without asking anyone: a connector on an agent with a model, a plug-in that is gone. */

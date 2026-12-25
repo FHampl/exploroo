@@ -42,7 +42,7 @@ export function HealthLine({ health }: { health: Health }) {
   );
 }
 
-/** The missing voice is one press away, and shows how far it is. */
+/** The missing voice, or the better one, is one press away, and shows how far it is. */
 export function VoiceInstall({ voice }: { voice: Overview["voice"] }) {
   const store = useStore();
   if (voice.installing !== undefined) {
@@ -54,15 +54,19 @@ export function VoiceInstall({ voice }: { voice: Overview["voice"] }) {
       </label>
     );
   }
-  if (voice.health.ready) return null;
+  const { megabytes } = voice.natural ?? {};
+  if (voice.health.ready && megabytes === undefined) return null;
   return (
-    <button
-      type="button"
-      class="side install"
-      disabled={!canAct(store) || store.busy.value.has(VOICE_INSTALL)}
-      onClick={() => installVoice(store)}
-    >
-      {say.install}
-    </button>
+    <>
+      {voice.health.ready && megabytes !== undefined && <p class="note">{say.natural(megabytes)}</p>}
+      <button
+        type="button"
+        class="side install"
+        disabled={!canAct(store) || store.busy.value.has(VOICE_INSTALL)}
+        onClick={() => installVoice(store)}
+      >
+        {voice.health.ready ? say.installNatural : say.install}
+      </button>
+    </>
   );
 }

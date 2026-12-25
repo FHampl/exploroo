@@ -10,6 +10,8 @@ export interface MicWork {
   level(key: string, level: number): void;
   /** The person talks over Exploroo. */
   interrupted(): void;
+  /** A sentence of the natural voice has been heard to its end. */
+  played(key: string): void;
 }
 
 const OPEN_MS = 6000;
@@ -69,6 +71,15 @@ export class Microphone {
     this.#tell({ type: "speaking", on });
   }
 
+  /** Plays a piece of a sentence after everything before it. */
+  play(key: string, samples: string, isLast: boolean): void {
+    this.#tell({ type: "play", key, samples, isLast });
+  }
+
+  silence(): void {
+    this.#tell({ type: "silence" });
+  }
+
   /** Ends when the last sound of the remark has been passed on. */
   async close(key: string): Promise<void> {
     const closed = new Promise<void>((resolve) => this.#closing.set(key, resolve));
@@ -88,8 +99,8 @@ export class Microphone {
     if (!(await chrome.offscreen.hasDocument()))
       await chrome.offscreen.createDocument({
         url: MIC_PAGE,
-        reasons: [chrome.offscreen.Reason.USER_MEDIA],
-        justification: "Records your remarks while listening is on.",
+        reasons: [chrome.offscreen.Reason.USER_MEDIA, chrome.offscreen.Reason.AUDIO_PLAYBACK],
+        justification: "Records your remarks while listening is on, and plays the spoken replies.",
       });
     await within(CONNECT_MS, connected);
   }
@@ -105,6 +116,7 @@ export class Microphone {
     if (message.type === "heard") this.#work.heard(key);
     if (message.type === "level") this.#work.level(key, message.level);
     if (message.type === "interrupted") this.#work.interrupted();
+    if (message.type === "played") this.#work.played(key);
     if (message.type === "closed") this.#closing.get(key)?.();
     if (message.type !== "audio") return;
     this.#work.audio(key, message.sequence, message.samples);

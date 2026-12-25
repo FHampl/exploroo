@@ -25,3 +25,8 @@ export const signedOut = overview({
 });
 
 export const unenforced = overview({ destination: { ...overview().destination, approval: "not-enforced" } });
+
+/** Everything works, and the better voice is not here yet. */
+export const notNatural = overview({
+  voice: { ...overview().voice, natural: { megabytes: 360, voices: [] } },
+});

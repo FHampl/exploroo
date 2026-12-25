@@ -76,6 +76,7 @@ export const SETTINGS_WORDS = {
   voice: {
     title: "Voice",
     language: "Language",
+    speaks: "Exploroo speaks as",
     private: "Speech becomes text on this device. The sound is never kept or sent.",
     key: "Talk key",
     keyOpen: "Change it in Chrome",

@@ -11,7 +11,12 @@ const tell = (id, final) => {
   say({ type: "heard", id, text, words: [{ text, start: 0, end: 100 }], final });
 };
 
-function take({ type, id, samples }) {
+function take({ type, id, samples, text }) {
+  if (type === "speak") {
+    if (how === "crash") process.exit(7);
+    say({ type: "sound", id, samples: Buffer.from(text).toString("base64") });
+    if (how !== "hang") say({ type: "sound", id, samples: "", end: "done" });
+  }
   if (type === "begin") heard.set(id, 0);
   if (type === "audio") {
     heard.set(id, heard.get(id) + Buffer.from(samples, "base64").length / 2);

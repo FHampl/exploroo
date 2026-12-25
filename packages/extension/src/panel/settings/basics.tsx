@@ -40,6 +40,27 @@ export function Sites({ sites }: { sites: string[] }) {
   );
 }
 
+/** Heard from the next reply on. */
+function Speaker({ natural }: { natural: Overview["voice"]["natural"] }) {
+  const store = useStore();
+  if (!natural || natural.voices.length === 0) return null;
+  const choose = (event: Event) => {
+    const { value } = event.currentTarget as HTMLSelectElement;
+    if (value) change(store, [{ path: ["speech", "voice"], value }]);
+  };
+  return (
+    <Field label={say.voice.speaks}>
+      <select onChange={choose}>
+        {natural.voices.map(({ id, label }) => (
+          <option key={id} value={id} selected={id === natural.chosen}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 export function Voice({ voice }: { voice: Overview["voice"] }) {
   const { host } = useStore();
   return (
@@ -50,6 +71,7 @@ export function Voice({ voice }: { voice: Overview["voice"] }) {
       </div>
       {voice.installing === undefined && <HealthLine health={voice.health} />}
       <VoiceInstall voice={voice} />
+      <Speaker natural={voice.natural} />
       <p class="note">{say.voice.private}</p>
       <div class="option">
         <span>{say.voice.key}</span>
