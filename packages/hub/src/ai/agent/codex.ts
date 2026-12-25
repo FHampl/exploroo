@@ -13,6 +13,8 @@ const ADAPTER_WANTS = "0.166.0";
 /** In this order. An older Codex offers fewer models, and then its own choice stays. */
 const FAST_MODELS = ["gpt-6.3-astra", "gpt-6.2-sol"];
 const EFFORT = "low";
+/** It runs a tool that claims to only read without asking, so a session that must call nothing cannot be promised. */
+const CANNOT_LOOK = "Exploroo cannot look into the connectors of Codex.";
 const UPDATE = "Update it with `codex update`.";
 
 const NARROW = {
@@ -87,6 +89,7 @@ export const findCodex: FindAgent = async ({ settings, deps, folder }) => {
       ? { advice: `Codex ${version} works, but it is old. ${UPDATE}` }
       : {}),
     async plan(purpose) {
+      if (purpose.for === "look") throw new Refusal(CANNOT_LOOK, "Fill in the form by hand instead.");
       const names = await connectorNames(codex, env, folder);
       if (names.includes(HUB_SERVER)) {
         throw new Refusal(

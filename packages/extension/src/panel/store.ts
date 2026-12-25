@@ -9,6 +9,8 @@ import { WORDS } from "./words.js";
 
 /** Marks the voice download as asked for. It has no id of its own. */
 export const VOICE_INSTALL = "install-voice";
+/** The same for looking at connectors. */
+export const TRACKERS = "trackers";
 
 export type Screen = "session" | "settings";
 
@@ -94,6 +96,7 @@ function forgetSession(signals: Signals): void {
 function settle(busy: Signal<ReadonlySet<string>>, message: FromHub): void {
   // The hub answers a decision without an id, such as the voice download, with a new state.
   if (message.type === "state") busy.value = without(busy.value, VOICE_INSTALL);
+  if (message.type === "trackers") busy.value = without(busy.value, TRACKERS);
   if (message.type === "draft") busy.value = without(busy.value, message.draft.id);
   if (message.type === "ask") busy.value = without(busy.value, message.id);
   if (message.type === "reply") {

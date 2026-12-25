@@ -124,6 +124,8 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - b. A connector held by Exploroo gets exactly one call with the approved fields.
 - c. A connector held by the agent gets exactly one call with the approved fields.
 - d. No code in the product names a tracker.
+- e. A connector that Claude Code already has, from any folder or the account, becomes a destination by picking it and saying yes once. No field has to be filled in.
+- f. Reading a connector calls none of its tools and saves nothing. What its tool insists on and no issue can fill is asked for.
 
 **CHO-3. Any app.**
 - a. Web apps in the browser, local and deployed. `live`

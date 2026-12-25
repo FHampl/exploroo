@@ -1,0 +1,74 @@
+/** Adding a tracker by picking a connector that the AI already has. It reads and proposes. Only the person's click saves. */
+import type { ConnectorSource, FoundConnector, TrackerProposal, TrackersMessage } from "@exploroo/protocol";
+import { proposeMapping } from "../delivery/propose-mapping.js";
+import type { Result } from "../ports.js";
+import type { IssueTool } from "./ports.js";
+import type { Shared } from "./shared.js";
+import { SAYS } from "./words.js";
+
+const FIND_WITHIN_MS = 20_000;
+const READ_WITHIN_MS = 90_000;
+const MOST_CONNECTORS = 200;
+
+type Told = Omit<TrackersMessage, "type">;
+
+/** An issue without its title or text would be an empty one, so such a tool is of no use. */
+function proposalFrom(from: ConnectorSource, { tool, inputSchema }: IssueTool): Result<TrackerProposal> {
+  const { fields, missing } = proposeMapping(inputSchema);
+  const texts = Object.values(fields).map(({ text }) => text);
+  const says = (part: string) => texts.some((text) => text.includes(part));
+  if (!says("{title}") || !says("{body}")) return { ok: false, problem: SAYS.trackers.noText(tool) };
+  return { ok: true, value: { from, tool, fields, missing } };
+}
+
+export class Trackers {
+  readonly #shared: Shared;
+  #found: FoundConnector[] | undefined;
+  /** Counts the clicks, so a slow answer never lands on top of a newer one. */
+  #click = 0;
+  #stop: AbortController | undefined;
+
+  constructor(shared: Shared) {
+    this.#shared = shared;
+  }
+
+  async find(): Promise<void> {
+    const { guard, ports } = this.#shared;
+    const isLatest = this.#clicked();
+    this.#tell({ busy: "finding" });
+    const late: Result<FoundConnector[]> = { ok: false, problem: SAYS.trackers.notFound };
+    const found = await guard.within("trackers.find", FIND_WITHIN_MS, () => ports.connectors.list(), late);
+    if (!isLatest()) return;
+    this.#found = found.ok ? found.value.slice(0, MOST_CONNECTORS) : [];
+    this.#tell(found.ok ? {} : { problem: SAYS.trackers.problem(found) });
+  }
+
+  async read(picked: ConnectorSource): Promise<void> {
+    const { guard, ports } = this.#shared;
+    const isLatest = this.#clicked();
+    const stop = new AbortController();
+    this.#stop = stop;
+    this.#tell({ busy: "reading", picked });
+    const late: Result<IssueTool> = { ok: false, problem: SAYS.trackers.notRead(picked.name) };
+    const look = () => ports.connectors.issueTool(picked, stop.signal);
+    const tool = await guard.within("trackers.read", READ_WITHIN_MS, look, late);
+    if (tool === late) stop.abort();
+    if (!isLatest()) return;
+    const proposed = tool.ok ? proposalFrom(picked, tool.value) : tool;
+    this.#tell({
+      picked,
+      ...(proposed.ok ? { proposal: proposed.value } : { problem: SAYS.trackers.problem(proposed) }),
+    });
+  }
+
+  #clicked(): () => boolean {
+    this.#stop?.abort();
+    this.#stop = undefined;
+    const click = ++this.#click;
+    return () => click === this.#click;
+  }
+
+  #tell(told: Told): void {
+    this.#shared.send({ type: "trackers", ...(this.#found ? { found: this.#found } : {}), ...told });
+  }
+}

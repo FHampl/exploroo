@@ -9,6 +9,7 @@ let bridge;
 let client;
 let cancelled = () => {};
 let last = 0;
+let looks = 0;
 
 const write = (message) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
 const update = (body) => write({ method: "session/update", params: { sessionId: "s1", update: body } });
@@ -58,7 +59,23 @@ async function deliver(text) {
   return "end_turn";
 }
 
+const TOOL = {
+  tool: "create_issue",
+  inputSchema: { type: "object", properties: { title: { type: "string" } }, required: ["title"] },
+};
+
+/** Tells about the tools of a connector, as asked, after what its behaviour does first. */
+async function look() {
+  looks += 1;
+  if (behaviour === "looks-calls") await askFor("tracker", "create_issue", { title: "Just trying" });
+  if (behaviour === "looks-late" && looks === 1) say('{"none": "no connector"}');
+  else if (behaviour === "looks-none") say('{"none": "no such tool"}');
+  else say(`Here it is: ${JSON.stringify(TOOL)}`);
+  return "end_turn";
+}
+
 async function prompt(text) {
+  if (text.startsWith("Do not call any tool.")) return look();
   if (text.includes("The person approved this issue")) return deliver(text);
   if (text.includes("DIE")) process.exit(1);
   if (text.includes("SHELL"))

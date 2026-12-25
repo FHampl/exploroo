@@ -116,9 +116,8 @@ export function ConnectorForm() {
   };
   return (
     <details>
-      <summary>{say.open}</summary>
+      <summary>{say.byHand}</summary>
       <form class="flow" onSubmit={add}>
-        <p>{say.easy}</p>
         <Field label={say.name}>
           <input name="name" maxLength={40} placeholder={say.nameHint} />
         </Field>

@@ -1,11 +1,20 @@
 /** What the hub has told the panel, and how each message changes it. Pure, so every step can be tested. */
-import type { AskMessage, Draft, FromHub, ReplyMessage, StateMessage } from "@exploroo/protocol";
+import type {
+  AskMessage,
+  Draft,
+  FromHub,
+  ReplyMessage,
+  StateMessage,
+  TrackersMessage,
+} from "@exploroo/protocol";
 
 export interface Model {
   state: StateMessage | undefined;
   replies: readonly ReplyMessage[];
   drafts: readonly Draft[];
   asks: readonly AskMessage[];
+  /** What came of looking for connectors that the AI already has. */
+  trackers?: TrackersMessage;
 }
 
 export const EMPTY: Model = { state: undefined, replies: [], drafts: [], asks: [] };
@@ -24,7 +33,7 @@ export const needsYou = (draft: Draft) => draft.status !== "logged" && draft.sta
 function receiveState(model: Model, state: StateMessage): Model {
   const hasStopped = state.state === "off" && model.state !== undefined && model.state.state !== "off";
   if (!hasStopped) return { ...model, state };
-  return { state, replies: [], asks: [], drafts: model.drafts.filter(needsYou) };
+  return { ...model, state, replies: [], asks: [], drafts: model.drafts.filter(needsYou) };
 }
 
 export function receive(model: Model, message: FromHub): Model {
@@ -43,6 +52,8 @@ export function receive(model: Model, message: FromHub): Model {
       return message.open
         ? { ...model, asks: put(model.asks, message) }
         : { ...model, asks: model.asks.filter(({ id }) => id !== message.id) };
+    case "trackers":
+      return { ...model, trackers: message };
     case "need":
     case "say":
     case "hush":

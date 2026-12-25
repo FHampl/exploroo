@@ -4,6 +4,7 @@ import * as made from "./fixtures.js";
 import { MAIL, PAGE, QUOTE, TOTAL } from "./fixtures.js";
 import { andThen, on, type Scene } from "./scene.js";
 import { conversing, listening } from "./talking.js";
+import { trackers } from "./trackers.js";
 import { broken, signedOut, unenforced } from "./troubles.js";
 
 const LONG =
@@ -216,6 +217,7 @@ export const STATES: Record<string, Scene> = {
   settings: andThen(three, (_, store) => {
     store.screen.value = "settings";
   }),
+  ...trackers,
   "settings-changed": andThen(approval, (panel, store) => {
     panel.say(
       state("on", {}, { ...unenforced, voice: { ...overview().voice, installing: 0.42 }, sites: [] }),

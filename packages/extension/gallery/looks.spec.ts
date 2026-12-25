@@ -45,6 +45,11 @@ const NAMES = [
   "off-signed-out",
   "settings-signed-out",
   "settings-changed",
+  "trackers",
+  "tracker-reading",
+  "tracker-ready",
+  "tracker-needs",
+  "tracker-problem",
 ];
 const SHOTS = new URL("./.shots/", import.meta.url).pathname;
 

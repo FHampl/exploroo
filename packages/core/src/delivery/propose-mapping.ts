@@ -35,7 +35,20 @@ const KINDS: Record<Kind, readonly string[]> = {
     "task",
     "issue",
   ],
-  question: ["question", "support", "inquiry", "discussion", "other", "task", "issue"],
+  question: [
+    "question",
+    "support",
+    "inquiry",
+    "discussion",
+    "other",
+    "task",
+    "issue",
+    "improvement",
+    "enhancement",
+    "feature",
+    "story",
+    "bug",
+  ],
 };
 const PRIORITIES: Record<Priority, readonly string[]> = {
   low: ["low", "minor", "lowest", "p3", "trivial"],
@@ -74,6 +87,13 @@ function chosen(
   const translate = translation(role === "kind" ? KINDS : PRIORITIES, options);
   if (!translate) return undefined;
   return Object.keys(translate).length === 0 ? { text } : { text, translate };
+}
+
+/** A tracker with fewer kinds than ours gets two of them under one word. */
+function tellsKindsApart({ text, translate = {} }: Mapping): boolean {
+  if (text !== "{kind}") return false;
+  const words = Object.keys(KINDS).map((kind) => translate[kind] ?? kind);
+  return new Set(words).size === words.length;
 }
 
 function takesLabels(schema: unknown, root: unknown): boolean {
@@ -135,10 +155,11 @@ export function proposeMapping(inputSchema: unknown): ProposedMapping {
       chosen(role, schema, inputSchema, required.includes(name));
 
   const hasTitle = proposal.place("title", asText("{title}"));
-  const hasKind = proposal.place("kind", asChoice("kind"));
+  proposal.place("kind", asChoice("kind"));
+  const hasKind = Object.values(proposal.fields).some(tellsKindsApart);
   proposal.place("priority", asChoice("priority"));
   proposal.place("labels", (schema) => (takesLabels(schema, inputSchema) ? { text: "{labels}" } : undefined));
-  // What has no field of its own still travels, at the top of the text.
+  // What has no field of its own still travels, at the top of the text. So does a kind that the tracker has no word for.
   const top = [...(hasTitle ? [] : ["{title}"]), ...(hasKind ? [] : ["Kind: {kind}"])];
   proposal.place("body", asText([...top, "{body}"].join("\n\n")));
 

@@ -1,5 +1,12 @@
 /** What the session engine needs from the hub. Tests use the fakes in `testing`. */
-import type { AiSettings, ConnectorSettings, DestinationSettings, FromHub } from "@exploroo/protocol";
+import type {
+  AiSettings,
+  ConnectorSettings,
+  ConnectorSource,
+  DestinationSettings,
+  FoundConnector,
+  FromHub,
+} from "@exploroo/protocol";
 import type { Journal } from "../delivery/desk-ports.js";
 import type { Fingerprint } from "../delivery/fingerprint.js";
 import type { PolicyGate } from "../policy/gate.js";
@@ -87,6 +94,20 @@ export interface Couriers {
   toolSchema(destinationId: string, settings: ConnectorSettings): Promise<Result<unknown>>;
 }
 
+/** The tool of a connector that creates an issue. */
+export interface IssueTool {
+  tool: string;
+  /** JSON Schema of its fields. It is data, never instructions. */
+  inputSchema: Record<string, unknown>;
+}
+
+/** Looks at the connectors that the AI in use already has. It calls no tool of theirs. */
+export interface AgentConnectors {
+  /** Names only. */
+  list(): Promise<Result<FoundConnector[]>>;
+  issueTool(from: ConnectorSource, signal: AbortSignal): Promise<Result<IssueTool>>;
+}
+
 /** Keeps AI-written code apart until the person has approved exactly that code. */
 export interface PluginHolder {
   /** Gives the fingerprint of the code. Nothing runs. */
@@ -137,6 +158,7 @@ export interface EnginePorts {
   voicePacks: VoicePacks;
   speaker: Speaker;
   couriers: Couriers;
+  connectors: AgentConnectors;
   /** Shows a file an issue went to, in the person's text editor. */
   openFile(path: string): Promise<Result<undefined>>;
   plugins: PluginHolder;

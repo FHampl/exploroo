@@ -89,6 +89,13 @@ export const SAYS = {
       amount === 1 ? "Change this setting?" : `Change these ${amount} settings?`,
     askGone: "This is no longer waiting for an answer.",
   },
+  trackers: {
+    problem: ({ problem, fix }: { problem: string; fix?: string }) => `${problem}${fix ? ` ${fix}` : ""}`,
+    notFound: "Your AI did not say which connectors it has. Try again.",
+    notRead: (name: string) => `${short(name)} could not be read in time. Nothing was changed. Try again.`,
+    noText: (tool: string) =>
+      `Its tool ${short(tool, 60)} has no fields for a title and a text that Exploroo can fill.`,
+  },
   plugin: {
     askTitle: (label: string) => `Install the plug-in ${short(label)}?`,
     warning:

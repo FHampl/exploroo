@@ -3,12 +3,14 @@ export { createEngine, type Engine } from "./engine.js";
 export { inTurn } from "./guard.js";
 export { KeptRemark } from "./kept-remark.js";
 export type {
+  AgentConnectors,
   Couriers,
   EnginePorts,
   EvidenceStore,
   FileDelivery,
   Health,
   HealthProbes,
+  IssueTool,
   PlacedPicture,
   PluginHolder,
   RemarkJournal,

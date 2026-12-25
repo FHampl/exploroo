@@ -4,6 +4,7 @@ import { DraftText } from "./draft.js";
 import { Place, Step, Trouble, View } from "./journey.js";
 import { SettingChange } from "./settings.js";
 import { Mark, Target } from "./target.js";
+import { ConnectorSource } from "./trackers.js";
 
 const Id = z.string().min(1).max(100);
 const Base64 = z.string().regex(/^[A-Za-z0-9+/]*={0,2}$/);
@@ -107,6 +108,10 @@ export const Decision = z.discriminatedUnion("action", [
   decision("install-voice", {}),
   /** Shows the file a logged draft went to. The hub takes the path from its own record, never from here. */
   decision("open", { draftId: Id }),
+  /** Which connectors does the AI in use have? Answered with `trackers`. */
+  decision("find-trackers", {}),
+  /** Reads which tool of this connector creates an issue. Nothing is called and nothing is saved. */
+  decision("read-tracker", { from: ConnectorSource }),
 ]);
 export type Decision = z.infer<typeof Decision>;
 

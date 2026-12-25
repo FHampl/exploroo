@@ -30,7 +30,8 @@ node packages/hub/dist/exploroo.js setup
 4. Press **Start session**. Press **Start listening** (or **Alt+T** in the app) and talk, or type. Click things in the app to mark them.
    Exploroo answers aloud, and you can talk over it. Say "approve it", "approve everything", "dismiss it" or "next one" when a draft is open.
 
-Issues go to a Markdown file until you choose a tracker. Voice needs one download of 672 MB, offered in the panel.
+Issues go to a Markdown file until you choose a tracker: Settings, Add a tracker, and pick one that your Claude Code
+already has. Voice needs one download of 672 MB, offered in the panel.
 `node packages/hub/dist/exploroo.js doctor` checks everything and says how to fix it.
 
 ## Read more

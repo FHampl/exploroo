@@ -34,6 +34,7 @@ import { SpokenOrders } from "./spoken-orders.js";
 import { type StateFacts, StateTeller } from "./state.js";
 import { Threads } from "./threads.js";
 import { SessionTools } from "./tool-host.js";
+import { Trackers } from "./trackers.js";
 import { Turns } from "./turns.js";
 import { SAYS } from "./words.js";
 
@@ -84,6 +85,7 @@ function basics(ports: EnginePorts, lates: Lates) {
     asks: new Asks(send, touch),
     health: new HealthWatch(shared),
     dresser: new Dresser(shared),
+    trackers: new Trackers(shared),
   };
 }
 

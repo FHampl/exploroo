@@ -14,7 +14,15 @@ import { PolicyGate } from "../../policy/gate.js";
 import { SettingsBook } from "../../settings/book.js";
 import { createEngine, type Engine } from "../engine.js";
 import type { EnginePorts } from "../ports.js";
-import { FakeCouriers, FakeHealth, FakeLog, FakePlugins, FakeSpeaker, FakeSpeech } from "./edges.js";
+import {
+  FakeConnectors,
+  FakeCouriers,
+  FakeHealth,
+  FakeLog,
+  FakePlugins,
+  FakeSpeaker,
+  FakeSpeech,
+} from "./edges.js";
 import { FakeAi } from "./fake-ai.js";
 import { Disk, NO_PICTURES, SHOP } from "./fixtures.js";
 import { Seen } from "./seen.js";
@@ -36,6 +44,7 @@ export class Rig extends Seen {
   readonly speech = new FakeSpeech();
   readonly speaker = new FakeSpeaker();
   readonly couriers = new FakeCouriers();
+  readonly connectors = new FakeConnectors();
   /** Files the person asked to see. */
   readonly opened: string[] = [];
   readonly plugins = new FakePlugins();
@@ -112,6 +121,7 @@ export class Rig extends Seen {
       voicePacks: this.health,
       speaker: this.speaker,
       couriers: this.couriers,
+      connectors: this.connectors,
       openFile: async (path) => {
         this.opened.push(path);
         return { ok: true, value: undefined };

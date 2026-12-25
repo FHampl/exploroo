@@ -70,6 +70,10 @@ export class Decisions {
         return remarks.forget(decision.remarkId);
       case "open":
         return this.#open(decision);
+      case "find-trackers":
+        return this.#parts.trackers.find();
+      case "read-tracker":
+        return this.#parts.trackers.read(decision.from);
       case "install-voice":
         health.installVoice();
         // The panel waits for a state before it lets the button be pressed again.

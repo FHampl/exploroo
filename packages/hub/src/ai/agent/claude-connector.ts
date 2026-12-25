@@ -42,6 +42,41 @@ export async function ownConnector(
   return undefined;
 }
 
+export interface AddedConnector {
+  name: string;
+  /** Left out when it was added for every folder. */
+  folder?: string;
+}
+
+/** Every connector the person added, by name only. The same one in several folders is listed once. */
+export async function addedConnectors(env: Record<string, string>): Promise<AddedConnector[]> {
+  const own = await ownSettings(env);
+  const found = new Map<string, AddedConnector>();
+  const add = (servers: Record<string, unknown>, folder?: string) => {
+    for (const [name, entry] of Object.entries(servers)) {
+      const key = JSON.stringify([name, entry]);
+      if (!found.has(key)) found.set(key, { name, ...(folder === undefined ? {} : { folder }) });
+    }
+  };
+  add(own.mcpServers);
+  for (const [folder, { mcpServers }] of Object.entries(own.projects)) add(mcpServers, folder);
+  return [...found.values()];
+}
+
+/** For a look, which loads none of the person's settings: also the connectors that were added for every folder. */
+export async function anyOwnConnector(
+  wanted: string,
+  folder: string,
+  env: Record<string, string>,
+): Promise<OwnConnector | undefined> {
+  const forFolder = await ownConnector(wanted, folder, env);
+  if (forFolder) return forFolder;
+  const { mcpServers } = await ownSettings(env);
+  const name = nameIn(mcpServers, wanted);
+  const entry = name === undefined ? undefined : Entry.safeParse(mcpServers[name]).data;
+  return name !== undefined && entry ? { [name]: entry } : undefined;
+}
+
 /** The exact name first, then the form that tool names have. */
 function nameIn(servers: Record<string, unknown>, wanted: string): string | undefined {
   if (Object.hasOwn(servers, wanted)) return wanted;

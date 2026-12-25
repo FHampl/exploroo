@@ -1,11 +1,18 @@
 /** What a person can do in the panel, each as the one protocol message or browser call it stands for. */
-import type { AskMessage, Decision, Draft, DraftText, SettingChange } from "@exploroo/protocol";
+import type {
+  AskMessage,
+  ConnectorSource,
+  Decision,
+  Draft,
+  DraftText,
+  SettingChange,
+} from "@exploroo/protocol";
 import { batch } from "@preact/signals";
 import { covers } from "./coverage.js";
 import { canApproveUnopened } from "./first-look.js";
 import { forgetChange } from "./late-change.js";
 import type { PageInfo } from "./link.js";
-import { aboutOf, canAct, hasTypedWords, type Store, VOICE_INSTALL, without } from "./store.js";
+import { aboutOf, canAct, hasTypedWords, type Store, TRACKERS, VOICE_INSTALL, without } from "./store.js";
 import { WORDS } from "./words.js";
 
 type Choice<A extends Decision["action"]> = Omit<Extract<Decision, { action: A }>, "type">;
@@ -148,6 +155,14 @@ export function openFile(store: Store, draftId: string): void {
 
 export function installVoice(store: Store): void {
   decide(store, { action: "install-voice" }, [VOICE_INSTALL]);
+}
+
+export function findTrackers(store: Store): void {
+  decide(store, { action: "find-trackers" }, [TRACKERS]);
+}
+
+export function readTracker(store: Store, { name, folder }: ConnectorSource): void {
+  decide(store, { action: "read-tracker", from: { name, ...(folder && { folder }) } }, [TRACKERS]);
 }
 
 async function askToStart(store: Store, says: { refused: string; notHere: string }): Promise<void> {

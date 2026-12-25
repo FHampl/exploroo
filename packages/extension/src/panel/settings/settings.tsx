@@ -6,8 +6,8 @@ import { canAct } from "../store.js";
 import { Changed } from "../views/exchange.js";
 import { WORDS } from "../words.js";
 import { DiskCap, Sites, Voice } from "./basics.js";
-import { ConnectorForm } from "./connector-form.js";
 import { IssueWords } from "./issue-words.js";
+import { PickTracker } from "./pick-tracker.js";
 import { Section } from "./section.js";
 import { AiChoice, DestinationChoice } from "./uses.js";
 
@@ -40,7 +40,7 @@ export function Settings({ overview }: { overview: Overview }) {
       <fieldset class="flow" disabled={!canAct(store)}>
         <AiChoice ai={overview.ai} />
         <DestinationChoice destination={overview.destination} />
-        <ConnectorForm />
+        <PickTracker destination={overview.destination} />
         <Sites sites={overview.sites} />
         <Voice voice={overview.voice} />
         <IssueWords now={overview} />

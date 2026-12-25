@@ -1,4 +1,5 @@
 /** The remaining outer edges as fakes: speech, the voice, couriers, plug-ins, health and the log. */
+import type { ConnectorSource, FoundConnector } from "@exploroo/protocol";
 import type {
   CallOutcome,
   ConnectorCall,
@@ -10,10 +11,12 @@ import type {
   SpeechStream,
 } from "../../ports.js";
 import type {
+  AgentConnectors,
   Couriers,
   FileDelivery,
   Health,
   HealthProbes,
+  IssueTool,
   PluginHolder,
   ReportDelivery,
   SessionLog,
@@ -185,6 +188,22 @@ export class FakeHealth implements HealthProbes, VoicePacks {
     return new Promise((resolve) => {
       this.finishInstall = resolve;
     });
+  }
+}
+
+/** The connectors of an agent, by hand. A test sets what each look gives. */
+export class FakeConnectors implements AgentConnectors {
+  found: Result<FoundConnector[]> = { ok: true, value: [] };
+  readonly looked: ConnectorSource[] = [];
+  readonly signals: AbortSignal[] = [];
+  look: (from: ConnectorSource) => Promise<Result<IssueTool>> = async () => ({ ok: false, problem: "No." });
+
+  readonly list = async () => this.found;
+
+  issueTool(from: ConnectorSource, signal: AbortSignal): Promise<Result<IssueTool>> {
+    this.looked.push(from);
+    this.signals.push(signal);
+    return this.look(from);
   }
 }
 

@@ -66,6 +66,7 @@ export function newsOf(before: Model, after: Model, message: FromHub): string {
       return draftNews(before, after, message.draft);
     case "ask":
       return message.open ? WORDS.news.ask(message.kind, message.title) : "";
+    case "trackers":
     case "need":
     case "say":
     case "hush":

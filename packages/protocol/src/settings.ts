@@ -51,6 +51,8 @@ export const DestinationSettings = z.discriminatedUnion("kind", [
     server: ServerSettings.optional(),
     /** The connector's name inside the agent. */
     serverName: z.string().optional(),
+    /** The folder it was added for in the agent. Left out when the agent has it everywhere. */
+    folder: z.string().optional(),
     tool: z.string(),
     fields: z.record(z.string(), FieldMapping),
     approval,

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { ConnectorCall, EnginePorts, Hook, Result } from "@exploroo/core";
 import type { FromHub, Settings } from "@exploroo/protocol";
-import { type AiDeps, openAi } from "../ai/index.js";
+import { type AgentTool, type AiDeps, openAi } from "../ai/index.js";
 import {
   type Keychain,
   type LocalSocket,
@@ -15,6 +15,7 @@ import {
 import type { PluginRunner, PluginStore } from "../plugins/index.js";
 import { createSpeech } from "../speech/index.js";
 import { createEvidenceStore } from "../storage/index.js";
+import { createAgentConnectors } from "./agent-connectors.js";
 import { systemClock } from "./clock.js";
 import { createCouriers } from "./couriers.js";
 import { deliveredBefore } from "./delivered-before.js";
@@ -36,10 +37,11 @@ export interface HubParts {
 }
 
 /** The connector on the agent that issues go to now, so its session can be started ahead. */
-function agentConnectors({ destination, destinations }: Settings): { server: string; tool: string }[] {
+function agentConnectors({ destination, destinations }: Settings): AgentTool[] {
   const chosen = destinations[destination];
   if (chosen?.kind !== "connector" || chosen.heldBy !== "agent" || !chosen.serverName) return [];
-  return [{ server: chosen.serverName, tool: chosen.tool }];
+  const { serverName: server, tool, folder } = chosen;
+  return [{ server, tool, ...(folder ? { folder } : {}) }];
 }
 
 export function enginePorts(parts: HubParts): EnginePorts {
@@ -76,6 +78,7 @@ export function enginePorts(parts: HubParts): EnginePorts {
     voicePacks: speech.packs,
     speaker: speech.speaker,
     couriers: createCouriers({ settings: current, keychain, plugins: plugins.runner }),
+    connectors: createAgentConnectors(current, aiDeps),
     openFile: (path) =>
       openTextFile(path).then(
         () => ({ ok: true, value: undefined }),

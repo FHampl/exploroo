@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { Draft, Kind, Priority } from "./draft.js";
 import { PluginMoments, SettingChange } from "./settings.js";
+import { Trackers } from "./trackers.js";
 
 export const StateName = z.enum(["off", "on", "listening", "thinking", "waiting"]);
 export type StateName = z.infer<typeof StateName>;
@@ -137,7 +138,7 @@ export const Order = z.strictObject({
   saidId: z.string(),
 });
 
-export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need, Say, Hush, Cut, Order]);
+export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need, Say, Hush, Cut, Order, Trackers]);
 export type FromHub = z.infer<typeof FromHub>;
 export type StateMessage = z.infer<typeof State>;
 export type ReplyMessage = z.infer<typeof Reply>;

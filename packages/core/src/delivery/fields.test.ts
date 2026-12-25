@@ -182,6 +182,23 @@ test("[ISS-1.a] the first mapping for a tool works without an AI", () => {
   expect(prepared).toMatchObject({ ok: true, value: { fields: { issueType: "Feature" } } });
 });
 
+test("[ISS-1.a] a tracker with only bugs and features takes a question too, and its text says that it is one", () => {
+  const { fields, missing } = proposeMapping({
+    required: ["title", "description", "type"],
+    properties: {
+      title: { type: "string" },
+      description: { type: "string" },
+      type: { type: "string", enum: ["feature", "bug"] },
+    },
+  });
+  expect(missing).toEqual([]);
+  expect(fields).toEqual({
+    title: { text: "{title}" },
+    type: { text: "{kind}", translate: { improvement: "feature", question: "feature" } },
+    description: { text: "Kind: {kind}\n\n{body}" },
+  });
+});
+
 test("[ISS-1.b] a required field no draft can fill is listed, and one with a default is filled", () => {
   const schema = {
     required: ["summary", "teamId", "status", "constructor"],

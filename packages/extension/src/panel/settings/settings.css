@@ -24,6 +24,7 @@
 
 .option .link {
   flex: none;
+  text-align: right;
 }
 
 .in-use {

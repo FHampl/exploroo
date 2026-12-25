@@ -13,7 +13,7 @@ import {
   type ToolHost,
 } from "@exploroo/core";
 import { makePrivateFolder } from "../../platform/index.js";
-import { type AiDeps, type AiLimits, LIMITS } from "../deps.js";
+import { type AgentTool, type AiDeps, type AiLimits, LIMITS } from "../deps.js";
 import { heardBy, Reply } from "../reply.js";
 import { textQueue } from "../text-queue.js";
 import { type BridgeStart, inviteBridge } from "../tool-service.js";
@@ -66,9 +66,9 @@ export class AgentAdapter implements AiAdapter {
     try {
       await this.#draftingLink(session);
       const { asksBeforeTools, advice } = await this.#find();
-      for (const { server, tool } of this.#deps.connectors ?? []) {
+      for (const connector of this.#deps.connectors ?? []) {
         // Ahead of time only. A failure is told when a delivery needs it.
-        void this.#connectorLink(server, tool).catch(() => {});
+        void this.#connectorLink(connector).catch(() => {});
       }
       return { ready: true, says: `${label} is ready.`, asksBeforeTools, ...(advice ? { fix: advice } : {}) };
     } catch (error) {
@@ -128,8 +128,9 @@ export class AgentAdapter implements AiAdapter {
     return this.#link("drafts", { for: "drafts", instructions }, () => inviteBridge(tools, this.#deps));
   }
 
-  #connectorLink(server: string, tool: string): Promise<AgentLink> {
-    return this.#link(JSON.stringify([server, tool]), { for: "connector", server, tool });
+  #connectorLink({ server, tool, folder }: AgentTool): Promise<AgentLink> {
+    const purpose: Purpose = { for: "connector", server, tool, ...(folder ? { folder } : {}) };
+    return this.#link(JSON.stringify([server, tool, folder]), purpose);
   }
 
   async *send(prompt: AiPrompt, signal: AbortSignal): AsyncIterable<AiEvent> {
@@ -166,7 +167,7 @@ export class AgentAdapter implements AiAdapter {
 
   callConnector(call: ConnectorCall, signal: AbortSignal): Promise<CallOutcome> {
     return this.#delivering(async () => {
-      const server = call.settings.serverName;
+      const { serverName: server, folder } = call.settings;
       if (!server) {
         return {
           status: "refused",
@@ -175,7 +176,7 @@ export class AgentAdapter implements AiAdapter {
       }
       let link: AgentLink;
       try {
-        link = await this.#connectorLink(server, call.tool);
+        link = await this.#connectorLink({ server, tool: call.tool, ...(folder ? { folder } : {}) });
       } catch (error) {
         const { problem, fix } = whyFailed(error, this.#settings.label, this.#command);
         return { status: "refused", problem: `${problem} Nothing was sent.${fix ? ` ${fix}` : ""}` };

@@ -7,3 +7,4 @@ export * from "./journey.js";
 export * from "./settings.js";
 export * from "./target.js";
 export * from "./tools.js";
+export * from "./trackers.js";

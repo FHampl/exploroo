@@ -102,6 +102,20 @@ it speaks. It failed with the old code and passes now, and a louder sound still 
 loudnesses, 0 of 2,240 sentences cut themselves off. When the browser cannot speak at all, the panel now says so.
 Nobody has listened to it through a real speaker yet.
 
+## Adding a tracker by picking it
+
+25 December 2026, asked for by the person: "if the claude already has access, why not just refer to it?"
+
+| Criteria | Shown by |
+|---|---|
+| CHO-2.e | `scripts/live-pick.mjs` with the real extension, hub and Claude Code: the person's connectors were listed in 2.3 s, the picked one was read in 3.8 s, one press sent the issues there, and the first draft showed the exact call. Nothing was approved, so nothing was sent to that tracker |
+| CHO-2.e CHO-2.c | `scripts/live-connector.mjs`: a stand-in tracker that was added for another folder was read in 2 s, and one approved call reached it with the approved fields |
+| CHO-2.f | The same run: the stand-in had no call after the look. A scripted agent that calls anyway is refused in `look.test.ts` |
+
+Before this, the form asked for eight things, and a connector that was added in another folder could not be used at all.
+The sentence in the panel that promised an easier way by talking was not true, and is gone.
+Only Claude Code can be looked into. For Codex and other agents the form by hand stays.
+
 ## Open
 
 | What | Why |

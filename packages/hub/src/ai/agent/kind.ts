@@ -1,13 +1,18 @@
 /** What the adapter must know about an agent before it starts it. */
 import type { AiSettings } from "@exploroo/protocol";
-import type { AiDeps } from "../deps.js";
+import type { AgentTool, AiDeps } from "../deps.js";
 import type { Identify } from "./tool-calls.js";
 
 export type AgentSettings = Extract<AiSettings, { via: "agent" }>;
 
-/** Drafting and delivering are two sessions, so a page the drafting AI has read can never touch a delivery. */
+/**
+ * Drafting and delivering are two sessions, so a page the drafting AI has read can never touch a delivery.
+ * A look at a connector is a third one, in which every call is refused. `folder` is where the person added it.
+ */
 export type Purpose =
-  { for: "drafts"; instructions: string } | { for: "connector"; server: string; tool: string };
+  | { for: "drafts"; instructions: string }
+  | ({ for: "connector" } & AgentTool)
+  | { for: "look"; server: string; folder?: string };
 
 /** A session option such as the model. */
 export interface Wish {

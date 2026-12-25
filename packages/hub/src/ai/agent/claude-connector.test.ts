@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AiDeps } from "../deps.js";
 import { findAgent } from "./any-agent.js";
+import { connectorsOf } from "./connectors.js";
+import type { Purpose } from "./kind.js";
 
 const SECRET = "s3cret-value";
 const HTTP = {
@@ -26,7 +28,7 @@ beforeEach(async () => {
   const claude = join(home, "bin", "claude");
   await writeFile(
     claude,
-    `#!/bin/sh\ncase "$*" in --version) echo 2.1.358;; *) echo '{"loggedIn":true}';; esac\n`,
+    `#!/bin/sh\ncase "$*" in --version) echo 2.1.358;; "mcp list") cat "${home}/list";; *) echo '{"loggedIn":true}';; esac\n`,
   );
   await chmod(claude, 0o755);
   vi.stubEnv("PATH", `${join(home, "bin")}:/usr/bin:/bin`);
@@ -46,13 +48,15 @@ const own = (projects: Record<string, unknown>, everywhere = {}) =>
   );
 const project = (mcpServers: object) => writeFile(join(work, ".mcp.json"), JSON.stringify({ mcpServers }));
 
-async function planFor(server: string, folder = work) {
+const CLAUDE = { via: "agent" as const, label: "Claude Code", command: "claude-agent-acp", args: [] };
+
+async function planFor(server: string, folder = work, more: Partial<Purpose> = {}) {
   const found = await findAgent({
-    settings: { via: "agent", label: "Claude Code", command: "claude-agent-acp", args: [] },
+    settings: CLAUDE,
     deps: { agentEnv: { CLAUDE_CONFIG_DIR: home } } as unknown as AiDeps,
     folder,
   });
-  return found.plan({ for: "connector", server, tool: "create_issue" });
+  return found.plan({ for: "connector", server, tool: "create_issue", ...more } as Purpose);
 }
 async function handed(server: string, folder?: string): Promise<unknown> {
   const { meta } = await planFor(server, folder);
@@ -114,6 +118,58 @@ onMac(
     expect(await handed("tracker", tree)).toEqual({ tracker: STDIO });
   },
 );
+
+onMac(
+  "[CHO-2.e] one that was added in another folder is delivered with, once the settings name that folder",
+  async () => {
+    const elsewhere = join(home, "elsewhere");
+    await mkdir(elsewhere);
+    await own({ [work]: {}, [elsewhere]: { far: HTTP } });
+    const { meta } = await planFor("far", work, { folder: elsewhere });
+    expect(meta).toMatchObject({ claudeCode: { options: { mcpServers: { far: HTTP } } } });
+  },
+);
+
+onMac(
+  "[CHO-2.e] the list has every connector you added, by name only, and those of the account",
+  async () => {
+    await own({ [work]: { near: HTTP, both: STDIO }, [join(home, "b")]: { both: STDIO } }, { all: STDIO });
+    await project({ theirs: THEIRS });
+    await writeFile(
+      join(home, "list"),
+      "Checking MCP server health…\n\nclaude.ai Jira: https://j.example/mcp - ! Needs authentication\nclaude.ai Docs: https://d.example/mcp - ✔ Connected\nall: /bin/t x - ✔ Connected\n",
+    );
+    const deps = { agentEnv: { CLAUDE_CONFIG_DIR: home }, emptyFolder: join(home, "empty") };
+    const found = await connectorsOf(CLAUDE, deps as unknown as AiDeps);
+    expect(found).toEqual({
+      ok: true,
+      value: [
+        { name: "all", signedOut: false },
+        { name: "near", folder: work, signedOut: false },
+        { name: "both", folder: work, signedOut: false },
+        { name: "claude.ai Jira", signedOut: true },
+        { name: "claude.ai Docs", signedOut: false },
+      ],
+    });
+  },
+);
+
+onMac("[SEC-4.a] a look gets only the picked connector, and none of your other settings", async () => {
+  await own({ [work]: { near: HTTP } }, { all: STDIO });
+  const looked = async (server: string) => {
+    const { meta, env } = await planFor(server, work, { for: "look" });
+    return { options: (meta as { claudeCode: { options: object } }).claudeCode.options, env };
+  };
+  for (const [name, entry] of Object.entries({ near: HTTP, all: STDIO })) {
+    const { options, env } = await looked(name);
+    expect(options).toMatchObject({ tools: [], settingSources: [], mcpServers: { [name]: entry } });
+    expect(options).toMatchObject({ settings: { permissions: { ask: ["mcp__*"] } } });
+    expect(env).toMatchObject({ ENABLE_CLAUDEAI_MCP_SERVERS: "false" });
+  }
+  const { options, env } = await looked("claude.ai Docs");
+  expect(options).not.toHaveProperty("mcpServers");
+  expect(env).not.toHaveProperty("ENABLE_CLAUDEAI_MCP_SERVERS");
+});
 
 onMac("SEC-4.a: a broken settings file is named without showing what is in it", async () => {
   await writeFile(join(home, ".claude.json"), `{"mcpServers": ${SECRET}`);

@@ -2,7 +2,7 @@
 import { HUB_SERVER } from "@exploroo/core";
 import { z } from "zod";
 import { Refusal } from "../../platform/index.js";
-import { inToolNames, type OwnConnector, ownConnector } from "./claude-connector.js";
+import { anyOwnConnector, inToolNames, type OwnConnector, ownConnector } from "./claude-connector.js";
 import { adapterProgram, ask, installed, isOlder, versionOf } from "./installed.js";
 import type { FindAgent, Purpose } from "./kind.js";
 import type { Identify } from "./tool-calls.js";
@@ -24,8 +24,27 @@ const NARROW = {
   persistSession: false,
 };
 
+/** The connector as the person added it. Nothing when Claude Code brings it by itself, or for drafting. */
+function connectorFor(purpose: Purpose, folder: string, env: Record<string, string>) {
+  if (purpose.for === "drafts") return undefined;
+  const find = purpose.for === "look" ? anyOwnConnector : ownConnector;
+  return find(purpose.server, purpose.folder ?? folder, env);
+}
+
+function envFor(purpose: Purpose, own: OwnConnector | undefined): Record<string, string> {
+  // Drafting needs none of the account's connectors, and starts faster without them. So does a look at another one.
+  const isWithoutAccount = purpose.for === "drafts" || (purpose.for === "look" && own !== undefined);
+  return {
+    ...(isWithoutAccount ? { ENABLE_CLAUDEAI_MCP_SERVERS: "false" } : {}),
+    // Else the definitions are left out until they are searched for, and a look is about nothing but them.
+    ...(purpose.for === "look" ? { ENABLE_TOOL_SEARCH: "false" } : {}),
+  };
+}
+
 function optionsFor(purpose: Purpose, own: OwnConnector | undefined) {
   if (purpose.for === "drafts") return { ...NARROW, settingSources: [], settings: ALWAYS_ASK };
+  if (purpose.for === "look")
+    return { ...NARROW, settingSources: [], settings: ALWAYS_ASK, ...(own ? { mcpServers: own } : {}) };
   // Only the person's own settings, with their hooks off. The linked folder's settings may come from a cloned
   // repository: Claude Code would start the programs they name, and let one of them replace a connector.
   const settings = { ...ALWAYS_ASK, disableAllHooks: true };
@@ -97,21 +116,16 @@ export const findClaudeCode: FindAgent = async ({ settings, deps, folder }) => {
     asksBeforeTools: true,
     async plan(purpose) {
       const drafting = purpose.for === "drafts";
-      const own = drafting ? undefined : await ownConnector(purpose.server, folder, env);
+      const own = await connectorFor(purpose, folder, env);
       const options = { ...optionsFor(purpose, own), model: settings.model ?? FAST_MODEL, effort: EFFORT };
       return {
         command: process.execPath,
         args: [program],
-        env: {
-          ...env,
-          CLAUDE_CODE_EXECUTABLE: claude,
-          // Drafting needs none of the account's connectors, and starts faster without them.
-          ...(drafting ? { ENABLE_CLAUDEAI_MCP_SERVERS: "false" } : {}),
-        },
+        env: { ...env, CLAUDE_CODE_EXECUTABLE: claude, ...envFor(purpose, own) },
         meta: { ...(drafting ? { systemPrompt: purpose.instructions } : {}), claudeCode: { options } },
         mode: "default",
         connectorHelp:
-          "Check in Claude Code that the connector works in the linked folder. One that you added in another folder has to be added in this one too.",
+          "Run `claude` in the folder where you added it, type /mcp, and check that it is connected and signed in.",
         options: [],
         identify: drafting ? identifyFor() : identifyFor(purpose.server),
       };
