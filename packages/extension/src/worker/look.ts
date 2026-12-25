@@ -1,6 +1,6 @@
 /** One look at a page: every frame's areas and marks, in the coordinates of the window. Pure. */
 import type { Box, View } from "@exploroo/protocol";
-import type { Measurement } from "../wire/from-page.js";
+import type { MeasuredMark, Measurement } from "../wire/from-page.js";
 import { hasHeldStill, outOfFrame } from "../wire/rules.js";
 
 /** Where a frame's own 0,0 lies in the picture, and how much larger it is drawn. */
@@ -26,6 +26,8 @@ export interface Look {
 export interface SeenMark {
   number: number;
   box: Box;
+  /** Where the page has drawn it, in the coordinates of its frame, and where that frame lies. */
+  drawn?: NonNullable<MeasuredMark["drawn"]> & { inner: Inner };
 }
 
 /** Everything that must not be seen, in window coordinates. */
@@ -38,8 +40,8 @@ export function hiddenIn({ frames, closed }: Look): Box[] {
 
 export function marksIn({ frames }: Look): SeenMark[] {
   return frames.flatMap(({ inner, measured }) =>
-    measured.marks.flatMap(({ number, box, shown }) =>
-      shown ? [{ number, box: outOfFrame(box, inner) }] : [],
+    measured.marks.flatMap(({ number, box, shown, drawn }) =>
+      shown ? [{ number, box: outOfFrame(box, inner), ...(drawn && { drawn: { ...drawn, inner } }) }] : [],
     ),
   );
 }

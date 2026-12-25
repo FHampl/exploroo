@@ -93,6 +93,25 @@ test("[ISS-5.d] a dead line that nobody notices for a minute does not hide that 
   expect(told).toHaveLength(1);
 });
 
+test.each<Decision>([approve("a"), { type: "decision", action: "dismiss", draftIds: ["a"] }])(
+  "[ISS-5.d][SPD-3.c] a picture added to the draft just as the person clicked $action is not the hub's answer",
+  (decision) => {
+    const { decisions, sent, told, again } = rig();
+    decisions.made(decision);
+    decisions.heard(draft("a", "f2"));
+    again(draft("a", "f2"));
+    expect(sent).toEqual([]);
+    expect(told).toHaveLength(1);
+    // Here the same hub refuses it: it shows the draft once more as it is. That has been told already.
+    const refused = rig();
+    refused.decisions.made(decision);
+    refused.decisions.heard(draft("a", "f2"));
+    refused.decisions.heard(draft("a", "f2"));
+    refused.again(draft("a", "f2"));
+    expect([refused.sent, refused.told]).toEqual([[], []]);
+  },
+);
+
 test("[ISS-5.d] what the hub has answered is not sent to the next one", () => {
   const { decisions, sent, told, again } = rig();
   decisions.made(approve("a"));

@@ -25,11 +25,11 @@ export function askFrame({ tabId, frameId }: FrameAt, message: ToPage & { type: 
   return within<unknown>(ANSWER_MS, chrome.tabs.sendMessage(tabId, message, { frameId }));
 }
 
-/** A page that does not answer soon has its sign in the picture, which is better than no picture. */
-export async function showSign(tabId: number, shown: boolean): Promise<void> {
+/** The sign and the outline of one frame. One that does not answer soon has them in the picture, better than none. */
+export async function showSign({ tabId, frameId }: FrameAt, shown: boolean): Promise<void> {
   await within(
     SIGN_MS,
-    chrome.tabs.sendMessage(tabId, { type: "sign", shown } satisfies ToPage, { frameId: 0 }),
+    chrome.tabs.sendMessage(tabId, { type: "sign", shown } satisfies ToPage, { frameId }),
   );
 }
 

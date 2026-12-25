@@ -1,7 +1,7 @@
 /** Tests for the strokes and for where a mark and its number may stand. */
 import { describe, expect, test } from "vitest";
 import { strokeFor } from "./pen.js";
-import { isInView, strokeBox, TAG, tagSpot } from "./place.js";
+import { isInView, nameSpot, strokeBox, TAG, tagSpot } from "./place.js";
 import { boundsOf, partOf, wholeOf } from "./region.js";
 
 const view = { width: 800, height: 600 };
@@ -77,5 +77,35 @@ describe("places", () => {
     const part = partOf(region, outer);
     expect(wholeOf(part, outer)).toEqual(region);
     expect(wholeOf(part, { ...outer, width: 200 })).toEqual({ ...region, x: 140, width: 120 });
+  });
+});
+
+describe("room", () => {
+  const free = { left: 22, right: 22, top: 22, bottom: 22 };
+
+  test("[CTX-3.c] a circle stays off the words beside it, on that side only", () => {
+    const wide = { x: 100, y: 100, width: 70, height: 20 };
+    const stroke = strokeBox(wide, "bug", view, { ...free, top: 9, left: 4 });
+    expect(stroke).toEqual({ x: 98, y: 96, width: 88, height: 32 });
+  });
+
+  test("[CTX-3.c] a number takes the first spot that covers nothing, or else the least", () => {
+    const stroke = { x: 100, y: 100, width: 100, height: 40 };
+    const usual = tagSpot(stroke, [], view);
+    const off = (area: { x: number; y: number }) => (area.x === usual.x && area.y === usual.y ? 50 : 0);
+    expect(tagSpot(stroke, [], view, off)).toMatchObject({ x: usual.x, y: 132 });
+    expect(tagSpot(stroke, [], view, (area) => (area.x < 100 ? 5 : 9)).x).toBeLessThan(100);
+  });
+
+  test("[TLK-1.b] a name goes below, and where that covers words to another side", () => {
+    const outline = { x: 600, y: 250, width: 80, height: 30 };
+    const size = { width: 110, height: 21 };
+    expect(nameSpot(outline, size, view, () => 0)).toMatchObject({ x: 600, y: 283 });
+    const lined = (area: { y: number }) => (area.y > 250 && area.y < 270 ? 0 : 40);
+    expect(nameSpot(outline, size, view, lined)).toMatchObject({ x: 683, y: 254.5 });
+    expect(nameSpot({ ...outline, x: 700 }, size, view, lined).x).toBe(587);
+    // However much there is around, never on the thing itself, unless that fills the window.
+    expect(nameSpot(outline, size, view, (area) => 100 + area.x).y).not.toBe(250);
+    expect(nameSpot({ x: 0, y: 0, ...view }, size, view, () => 9)).toMatchObject({ x: 3, y: 576 });
   });
 });

@@ -36,13 +36,22 @@ export interface Answers {
 }
 export type MarkAnswer = { number: Mark["number"] | null };
 
+export interface MeasuredMark {
+  number: number;
+  /** What is marked. */
+  box: Box;
+  shown: boolean;
+  /** Where the page has drawn stroke and number. Whoever draws a mark again must use the same places. */
+  drawn?: { stroke: Box; tag: Box };
+}
+
 /** The page's answer to `measure`, in the frame's own CSS pixels. */
 export interface Measurement {
   origin: string;
   view: View;
   /** Fields and texts that hold secrets. Paint over all of them before the picture goes anywhere. */
   secrets: Box[];
-  marks: { number: number; box: Box; shown: boolean }[];
+  marks: MeasuredMark[];
   frames: FrameArea[];
 }
 

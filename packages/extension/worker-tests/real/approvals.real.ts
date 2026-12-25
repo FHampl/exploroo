@@ -59,7 +59,18 @@ for (const wait of [0, 5, 10, 20, 35, 50, 80, 120, 200, 350])
   }) => {
     const { tester, hub } = await drafted(desk);
     const button = tester.card(TITLE).getByRole("button", { name: "Approve", exact: true });
-    await button.evaluate((element: HTMLElement) => element.click());
+    // Without Playwright's own waiting, which would blur the moment. After a change of the draft the button is held
+    // for a second, and a click on it then is none.
+    const click = () =>
+      button.evaluate((element: HTMLButtonElement) => {
+        const isHeld = element.disabled || element.getAttribute("aria-disabled") === "true";
+        if (!isHeld) element.click();
+        return !isHeld;
+      });
+    while (!(await click())) {
+      test.info().annotations.push({ type: "held", description: "The first click found the button held." });
+      await tester.app.waitForTimeout(100);
+    }
     await new Promise((resolve) => setTimeout(resolve, wait));
     process.kill(hub, "SIGKILL");
     const logged = tester.panel
@@ -72,6 +83,8 @@ for (const wait of [0, 5, 10, 20, 35, 50, 80, 120, 200, 350])
     await tester.app.waitForTimeout(2000);
     const count = desk.home.tracked.length;
     test.info().annotations.push({ type: "issues", description: String(count) });
+    const said = (await unsure.allTextContents()).join(" | ") || "logged";
+    test.info().annotations.push({ type: "said", description: said });
     expect(count).toBeLessThanOrEqual(1);
     if (await logged.isVisible()) expect(count).toBe(1);
   });

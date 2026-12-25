@@ -113,8 +113,20 @@ export class Decisions {
   }
 
   #draft(draft: Draft): void {
+    const isNews = draft.status === "waiting" && this.#prints.get(draft.id) !== draft.fingerprint;
     this.#prints.set(draft.id, draft.fingerprint);
-    for (const open of this.#open) if (open.prints.has(draft.id)) this.#compare(open, draft);
+    for (const open of this.#open)
+      if (open.prints.has(draft.id) && !(isNews && this.#hasCrossed(open))) this.#compare(open, draft);
+  }
+
+  /**
+   * Something was added to the draft while the click was on its way. That is no answer: a hub that refuses shows the
+   * draft as it was, and one that carries it out gives it another status. An edit and a merge do change the draft.
+   */
+  #hasCrossed({ connection, decision }: Open): boolean {
+    return (
+      connection === this.#connection && (decision.action === "approve" || decision.action === "dismiss")
+    );
   }
 
   #compare(open: Open, draft: Draft): void {

@@ -80,9 +80,12 @@ export function readMeasurement(value: unknown): Measurement | undefined {
       view: View.parse(view),
       secrets: list(secrets, 5000, (box) => Box.parse(box)),
       marks: list(marks, MOST_MARKS, (one) => {
-        const { number, box, shown } = object(one);
+        const { number, box, shown, drawn } = object(one);
         const isNumber = Number.isInteger(number) && time(number) >= 1 && time(number) <= MOST_MARKS;
-        return { number: must(isNumber, number) as number, box: Box.parse(box), shown: flag(shown) };
+        const mark = { number: must(isNumber, number) as number, box: Box.parse(box), shown: flag(shown) };
+        if (drawn === undefined) return mark;
+        const { stroke, tag } = object(drawn);
+        return { ...mark, drawn: { stroke: Box.parse(stroke), tag: Box.parse(tag) } };
       }),
       frames: list(frames, 200, (one) => {
         const { key, box, inner } = object(one);

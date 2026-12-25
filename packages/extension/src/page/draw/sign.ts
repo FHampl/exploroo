@@ -52,25 +52,11 @@ function shapeOf({ state, waiting }: RunningState["sign"]): Element {
   return dot;
 }
 
-/** Whoever hid the sign may be gone. The person must see that a session is on. */
-const LONGEST_HIDDEN_MS = 5000;
-/** A page in the background draws no frames. */
-const LONGEST_PAINT_MS = 100;
-
-/** The first frame draws what has changed, and when the second begins, it is on the screen. */
-function painted(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, LONGEST_PAINT_MS);
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-  });
-}
-
 export class Sign {
   readonly #corner = document.createElement("div");
   readonly #chip = document.createElement("div");
   readonly #isLate: boolean;
   #shown = "";
-  #hidden = 0;
 
   constructor(stage: Element, isLate: boolean) {
     this.#isLate = isLate;
@@ -79,19 +65,6 @@ export class Sign {
     this.#corner.append(this.#chip);
     stage.append(this.#corner);
   }
-
-  /** Out of the way of a picture. New states are kept, and seen when it is back. */
-  hide(): Promise<void> {
-    clearTimeout(this.#hidden);
-    this.#hidden = window.setTimeout(this.reveal, LONGEST_HIDDEN_MS);
-    this.#corner.hidden = true;
-    return painted();
-  }
-
-  readonly reveal = (): void => {
-    clearTimeout(this.#hidden);
-    this.#corner.hidden = false;
-  };
 
   show(sign: RunningState["sign"]): void {
     const key = `${sign.state}${sign.waiting}`;

@@ -27,6 +27,9 @@ export interface PointingWork {
   changed(): void;
 }
 
+/** The pointer counts as resting after this. */
+const RESTS_MS = 300;
+
 /** On a chart or a large picture the person means the point, not the whole of it. */
 const SPOT = { width: 72, height: 56 };
 const isLarge = (element: Element) => {
@@ -44,6 +47,9 @@ export class Pointing {
   #isLooking = false;
   /** The keyboard has moved the outline away from the pointer. */
   #isByKeys = false;
+  /** Runs while the outline is to go as soon as the pointer rests. */
+  #retreat = 0;
+  #isAway = false;
 
   constructor(host: Host, work: PointingWork) {
     this.#host = host;
@@ -53,6 +59,8 @@ export class Pointing {
     this.pointer = new Pointer({
       move: (x, y) => {
         this.#isByKeys = false;
+        this.#isAway = false;
+        if (this.#retreat) this.retreat();
         this.#show(elementAt(x, y, host.element));
       },
       pick: (x, y) => this.#pick(elementAt(x, y, host.element), { x, y }),
@@ -71,6 +79,23 @@ export class Pointing {
     this.#isLooking = isLooking;
     if (!isLooking) this.#rest();
     else if (this.pointer.at) this.#show(elementAt(this.pointer.at.x, this.pointer.at.y, this.#host.element));
+  }
+
+  /** The remark is sent, so outline and name go when the pointer rests, and come back with its next move. */
+  retreat(): void {
+    clearTimeout(this.#retreat);
+    this.#retreat = window.setTimeout(() => {
+      this.#retreat = 0;
+      if (this.#isByKeys) return;
+      this.#isAway = true;
+      this.#show(null);
+    }, RESTS_MS);
+  }
+
+  #stay(): void {
+    clearTimeout(this.#retreat);
+    this.#retreat = 0;
+    this.#isAway = false;
   }
 
   /** The pointer is in another frame now. */
@@ -116,7 +141,7 @@ export class Pointing {
 
   follow(): boolean {
     const { at } = this.pointer;
-    if (at && this.#isLooking && !this.#isByKeys && !this.#sketch.svg.isConnected)
+    if (at && this.#isLooking && !this.#isAway && !this.#isByKeys && !this.#sketch.svg.isConnected)
       this.#show(elementAt(at.x, at.y, this.#host.element));
     this.#outline.refresh();
     return this.marks.refresh();
@@ -132,6 +157,7 @@ export class Pointing {
   }
 
   #rest(): void {
+    this.#stay();
     this.pointer.letGo();
     this.#sketch.svg.remove();
     this.#show(null);
@@ -148,6 +174,8 @@ export class Pointing {
 
   #pick(element: Element | null, point?: { x: number; y: number }): void {
     if (!element) return;
+    // Whoever marks something begins the next remark.
+    this.#stay();
     const box = point && isLarge(element) ? this.#spot(point) : undefined;
     const target = describe(element, point);
     this.#place({ element, part: box && partOf(box, boxOf(element)) }, target, "picked");

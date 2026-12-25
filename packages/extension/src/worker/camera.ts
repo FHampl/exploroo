@@ -1,6 +1,6 @@
 /** Takes a picture of the visible page, only of a covered page in front, and only when nothing moved meanwhile. */
 import { hiddenIn, isSameLook, type Look, marksIn } from "./look.js";
-import { pause, within } from "./pages.js";
+import { type FrameAt, pause, within } from "./pages.js";
 import { type Colours, paint, type Shot } from "./paint.js";
 
 export const REASONS = {
@@ -28,8 +28,8 @@ export interface CameraWork {
   mayShoot(tabId: number): Promise<InFront | { reason: string }>;
   look(tabId: number): Promise<Look | undefined>;
   capture(windowId: number): Promise<string>;
-  /** Exploroo's own sign on the page. Ends when it is really gone from the screen. */
-  showSign(tabId: number, isShown: boolean): Promise<void>;
+  /** Exploroo's own sign and outline in one frame. Ends when they are really gone from the screen. */
+  showSign(at: FrameAt, isShown: boolean): Promise<void>;
   colours: Colours;
 }
 
@@ -79,7 +79,8 @@ export class Camera {
     const before = await this.#work.look(tabId);
     if (!before) return refuse(REASONS.noLayer);
     this.#tookAt = Date.now();
-    const answer = await this.#withoutSign(tabId, () => this.#capture(may.windowId));
+    const frames = before.frames.map(({ frameId }) => ({ tabId, frameId }));
+    const answer = await this.#withoutSign(frames, () => this.#capture(may.windowId));
     if ("reason" in answer) return refuse(answer.reason);
     const [after, still] = await Promise.all([this.#work.look(tabId), this.#work.mayShoot(tabId)]);
     // Another tab may have come to the front, and then the picture shows that one.
@@ -97,12 +98,14 @@ export class Camera {
     return { ok: true, shot: await paint(raw, this.#work.colours) };
   }
 
-  async #withoutSign<T>(tabId: number, work: () => Promise<T>): Promise<T> {
-    await this.#work.showSign(tabId, false);
+  async #withoutSign<T>(frames: FrameAt[], work: () => Promise<T>): Promise<T> {
+    // The outline is in the frame with the pointer, which may be any of them.
+    const show = (isShown: boolean) => Promise.all(frames.map((at) => this.#work.showSign(at, isShown)));
+    await show(false);
     try {
       return await work();
     } finally {
-      await this.#work.showSign(tabId, true);
+      await show(true);
     }
   }
 

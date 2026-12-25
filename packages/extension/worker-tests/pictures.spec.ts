@@ -1,6 +1,7 @@
 /** Pictures: what is painted over, how large they are, and when the browser refuses one. */
 import { writeFile } from "node:fs/promises";
-import { expect } from "@playwright/test";
+import type { Box } from "@exploroo/protocol";
+import { expect, type Page } from "@playwright/test";
 import { cropAround } from "../src/worker/look.js";
 import { startSession, test } from "./browser.js";
 import { pixelsAt } from "./pixels.js";
@@ -178,6 +179,98 @@ test("[CTX-1.a][CTX-3.a] with two windows, a remark is about the page beside its
     // The shop has more to paint over than the other page.
     expect(picture.masked).toBe(one.name === "shop.html" ? 3 : 1);
   }
+});
+
+/** The points inside `box` where the red pen was, in CSS pixels. `from` is the part of the window the picture shows. */
+const redIn = (page: Page, data: string, { box, from }: { box: Box; from: Box }) =>
+  page.evaluate(
+    async ([address, inside, shown]) => {
+      const image = await createImageBitmap(await (await fetch(address)).blob());
+      const canvas = new OffscreenCanvas(shown.width, shown.height).getContext("2d");
+      canvas?.drawImage(image, 0, 0, shown.width, shown.height);
+      const left = Math.round(inside.x - shown.x);
+      const top = Math.round(inside.y - shown.y);
+      const pixels = canvas?.getImageData(left, top, inside.width, inside.height).data ?? [];
+      const points: [number, number][] = [];
+      for (let at = 0; at < pixels.length; at += 4)
+        if ((pixels[at] ?? 0) > 140 && (pixels[at + 1] ?? 0) < 110 && (pixels[at + 2] ?? 0) < 110)
+          points.push([(at / 4) % inside.width, Math.floor(at / 4 / inside.width)]);
+      return points;
+    },
+    [`data:image/png;base64,${data}`, box, from] as const,
+  );
+
+type Points = [number, number][];
+/** How much of `some` has nothing of `others` within two pixels. */
+const apart = (some: Points, others: Points) =>
+  some.filter(([x, y]) => !others.some(([a, b]) => Math.hypot(a - x, b - y) <= 2)).length / some.length;
+
+test("[CTX-3.c][SEC-5.b] a mark drawn again over a painted field lies where the page has drawn it", async ({
+  started,
+}) => {
+  const { hub, app } = started;
+  // Close neighbours on every side, so the page keeps ring and number nearer than usual.
+  await app.evaluate(() => {
+    const place = (id: string, style: object) =>
+      Object.assign((document.getElementById(id) as HTMLElement).style, style);
+    place("save", { left: "60px", top: "150px", width: "300px", height: "44px" });
+    place("plain", { left: "60px", top: "246px", width: "300px" });
+  });
+  const panel = await startSession(started);
+  await panel.getByRole("button", { name: "Point", exact: true }).click();
+  await app.locator("#secret").click();
+  await expect(panel.getByRole("button", { name: /Remove mark 1/ })).toBeVisible();
+  await panel.getByRole("textbox").pressSequentially("this is wrong");
+  await app.waitForTimeout(500);
+  const before = (await app.screenshot()).toString("base64");
+  await panel.keyboard.press("Enter");
+  const end = await hub.wait((m) => m.type === "remark" && m.phase === "end" && m);
+  const picture = await hub.need({ kind: "picture", remarkId: end.id });
+  if (picture.type !== "evidence" || picture.kind !== "picture") throw new Error(JSON.stringify(picture));
+  await writeFile(shot("mark-over-paint"), picture.data, "base64");
+  const view = await app.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  const [box] = hub.heard.flatMap((m) =>
+    m.type === "remark" && m.phase === "mark" ? [m.mark.target.box] : [],
+  );
+  if (!box) throw new Error("No mark.");
+  const onPage = await redIn(app, before, { box, from: { x: 0, y: 0, ...view } });
+  const inPicture = await redIn(app, picture.data, { box, from: cropAround([box], view) });
+  expect(onPage.length).toBeGreaterThan(100);
+  expect(apart(inPicture, onPage)).toBeLessThan(0.05);
+  expect(apart(onPage, inPicture)).toBeLessThan(0.05);
+});
+
+test("[CTX-3.a][TLK-1.d] the outline is not in the picture, also when the pointer is in a frame", async ({
+  started,
+}) => {
+  const { hub, app } = started;
+  const panel = await startSession(started);
+  await panel.getByRole("button", { name: "Point", exact: true }).click();
+  const button = app.frameLocator("#own").getByRole("button");
+  const area = await button.boundingBox();
+  if (!area) throw new Error("No button.");
+  await button.hover();
+  await app.waitForTimeout(500);
+  const blueIn = (data: string) =>
+    app.evaluate(async (address) => {
+      const image = await createImageBitmap(await (await fetch(address)).blob());
+      const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d");
+      canvas?.drawImage(image, 0, 0);
+      const { data: pixels } = canvas?.getImageData(0, 0, image.width, image.height) ?? { data: [] };
+      let blue = 0;
+      // The blue ink. The page has only pure blue-green and magenta.
+      for (let at = 0; at < pixels.length; at += 4)
+        if ((pixels[at] ?? 0) < 90 && (pixels[at + 1] ?? 0) < 110 && (pixels[at + 2] ?? 0) > 130) blue += 1;
+      return blue;
+    }, `data:image/png;base64,${data}`);
+  const seen = async () => blueIn((await app.screenshot()).toString("base64"));
+  expect(await seen()).toBeGreaterThan(100);
+  const picture = await hub.need({ kind: "picture" });
+  if (picture.type !== "evidence" || picture.kind !== "picture") throw new Error(JSON.stringify(picture));
+  await writeFile(shot("picture-without-outline"), picture.data, "base64");
+  // A few pixels of smoothed text look blue too.
+  expect(await blueIn(picture.data)).toBeLessThan(20);
+  expect(await seen()).toBeGreaterThan(100);
 });
 
 test("[CTX-3.a][TLK-1.d] Exploroo's sign is not in the picture, and is back on the page after it", async ({

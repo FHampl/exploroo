@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>New order</title>
+<style>
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: #2b2e35; background: #fff }
+h1 { font-size: 24px; margin: 28px }
+section { position: absolute; left: 527px; top: 131px; width: 302px; padding: 16px 18px; border: 1px solid #dfe1e6; border-radius: 6px }
+h2 { font-size: 15px; margin: 0 0 14px }
+.line { display: flex; justify-content: space-between; padding: 6px 0; line-height: 22px }
+.total { border-top: 1px solid #dfe1e6; font-weight: 700; font-size: 16px }
+.icons { position: absolute; left: 28px; top: 120px; display: flex; gap: 6px }
+.icons button { width: 30px; height: 30px; padding: 0; border: 1px solid #c8ccd4; border-radius: 6px; background: #fff; font: 700 13px system-ui }
+</style>
+<h1 data-t="title">New order</h1>
+<div class="icons"><button data-t="bold">B</button><button data-t="italic">I</button><button data-t="under">U</button></div>
+<section>
+<h2 data-t="heading">Summary</h2>
+<div class="line"><span data-t="items-label">Items (3)</span><span data-t="items">1,224.00</span></div>
+<div class="line"><span data-t="delivery-label">Delivery</span><span data-t="delivery">30.00</span></div>
+<div class="line total"><span data-t="total-label">Order total</span><span data-t="total">1,284.00</span></div>
+<div class="line"><span data-t="quote-label">Quote Q-1042</span><span data-t="quote">1,254.00</span></div>
+</section>
+</html>

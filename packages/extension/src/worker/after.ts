@@ -70,7 +70,10 @@ export class Afterwards {
     if (memory.now.settled?.remarkId === settled.remarkId) await this.#marks.retire();
   }
 
-  /** The AI has said what it is, so the marks get that look. They go when the draft is done with. */
+  /**
+   * The AI has said what it is, so marks still on the page get that look. They go when the draft is done with.
+   * Those of a typed remark are gone by then: the panel clears them once their picture is taken.
+   */
   drafted({ remarkIds, words, text, status }: Draft): void {
     const { settled } = this.#desk.memory.now;
     if (!settled || !remarkIds.includes(settled.remarkId)) return;

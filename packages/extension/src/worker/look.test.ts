@@ -1,6 +1,6 @@
 /** Where things lie in a picture. */
 import { expect, test } from "vitest";
-import { cropAround, sizeFor } from "./look.js";
+import { cropAround, marksIn, sizeFor } from "./look.js";
 import { nextNumber } from "./marks.js";
 import { troubleOfAnswer, troubleOfFailure } from "./requests.js";
 
@@ -17,6 +17,30 @@ test("[CTX-3.c] a crop holds every mark, has room around it and stays inside the
 test("[CTX-3.c] a picture is never longer than asked and never blown up", () => {
   expect(sizeFor({ x: 0, y: 0, ...VIEW }, 2, 1000)).toEqual({ width: 1000, height: 667 });
   expect(sizeFor({ x: 0, y: 0, width: 600, height: 300 }, 1, 1000)).toEqual({ width: 600, height: 300 });
+});
+
+test("[CTX-3.c] a mark comes with the places its page has drawn it in, and with where its frame lies", () => {
+  const box = { x: 1, y: 2, width: 3, height: 4 };
+  const drawn = { stroke: { ...box, x: 0 }, tag: { ...box, y: 9 } };
+  const inner = { x: 100, y: 50, scale: 2 };
+  const marks = [
+    { number: 1, box, shown: true, drawn },
+    { number: 2, box, shown: true },
+    { number: 3, box, shown: false, drawn },
+  ];
+  const measured = { origin: "http://a.test", view: { ...VIEW, scale: 1 }, secrets: [], marks, frames: [] };
+  const [first, second, ...others] = marksIn({
+    view: measured.view,
+    frames: [{ frameId: 4, inner, measured }],
+    closed: [],
+  });
+  expect(first).toEqual({
+    number: 1,
+    box: { x: 102, y: 54, width: 6, height: 8 },
+    drawn: { ...drawn, inner },
+  });
+  expect(second).not.toHaveProperty("drawn");
+  expect(others).toEqual([]);
 });
 
 test("[TLK-1.b] the number of a removed mark is not given again", () => {

@@ -5,6 +5,7 @@ import { areasOf, keyIn } from "./describe/areas.js";
 import { outlineOf } from "./describe/outline.js";
 import { describe } from "./describe/target.js";
 import { rounded, viewNow } from "./dom/boxes.js";
+import { Curtain } from "./draw/curtain.js";
 import { Host } from "./draw/host.js";
 import { Motion } from "./draw/motion.js";
 import { Sign } from "./draw/sign.js";
@@ -28,6 +29,7 @@ export class Session {
   readonly #gate: Gate;
   #state: RunningState;
   readonly #host = new Host();
+  readonly #curtain = new Curtain(this.#host.stage);
   readonly #sign: Sign | undefined;
   readonly #pointing: Pointing;
   readonly #keys: Keys;
@@ -90,12 +92,13 @@ export class Session {
     this.#where.stop();
     this.#rests.talk(false);
     this.#motion.stop();
-    this.#sign?.reveal();
+    this.#curtain.open();
     this.#stopWatchingPasswords();
     this.#host.stop();
   }
 
   update(state: RunningState): void {
+    if (isRemarkSent(this.#state, state)) this.#pointing.retreat();
     this.#state = state;
     hideAlso(state.mask);
     allowValues(state.readValues.includes(originNow()));
@@ -111,8 +114,8 @@ export class Session {
   }
 
   async showSign(isShown: boolean): Promise<true> {
-    if (isShown) this.#sign?.reveal();
-    else await this.#sign?.hide();
+    if (isShown) this.#curtain.open();
+    else await this.#curtain.close();
     return true;
   }
 
@@ -212,6 +215,10 @@ export class Session {
       this.#link.tell({ type: "frame", key, from: event.origin });
   }
 }
+
+/** The microphone closes, or the AI begins to think. */
+const isRemarkSent = (before: RunningState, now: RunningState) =>
+  (before.talking && !now.talking) || (before.sign.state !== "thinking" && now.sign.state === "thinking");
 
 function swallow(event: Event): void {
   event.preventDefault();

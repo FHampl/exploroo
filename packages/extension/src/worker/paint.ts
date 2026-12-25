@@ -2,7 +2,7 @@
 import type { Box, View } from "@exploroo/protocol";
 import { strokeFor } from "../page/draw/pen.js";
 import { strokeBox, TAG, tagSpot } from "../page/draw/place.js";
-import { cropAround, type SeenMark, sizeFor } from "./look.js";
+import { cropAround, type Inner, type SeenMark, sizeFor } from "./look.js";
 
 export interface Colours {
   ink: string;
@@ -53,13 +53,26 @@ async function base64Of(blob: Blob): Promise<string> {
   return btoa(binary);
 }
 
+const WINDOW: Inner = { x: 0, y: 0, scale: 1 };
+
+/** Where the page has drawn it. A guess only for a page that has not said so. */
+function placesOf({ box, drawn }: SeenMark, view: View): NonNullable<SeenMark["drawn"]> {
+  if (drawn) return drawn;
+  const stroke = strokeBox(box, "bug", view);
+  return { stroke, tag: tagSpot(stroke, [], view), inner: WINDOW };
+}
+
 /** With the page's own strokes, so that the drawn part meets what the page has drawn beside it. */
 function drawMark(
   context: OffscreenCanvasRenderingContext2D,
-  { number, box }: SeenMark,
+  mark: SeenMark,
   { view, colours }: { view: View; colours: Colours },
 ): void {
-  const stroke = strokeBox(box, "bug", view);
+  const { number } = mark;
+  const { stroke, tag, inner } = placesOf(mark, view);
+  context.save();
+  context.translate(inner.x, inner.y);
+  context.scale(inner.scale, inner.scale);
   const path = new Path2D();
   path.addPath(new Path2D(strokeFor("bug", stroke, number)), new DOMMatrix([1, 0, 0, 1, stroke.x, stroke.y]));
   context.lineCap = "round";
@@ -69,8 +82,7 @@ function drawMark(
   context.strokeStyle = colours.redPen;
   context.lineWidth = 2.2;
   context.stroke(path);
-  const spot = tagSpot(stroke, [], view);
-  const [tagX, tagY] = [spot.x + TAG / 2, spot.y + TAG / 2];
+  const [tagX, tagY] = [tag.x + TAG / 2, tag.y + TAG / 2];
   context.fillStyle = colours.redPen;
   context.beginPath();
   context.arc(tagX, tagY, TAG / 2, 0, 2 * Math.PI);
@@ -80,6 +92,7 @@ function drawMark(
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillText(String(number), tagX, tagY + 1);
+  context.restore();
 }
 
 /** Paints over, and draws again what the marks have lost under the paint. Nowhere else, or a mark would be there twice. */

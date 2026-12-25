@@ -2,9 +2,10 @@
 import type { Box, Kind } from "@exploroo/protocol";
 import type { Measurement } from "../../wire/from-page.js";
 import { boxOf, inkOf, intersect, rounded, viewNow } from "../dom/boxes.js";
-import { ancestorsOf } from "../dom/tree.js";
+import { ancestorsOf, holds } from "../dom/tree.js";
+import { coverer, roomAround } from "./cover.js";
 import { createPen, type Point, smooth, strokeFor } from "./pen.js";
-import { isInView, strokeBox, TAG, tagSpot } from "./place.js";
+import { isInside, isInView, type Room, strokeBox, tagSpot } from "./place.js";
 import { wholeOf } from "./region.js";
 
 /** Longer than `--drawn`, for a stroke whose end is never reported, such as with reduced motion. */
@@ -29,7 +30,10 @@ export interface Mark extends NewMark {
   readonly node: HTMLElement;
   readonly tag: HTMLElement;
   readonly pen: ReturnType<typeof createPen>;
+  stroke?: Box;
   tagBox?: Box;
+  /** Found once for a size, so that the mark holds still beside its thing while the page scrolls. */
+  fit?: { key: string; room: Room | undefined };
   placed: string;
   drawn: string;
 }
@@ -43,6 +47,15 @@ function clipOf(element: Element): Box {
     if (getComputedStyle(at).overflow !== "visible") clip = intersect(clip, boxOf(at));
   }
   return clip;
+}
+
+/** As far as a stroke ever reaches, with its own width. */
+const FARTHEST = 22;
+
+/** The tag's place after the stroke has moved, or nothing when the stroke has another size now. */
+function movedAlong(tag: Box | undefined, from: Box, to: Box): Box | undefined {
+  const isSameSize = Math.abs(from.width - to.width) < 1 && Math.abs(from.height - to.height) < 1;
+  return tag && isSameSize ? { ...tag, x: tag.x + to.x - from.x, y: tag.y + to.y - from.y } : undefined;
 }
 
 const boxFor = ({ part, element }: Mark) => (part ? wholeOf(part, boxOf(element)) : inkOf(element));
@@ -139,9 +152,11 @@ export class Marks {
   }
 
   measured(): Measurement["marks"] {
-    return this.#marks.flatMap(({ number, box, isShown }) =>
-      number === undefined ? [] : [{ number, box: rounded(box), shown: isShown }],
-    );
+    return this.#marks.flatMap(({ number, box, isShown, stroke, tagBox }) => {
+      if (number === undefined) return [];
+      const drawn = stroke && tagBox && { stroke: rounded(stroke), tag: rounded(tagBox) };
+      return [{ number, box: rounded(box), shown: isShown, ...(drawn && { drawn }) }];
+    });
   }
 
   #drop(mark: Mark): void {
@@ -167,15 +182,32 @@ export class Marks {
     Object.assign(mark, { placed, box, isShown });
     mark.node.classList.toggle("away", !isShown);
     if (!isShown) return true;
-    const stroke = strokeBox(box, mark.line ? "drawn" : mark.kind, view);
+    const before = mark.stroke;
+    const isSame = this.#fit(mark, view);
+    const stroke = strokeBox(box, mark.line ? "drawn" : mark.kind, view, mark.fit?.room);
+    mark.stroke = stroke;
     mark.node.style.transform = `translate(${stroke.x}px,${stroke.y}px)`;
     this.#draw(mark, stroke);
-    const others = this.#marks.filter((one) => one !== mark && one.isShown);
-    const taken = others.flatMap((one) => (one.tagBox ? [one.tagBox, one.box] : [one.box]));
-    const spot = tagSpot(stroke, taken, view);
-    mark.tagBox = { ...spot, width: TAG, height: TAG };
-    mark.tag.style.transform = `translate(${spot.x - stroke.x}px,${spot.y - stroke.y}px)`;
+    const tag = (isSame && before && movedAlong(mark.tagBox, before, stroke)) || undefined;
+    mark.tagBox = tag && isInside(tag, view) ? tag : tagSpot(stroke, this.#taken(mark), view, coverer());
+    mark.tag.style.transform = `translate(${mark.tagBox.x - stroke.x}px,${mark.tagBox.y - stroke.y}px)`;
     return true;
+  }
+
+  /** Returns whether the room found earlier still counts. */
+  #fit(mark: Mark, view: { width: number; height: number }): boolean {
+    const { box, kind, element, part } = mark;
+    const key = [box.width, box.height, view.width, view.height].map(Math.round).join() + kind;
+    if (mark.fit?.key === key) return true;
+    // A part of a chart or a drawn region is what the person has chosen, whatever lies beside it.
+    const isMeant = (one: Element) => holds(element, one);
+    mark.fit = { key, room: part ? undefined : roomAround(box, FARTHEST, isMeant) };
+    return false;
+  }
+
+  #taken(mark: Mark): Box[] {
+    const others = this.#marks.filter((one) => one !== mark && one.isShown);
+    return others.flatMap((one) => (one.tagBox ? [one.tagBox, one.box] : [one.box]));
   }
 
   #draw(mark: Mark, { width, height }: Box): void {
