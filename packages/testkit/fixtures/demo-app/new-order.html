@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>New order</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="desk.css">
+<header><strong>Order desk</strong><a href="orders.html">Orders</a><a href="new-order.html">New order</a><a href="quote.html">Quotes</a><a href="report.html">Report</a><a href="settings.html">Settings</a><a href="login.html">Sign in</a></header>
+<main>
+<h1>New order</h1>
+<div class="cols"><div class="form">
+<label>Customer<input id="customer" value="Acme Bakery"></label>
+<label>Quote<select id="quote"><option value="">None</option><option>Q-1042</option></select></label>
+<div><label for="instructions" class="cut" id="instructions-label">Delivery instructions for the driver</label><input id="instructions"></div>
+<div><button id="slots">Find delivery slots</button> <span id="slots-found" class="pale"></span></div>
+<h2>Payment</h2>
+<label>Card number<input id="card" autocomplete="cc-number" inputmode="numeric"></label>
+<iframe id="pay" title="Payment provider"></iframe>
+</div>
+<section class="card" aria-label="Summary"><h2>Summary</h2>
+<div class="line"><span>Items (3)</span><span>1,224.00</span></div>
+<div class="line"><span>Delivery</span><span id="delivery">30.00</span></div>
+<div class="line total"><span>Order total</span><span id="total">1,254.00</span></div>
+<div class="line pale" id="quote-line" hidden><span>Quote Q-1042</span><span id="quote-total">1,254.00</span></div>
+<button class="main" id="save" disabled>Save order</button></section></div>
+</main>
+<script src="desk.js"></script>
+</html>

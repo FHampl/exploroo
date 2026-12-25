@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Trip planner</title>
+<style>body{margin:0;font:14px/1.45 system-ui,sans-serif;color:#22303a;background:#f7f9fa}main{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:20px 26px}h1{grid-column:span 2;margin:0;font-size:22px}iframe{width:100%;height:250px;border:1px solid #cdd6dc;border-radius:8px;background:#fff}h2{font-size:15px;margin:0 0 6px}</style>
+<main><h1>Trip planner</h1>
+<trip-card data-testid="trip-prague" city="Prague" price="420" nights="3"></trip-card>
+<trip-card data-testid="trip-lisbon" city="Lisbon" price="-610" nights="5"></trip-card>
+<section aria-label="Passenger form"><h2>Passenger</h2><iframe src="/frame.html" title="Passenger details"></iframe></section>
+<section aria-label="Payment"><h2>Payment</h2><iframe id="cross" title="Payment form"></iframe></section>
+<section aria-label="Map"><h2>Map</h2><iframe id="blocked" title="Partner map"></iframe></section>
+<section aria-label="Extras"><h2>Extras</h2><extra-list></extra-list></section>
+</main>
+<script>
+document.querySelector('#cross').src=`http://billing.test:${location.port}/pay.html`
+document.querySelector('#blocked').src=`http://blocked.test:${location.port}/pay.html`
+const css='<style>:host{display:block}.box{background:#fff;border:1px solid #cdd6dc;border-radius:8px;padding:14px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}button{font:inherit;padding:6px 12px;border:1px solid #9fb0ba;border-radius:6px;background:#fff}b{font-size:17px}</style>'
+window.__closed=[]
+class PriceTag extends HTMLElement{connectedCallback(){const c=this.getAttribute('city').toLowerCase();const r=this.attachShadow({mode:'closed'});window.__closed.push(r)
+r.innerHTML=css+`<div class="row"><b data-t="price-${c}">${this.getAttribute('price')} EUR</b><button data-t="recalc-${c}">Recalculate</button></div>`}}
+class TripCard extends HTMLElement{connectedCallback(){const c=this.getAttribute('city'),t=c.toLowerCase();const r=this.attachShadow({mode:'open'})
+r.innerHTML=css+`<div class="box"><div class="row"><b role="heading" aria-level="2" data-t="city-${t}">${c}</b><span data-t="nights-${t}">${this.getAttribute('nights')} nigths</span></div><price-tag city="${c}" price="${this.getAttribute('price')}"></price-tag><div class="row"><label><input type="checkbox" data-t="breakfast-${t}"> Breakfast</label><button data-t="book-${t}">Book</button></div></div>`}}
+class ExtraList extends HTMLElement{connectedCallback(){const r=this.attachShadow({mode:'closed'});window.__closed.push(r)
+r.innerHTML=css+`<div class="box">${[['Seat','12'],['Bag','0'],['Lounge','45']].map(([n,p])=>`<div class="row"><span>${n}</span><span data-t="extra-${n.toLowerCase()}">${p} EUR</span><button data-t="add-${n.toLowerCase()}">Add</button></div>`).join('')}</div>`}}
+customElements.define('price-tag',PriceTag);customElements.define('trip-card',TripCard);customElements.define('extra-list',ExtraList)
+</script>
+</html>

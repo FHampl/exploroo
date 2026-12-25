@@ -17,6 +17,7 @@
     "format": "biome check --write .",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "budgets": "node scripts/budgets.mjs",
+    "live": "node scripts/live.mjs",
     "check": "node scripts/check.mjs"
   },
   "devDependencies": {

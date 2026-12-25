@@ -13,7 +13,8 @@
     }
   },
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b",
+    "demo": "node --import ../hub/src/ai/testing/run-ts.mjs src/demo-app/server.ts"
   },
   "dependencies": {
     "@exploroo/core": "workspace:*",

@@ -104,6 +104,8 @@ Three facts from the ACP specification make the agent adapter safe to build on. 
 The hub therefore answers every permission request through the policy gate, and it denies by default. It starts the agent in the most restrictive mode the agent offers, in the project folder you linked or in an empty one.
 One limit is stated plainly: an agent is another program with its own tools and settings. The hub narrows what the agent does through the protocol. It cannot fully sandbox it. The API adapter is the strict option, because the model has no tool with an effect outside the hub.
 
+A second limit: `SEC-8` keeps out other extensions, web pages and other users of the computer. It does not keep out another program that already runs as you. Such a program can start the relay like the browser does, read your drafts and approve one, just as it can read your files. The security review showed this on the built hub.
+
 ## Voice
 Voice is push to talk, turned into text on the device, and answered aloud in one or two sentences.
 - Push to talk. The microphone is open only while you hold the talk key, or between two presses of it. Other conversations stay out, every remark has a clear start and end, and sound played by the page cannot become a remark.

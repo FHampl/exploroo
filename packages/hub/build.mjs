@@ -40,8 +40,7 @@ await build({
   target: "node22",
   conditions: ["source"],
   external: OUTSIDE,
-  minifySyntax: true,
-  minifyWhitespace: true,
+  minify: true,
   legalComments: "linked",
   // Parts of the SDKs are still CommonJS and ask for `require`.
   banner: {

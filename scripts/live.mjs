@@ -194,7 +194,7 @@ async function openDesk() {
 }
 
 if (has("voice") && !HAS_VOICE) throw new Error("The voice pack is not here. See e2e/kit/voice.ts.");
-buildAll();
+if (!process.env.NOBUILD) buildAll();
 mkdirSync(join(ARTIFACTS, "live", ai), { recursive: true });
 const cleanUp = ai === "codex" ? ownCodex() : () => {};
 const desk = await openDesk();

@@ -1,0 +1,36 @@
+/* The look of the order desk. Two planted faults live here: .cut and the fixed width of the orders table. */
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,sans-serif;color:#2b2e35;background:#fff}
+header{min-height:52px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 26px;padding:0 28px;border-bottom:1px solid #e6e7ea}
+header strong{font-size:15px}
+header a{color:#5f636c;text-decoration:none;line-height:50px}
+header a[aria-current]{color:inherit;font-weight:600;border-bottom:2px solid}
+main{padding:24px 28px;max-width:1120px}
+h1{margin:0 0 18px;font-size:25px;font-weight:600}
+h2{font-size:15px;margin:0 0 8px}
+a{color:#2456b8}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:32px}
+@media (max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+.form{display:flex;flex-direction:column;gap:16px;max-width:520px}
+label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:#5f636c}
+input,select,textarea{height:40px;border:1px solid #cfd2d8;border-radius:6px;padding:0 12px;font:14px system-ui;background:#fff;color:#2b2e35;width:100%}
+.cut{display:block;width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{border-collapse:collapse;width:100%}
+#orders{width:1000px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e6e7ea}
+td.n,th.n{text-align:right}
+th{font-size:12.5px;color:#5f636c;font-weight:600}
+.card{align-self:start;border:1px solid #e6e7ea;border-radius:8px;padding:18px}
+.line{display:flex;justify-content:space-between;padding:7px 0}
+.line[hidden]{display:none}
+.total{border-top:1px solid #e6e7ea;font-weight:700;font-size:16px}
+.pale{color:#5f636c}
+button{height:40px;padding:0 18px;border:1px solid #cfd2d8;border-radius:6px;background:#fff;font:600 14px system-ui;color:inherit}
+button.main{background:#2b2e35;color:#fff}
+button:disabled{opacity:.45}
+.note{margin:14px 0;padding:11px;border-radius:6px;background:#f4f5f7;font-size:13px}
+.chart{display:flex;align-items:end;gap:14px;height:200px;border-bottom:1px solid #cfd2d8;padding:0 8px}
+.chart div{flex:1;background:#7d93bd;border-radius:3px 3px 0 0;min-height:4px}
+.names{display:flex;gap:14px;padding:6px 8px;font-size:12px;color:#5f636c}.names span{flex:1;text-align:center}
+iframe{border:1px solid #e6e7ea;border-radius:8px;width:100%;height:150px}

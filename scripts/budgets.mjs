@@ -54,8 +54,12 @@ function layerSize() {
 /** Highlight and idle are measured by the layer's own test in a real browser, which prints them. */
 function layerSpeed() {
   const args = ["exec", "playwright", "test", "-c", "packages/extension/page-tests", "budget", "--no-deps"];
-  const { stdout } = spawnSync("pnpm", args, { cwd: root, encoding: "utf8" });
-  const number = (pattern) => Number(pattern.exec(stdout)?.[1] ?? Number.NaN);
+  const { stdout, stderr } = spawnSync("pnpm", args, { cwd: root, encoding: "utf8" });
+  const number = (pattern) => {
+    const found = pattern.exec(stdout)?.[1];
+    if (found === undefined) throw new Error(`The page layer was not measured:\n${stdout}${stderr}`);
+    return Number(found);
+  };
   return { highlight: number(/p95 ([\d.]+) ms/), idle: number(/idle: ([\d.]+)%/) };
 }
 
