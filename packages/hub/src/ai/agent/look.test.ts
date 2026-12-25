@@ -37,6 +37,12 @@ test("[CHO-2.e] it finds the tool, also of a connector that appears late", async
   expect(late).toMatchObject({ ok: true, value: TOOL });
 });
 
+test("[CHO-2.f] it brings what the agent says about the fields, and a tool is not lost over odd help", async () => {
+  const [good, odd] = await Promise.all([look("good"), look("looks-odd")]);
+  expect(good).toMatchObject({ ok: true, value: { help: { title: "What it is called." } } });
+  expect(odd).toMatchObject({ ok: true, value: { ...TOOL, help: {} } });
+});
+
 test("[CHO-2.f] an agent that calls the tool anyway is refused, and the look goes on", async () => {
   const open = vi.spyOn(AgentLink, "open");
   expect(await look("looks-calls")).toMatchObject({ ok: true, value: TOOL });

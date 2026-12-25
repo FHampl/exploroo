@@ -48,6 +48,7 @@ test("[CHO-1.c] another AI is chosen during a session, and no draft is lost", as
   await tester.say("Before the switch");
   await expect(tester.card("Seen: Before the switch")).toBeVisible();
   await tester.button("Settings").click();
+  await tester.panel.getByText("AI", { exact: true }).click();
   await tester.button("Use Second robot").click();
   await expect.poll(async () => (await desk.home.settings()).ai).toBe("second");
   await tester.button("Back").click();

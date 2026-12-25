@@ -1,6 +1,6 @@
 /** The panel's memory: signals fed by the hub and the browser. Views read it, `actions.ts` acts on it. */
 import type { AskMessage, Draft, FromHub } from "@exploroo/protocol";
-import { batch, computed, type Signal, signal } from "@preact/signals";
+import { batch, computed, signal } from "@preact/signals";
 import { type LateChanges, noteChange } from "./late-change.js";
 import type { AnswerTo, Capture, HubLink, LinkStatus, PageInfo, PageReach, PanelHost } from "./link.js";
 import { EMPTY, type Model, receive } from "./model.js";
@@ -43,6 +43,8 @@ function createSignals() {
     chosen: signal<ReadonlySet<string> | undefined>(undefined),
     /** Drafts and asks with a decision on its way to the hub. */
     busy: signal<ReadonlySet<string>>(new Set()),
+    /** What the hub said nothing about in time. */
+    unanswered: signal<ReadonlySet<string>>(new Set()),
     /** Fingerprints whose exact text was on screen. */
     seenPrints: signal<ReadonlySet<string>>(new Set()),
     changedFrom: signal<ReadonlyMap<string, Draft>>(new Map()),
@@ -93,10 +95,13 @@ function forgetSession(signals: Signals): void {
   signals.capture.value = undefined;
 }
 
-function settle(busy: Signal<ReadonlySet<string>>, message: FromHub): void {
+function settle({ busy, unanswered }: Pick<Signals, "busy" | "unanswered">, message: FromHub): void {
   // The hub answers a decision without an id, such as the voice download, with a new state.
   if (message.type === "state") busy.value = without(busy.value, VOICE_INSTALL);
-  if (message.type === "trackers") busy.value = without(busy.value, TRACKERS);
+  if (message.type === "trackers") {
+    busy.value = without(busy.value, TRACKERS);
+    unanswered.value = without(unanswered.value, TRACKERS);
+  }
   if (message.type === "draft") busy.value = without(busy.value, message.draft.id);
   if (message.type === "ask") busy.value = without(busy.value, message.id);
   if (message.type === "reply") {
@@ -110,7 +115,7 @@ function onMessage(signals: Signals & LateChanges, message: FromHub): void {
     const before = signals.model.value;
     const after = receive(before, message);
     signals.model.value = after;
-    settle(signals.busy, message);
+    settle(signals, message);
     noteChange(signals, before.drafts, message);
     openFirstDraft(signals, before, message);
     const hasStopped =

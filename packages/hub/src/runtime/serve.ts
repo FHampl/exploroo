@@ -59,6 +59,7 @@ export async function serve({ paths, socket, porter, claim, grace = {} }: Servin
     listener: { receive: (message) => engine.receive(message) },
     onCount: (open) => lifetime.connections(open),
     onHello: tellProblems,
+    onMakeRoom: () => lifetime.leave(),
   });
   const store = createPluginStore(paths.plugins);
   const runner = createPluginRunner({

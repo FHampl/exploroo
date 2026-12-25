@@ -34,10 +34,15 @@ function KindFields({ kind, now }: { kind: Kind; now: IssueDefaults }) {
   return (
     <fieldset class="kind-settings">
       <legend class={`kind kind-${kind}`}>{WORDS.kinds[kind]}</legend>
-      <Field label={say.issue.word(kind)}>
-        <input name={`${kind}-word`} maxLength={30} defaultValue={now.words[kind]} />
-      </Field>
       <div class="pair">
+        <Field label={say.issue.word}>
+          <input
+            name={`${kind}-word`}
+            aria-label={say.issue.wordFor(kind)}
+            maxLength={30}
+            defaultValue={now.words[kind]}
+          />
+        </Field>
         <Field label={say.issue.priority}>
           <select name={`${kind}-priority`}>
             {PRIORITIES.map((priority) => (
@@ -47,10 +52,10 @@ function KindFields({ kind, now }: { kind: Kind; now: IssueDefaults }) {
             ))}
           </select>
         </Field>
-        <Field label={say.issue.labels}>
-          <input name={`${kind}-labels`} defaultValue={now.labels[kind].join(", ")} />
-        </Field>
       </div>
+      <Field label={say.issue.labels}>
+        <input name={`${kind}-labels`} defaultValue={now.labels[kind].join(", ")} />
+      </Field>
     </fieldset>
   );
 }
@@ -66,7 +71,7 @@ export function IssueWords({ now }: { now: IssueDefaults }) {
     );
   };
   return (
-    <Section title={say.issue.title}>
+    <Section title={say.issue.title} now={KINDS.map((kind) => now.words[kind]).join(", ")}>
       <form class="flow" onSubmit={save}>
         {KINDS.map((kind) => (
           // A changed value draws the fields again, so they never show an old one.
@@ -76,7 +81,6 @@ export function IssueWords({ now }: { now: IssueDefaults }) {
             now={now}
           />
         ))}
-        <p class="note">{say.issue.hint}</p>
         <button type="submit" class="side" aria-label={`${say.save}: ${say.issue.title}`}>
           {say.save}
         </button>

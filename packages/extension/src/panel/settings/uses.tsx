@@ -1,10 +1,10 @@
 /** Which AI reads the remarks and where the issues go: what is in use, if it is healthy, and a switch. */
 import type { Overview } from "@exploroo/protocol";
-import { Drawing } from "../../design/icons.js";
 import { change } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { HealthLine } from "../parts/health.js";
 import { WORDS } from "../words.js";
+import { PickTracker } from "./pick-tracker.js";
 import { Section } from "./section.js";
 
 const { settings: say } = WORDS;
@@ -22,22 +22,21 @@ function Options({
   const store = useStore();
   const options = used.options.some(({ id }) => id === used.id) ? used.options : [used, ...used.options];
   return (
-    <ul class="rows">
+    <ul class="choices">
       {options.map(({ id, label }) => (
-        <li key={id} class="option">
-          <span>{label}</span>
+        <li key={id}>
           {id === used.id ? (
-            <span class="in-use">
-              <Drawing of="tick" /> {say.inUse}
+            <span class="choice in-use">
+              {label} <span class="unseen">{say.inUse}</span>
             </span>
           ) : (
             <button
               type="button"
-              class="link"
+              class="choice"
               aria-label={say.useNamed(label)}
               onClick={() => change(store, [{ path: [setting], value: id }])}
             >
-              {say.use}
+              {label}
             </button>
           )}
         </li>
@@ -46,12 +45,11 @@ function Options({
   );
 }
 
-export function AiChoice({ ai }: { ai: Used }) {
+export function AiChoice({ ai, isOpen }: { ai: Used; isOpen: boolean }) {
   return (
-    <Section title={say.ai.title}>
+    <Section title={say.ai} now={ai.label} isReady={ai.health.ready} isOpen={isOpen}>
       <Options used={ai} setting="ai" />
       <HealthLine health={ai.health} />
-      <p class="note">{say.ai.how}</p>
     </Section>
   );
 }
@@ -60,7 +58,7 @@ function Approval({ destination }: { destination: Destination }) {
   const store = useStore();
   const { approval, id } = destination;
   const says = {
-    enforced: say.destination.enforced,
+    enforced: "",
     off: say.destination.off,
     "not-enforced": say.destination.notEnforced,
   };
@@ -75,18 +73,26 @@ function Approval({ destination }: { destination: Destination }) {
         />
         {say.destination.approval}
       </label>
-      <p class={approval === "enforced" ? "note" : "outcome"}>
-        {says[approval]} {approval === "not-enforced" && say.destination.notEnforcedFix}
-      </p>
+      {says[approval] && (
+        <p class="outcome">
+          {says[approval]} {approval === "not-enforced" && say.destination.notEnforcedFix}
+        </p>
+      )}
     </>
   );
 }
 
-export function DestinationChoice({ destination }: { destination: Destination }) {
+export function DestinationChoice({ destination, isOpen }: { destination: Destination; isOpen: boolean }) {
   return (
-    <Section title={say.destination.title}>
+    <Section
+      title={say.destination.title}
+      now={destination.label}
+      isReady={destination.health.ready}
+      isOpen={isOpen}
+    >
       <Options used={destination} setting="destination" />
       <HealthLine health={destination.health} />
+      <PickTracker destination={destination} />
       <Approval destination={destination} />
     </Section>
   );

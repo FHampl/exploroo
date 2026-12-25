@@ -7,6 +7,7 @@ import { explorooPaths } from "../platform/paths.js";
 import { launch } from "../platform/processes.js";
 import { Refusal } from "../platform/refusal.js";
 import { homeArguments, takeHome } from "./arguments.js";
+import { BUILT_AT } from "./built.js";
 import { framed, frameReader } from "./framing.js";
 import { joinHub } from "./join-hub.js";
 
@@ -82,6 +83,7 @@ async function main(args: string[]): Promise<void> {
   const line = await joinHub({
     folder: explorooPaths().run,
     start: () => launch(process.execPath, [hub, ...homeArguments()]),
+    builtAt: BUILT_AT,
   });
   if (args.includes("--check")) {
     line.close();

@@ -1,6 +1,8 @@
 /** Adding a tracker by picking a connector that the AI already has. It reads and proposes. Only the person's click saves. */
 import type { ConnectorSource, FoundConnector, TrackerProposal, TrackersMessage } from "@exploroo/protocol";
 import { proposeMapping } from "../delivery/propose-mapping.js";
+import { fieldsOf } from "../delivery/tool-schema.js";
+import { entry, isRecord } from "../policy/same-json.js";
 import type { Result } from "../ports.js";
 import type { IssueTool } from "./ports.js";
 import type { Shared } from "./shared.js";
@@ -9,16 +11,30 @@ import { SAYS } from "./words.js";
 const FIND_WITHIN_MS = 20_000;
 const READ_WITHIN_MS = 90_000;
 const MOST_CONNECTORS = 200;
+const MOST_HELP = 400;
 
 type Told = Omit<TrackersMessage, "type">;
 
+/** The AI's words, or else what the tool says about the field itself. */
+function helpFor(missing: readonly string[], { inputSchema, help = {} }: IssueTool): Record<string, string> {
+  const { properties } = fieldsOf(inputSchema);
+  const pairs = missing.flatMap((name) => {
+    const field = entry(properties, name);
+    const said = entry(help, name) ?? (isRecord(field) ? field.description : undefined);
+    const text = typeof said === "string" ? said.trim() : "";
+    return text ? [[name, text.slice(0, MOST_HELP)]] : [];
+  });
+  return Object.fromEntries(pairs);
+}
+
 /** An issue without its title or text would be an empty one, so such a tool is of no use. */
-function proposalFrom(from: ConnectorSource, { tool, inputSchema }: IssueTool): Result<TrackerProposal> {
+function proposalFrom(from: ConnectorSource, found: IssueTool): Result<TrackerProposal> {
+  const { tool, inputSchema } = found;
   const { fields, missing } = proposeMapping(inputSchema);
   const texts = Object.values(fields).map(({ text }) => text);
   const says = (part: string) => texts.some((text) => text.includes(part));
   if (!says("{title}") || !says("{body}")) return { ok: false, problem: SAYS.trackers.noText(tool) };
-  return { ok: true, value: { from, tool, fields, missing } };
+  return { ok: true, value: { from, tool, fields, missing, help: helpFor(missing, found) } };
 }
 
 export class Trackers {

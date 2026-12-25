@@ -35,7 +35,7 @@ test("[CHO-2.e] it lists the connectors, reads the picked one and proposes its f
       type: "trackers",
       found,
       picked: from,
-      proposal: { from, tool: "create_issue", fields, missing: [] },
+      proposal: { from, tool: "create_issue", fields, missing: [], help: {} },
     },
   ]);
   expect(rig.connectors.looked).toEqual([from]);
@@ -49,6 +49,27 @@ test("[CHO-2.f] reading saves nothing, and names what only the person knows", as
   expect(rig.of("trackers").at(-1)?.proposal?.missing).toEqual(["projectKey"]);
   expect(rig.disk.settings).toEqual(new Rig().disk.settings);
   expect(rig.couriers.calls).toEqual([]);
+});
+
+test("[CHO-2.f] each thing it asks for says where to find it: in the AI's words, or else in the tool's", async () => {
+  const more = {
+    siteId: { ...text, description: "The id of the site." },
+    projectKey: { ...text, description: "Key." },
+    team: text,
+  };
+  const help = { projectKey: ` ${"In front of every issue number. ".repeat(30)}`, title: "Not asked for." };
+  const rig = await told(({ connectors }) => {
+    connectors.look = async () => ({
+      ok: true,
+      value: { ...tool(["title", "siteId", "projectKey", "team"], more), help },
+    });
+  });
+  const shown = rig.of("trackers").at(-1)?.proposal?.help ?? {};
+  expect(Object.keys(shown)).toEqual(["siteId", "projectKey"]);
+  expect(shown.siteId).toBe("The id of the site.");
+  expect(shown.projectKey).toMatch(/^In front of every issue number\./);
+  expect(shown.projectKey).toHaveLength(400);
+  expect(rig.broken).toEqual([]);
 });
 
 test("[CHO-2.e] a problem is told with what to do, and a tool without a text field is none", async () => {

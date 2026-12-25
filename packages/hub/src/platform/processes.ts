@@ -61,6 +61,15 @@ export function isRunning(pid: number): boolean {
   }
 }
 
+/** Asks a program that is not a child to end. It closes its files first where the system lets it. */
+export function askToEnd(pid: number): void {
+  try {
+    process.kill(pid, "SIGTERM");
+  } catch {
+    // It has ended already.
+  }
+}
+
 /** Ends every child now. For the moment the hub itself ends. */
 export function stopAllProcesses(): void {
   for (const pid of running) endTree(pid, "SIGKILL");

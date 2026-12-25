@@ -20,6 +20,8 @@ export const TrackerProposal = z.strictObject({
   fields: z.record(z.string().max(200), FieldMapping),
   /** Fields the tool insists on and no issue can fill, such as a project. The person types them once. */
   missing: z.array(z.string().max(200)).max(40),
+  /** What each of them is and where to find it, in the words of the AI or of the tool. Shown as plain text only. */
+  help: z.record(z.string().max(200), z.string().max(400)).default({}),
 });
 export type TrackerProposal = z.infer<typeof TrackerProposal>;
 

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { change, findTrackers, readTracker } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
+import { withoutHidden } from "../safe.js";
 import { TRACKERS } from "../store.js";
 import { Field } from "../views/draft-editor.js";
 import { WORDS } from "../words.js";
@@ -46,7 +47,7 @@ function Proposal({ proposal, destination }: { proposal: TrackerProposal; destin
   const card = useRef<HTMLElement>(null);
   // It comes seconds after the click, and the list above it can be long.
   useEffect(() => card.current?.scrollIntoView({ block: "nearest" }), []);
-  const { from, tool, fields, missing } = proposal;
+  const { from, tool, fields, missing, help } = proposal;
   const name = shownName(from.name);
   const made = pickedChange(proposal, typed.value, destination.options);
   if (made && destination.id === made.id) return <p role="status">{say.done(name)}</p>;
@@ -63,13 +64,21 @@ function Proposal({ proposal, destination }: { proposal: TrackerProposal; destin
       </Facts>
       {missing.length > 0 && <p>{say.needs}</p>}
       {missing.map((field) => (
-        <Field key={field} label={field}>
-          <input
-            value={typed.value[field] ?? ""}
-            maxLength={500}
-            onInput={(event) => (typed.value = { ...typed.value, [field]: event.currentTarget.value })}
-          />
-        </Field>
+        <div key={field}>
+          <Field label={field}>
+            <input
+              value={typed.value[field] ?? ""}
+              maxLength={500}
+              aria-describedby={help[field] && `help-${field}`}
+              onInput={(event) => (typed.value = { ...typed.value, [field]: event.currentTarget.value })}
+            />
+          </Field>
+          {help[field] && (
+            <p class="note" id={`help-${field}`}>
+              {withoutHidden(help[field])}
+            </p>
+          )}
+        </div>
       ))}
       <div class="buttons">
         <button
@@ -86,10 +95,28 @@ function Proposal({ proposal, destination }: { proposal: TrackerProposal; destin
   );
 }
 
+/** Never quiet: it is looking, it is reading, it went wrong, or no answer came. */
+function Progress({ isAsking }: { isAsking: boolean }) {
+  const store = useStore();
+  const { busy, found, picked, problem } = store.model.value.trackers ?? {};
+  const wrong = problem ?? (store.unanswered.value.has(TRACKERS) ? say.silent : undefined);
+  const isFinding = busy === "finding" || (isAsking && !found);
+  return (
+    <>
+      <p role="status">
+        {isFinding && say.finding}
+        {busy === "reading" && picked && say.reading(shownName(picked.name))}
+      </p>
+      {wrong && <p role="alert">{wrong}</p>}
+    </>
+  );
+}
+
 function Picking({ destination }: { destination: Destination }) {
   const store = useStore();
-  const { busy, found, picked, proposal, problem } = store.model.value.trackers ?? {};
-  const isBusy = busy !== undefined || store.busy.value.has(TRACKERS);
+  const { busy, found, proposal, problem } = store.model.value.trackers ?? {};
+  const isAsking = store.busy.value.has(TRACKERS);
+  const isBusy = busy !== undefined || isAsking;
   return (
     <>
       <p class="note">{say.intro}</p>
@@ -101,13 +128,9 @@ function Picking({ destination }: { destination: Destination }) {
         </ul>
       )}
       {found?.length === 0 && !busy && !problem && <p>{say.none}</p>}
-      <p role="status">
-        {busy === "finding" && say.finding}
-        {busy === "reading" && picked && say.reading(shownName(picked.name))}
-      </p>
-      {problem && <p role="alert">{problem}</p>}
+      <Progress isAsking={isAsking} />
       {proposal && <Proposal key={JSON.stringify(proposal)} proposal={proposal} destination={destination} />}
-      {found && (
+      {!(isBusy && !found) && (
         <button type="button" class="link" disabled={isBusy} onClick={() => findTrackers(store)}>
           {say.again}
         </button>
@@ -124,7 +147,7 @@ export function PickTracker({ destination }: { destination: Destination }) {
   };
   return (
     // Open again after a visit to the drafts, with what was found.
-    <details open={store.model.value.trackers !== undefined} onToggle={look}>
+    <details class="adding" open={store.model.value.trackers !== undefined} onToggle={look}>
       <summary>{connector.open}</summary>
       <div class="flow">
         <Picking destination={destination} />

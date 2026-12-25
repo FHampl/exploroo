@@ -2,6 +2,10 @@
 import { expect, type Page } from "@playwright/test";
 import { callsBy, openState, sentBy, test } from "./open.js";
 
+/** Opens one line of the settings, by its name. */
+const openLine = (page: Page, name: string) =>
+  page.locator(".setting > summary", { hasText: new RegExp(`^${name}`) }).click();
+
 /** Tabs until the control with this name has the focus, as a person without a mouse would. */
 async function tabTo(page: Page, name: RegExp): Promise<void> {
   for (let presses = 0; presses < 40; presses++) {
@@ -151,7 +155,9 @@ test("[CUS-2.b] a guarded change is applied only by the person's own press", asy
 test("[CHO-1.c] the AI is switched in settings and the drafts are still there", async ({ page }) => {
   await openState(page, "draft");
   await page.getByRole("button", { name: "Settings" }).click();
+  await openLine(page, "AI");
   await page.getByRole("button", { name: "Use Codex" }).click();
+  await openLine(page, "Sites");
   await page.getByRole("button", { name: "Remove https://staging" }).click();
   expect(await sentBy(page)).toMatchObject([
     { action: "change", changes: [{ path: ["ai"], value: "codex" }] },
@@ -175,6 +181,7 @@ test("[SEC-4.a] the first issue to a place shows its exact text, and only then j
 test("[SPD-5.b] a missing sign-in shows its command, and a missing voice one button", async ({ page }) => {
   await openState(page, "settings-signed-out");
   await expect(page.locator(".command code").first()).toHaveText("exploroo connect team");
+  await openLine(page, "Voice");
   await page.getByRole("button", { name: "Install the voice" }).click();
   expect(await sentBy(page)).toEqual([{ type: "decision", action: "install-voice" }]);
 });
@@ -187,6 +194,7 @@ test("[TLK-2.a] the natural voice is one button away, and then one of a few can 
   await page.getByRole("button", { name: "Get the natural voice" }).click();
   expect(await sentBy(page)).toEqual([{ type: "decision", action: "install-voice" }]);
   await openState(page, "settings");
+  await openLine(page, "Voice");
   await expect(page.getByRole("button", { name: "Get the natural voice" })).toHaveCount(0);
   await page.getByLabel("Exploroo speaks as").selectOption({ label: "Michael, a man's voice" });
   expect(await sentBy(page)).toMatchObject([
@@ -236,6 +244,7 @@ test("[CHO-2.e] a tracker is added by picking it and saying yes once, with nothi
   page,
 }) => {
   await openState(page, "settings");
+  await openLine(page, "Where issues go");
   await page.getByText("Add a tracker").click();
   await expect.poll(() => sentBy(page)).toEqual([{ type: "decision", action: "find-trackers" }]);
   await openState(page, "trackers");
@@ -265,15 +274,19 @@ test("[CHO-2.f] what the tool insists on is asked for, and nothing can be sent w
   await openState(page, "tracker-needs");
   const use = page.getByRole("button", { name: "Send my issues there" });
   await expect(use).toBeDisabled();
+  await page.getByLabel("siteId").fill("orders");
+  await expect(use).toBeDisabled();
+  await expect(page.getByLabel("projectKey")).toHaveAccessibleDescription(/such as ORD in ORD-12/);
   await page.getByLabel("projectKey").fill(" ORD ");
   await use.click();
   expect(await sentBy(page)).toMatchObject([
-    { changes: [{ value: { fields: { projectKey: { text: "ORD" } } } }, {}] },
+    { changes: [{ value: { fields: { siteId: { text: "orders" }, projectKey: { text: "ORD" } } } }, {}] },
   ]);
 });
 
 test("a plug-in that takes issues is chosen in settings like any other place", async ({ page }) => {
   await openState(page, "settings");
+  await openLine(page, "Where issues go");
   await page.getByRole("button", { name: "Use Changelog writer" }).click();
   expect(await sentBy(page)).toMatchObject([
     { action: "change", changes: [{ path: ["destination"], value: "changelog" }] },

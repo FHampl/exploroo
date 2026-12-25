@@ -39,9 +39,10 @@ async function run(args: string[], env: Record<string, string> = {}): Promise<Ra
 }
 
 /** Beside the sources, so the built programs find the packages that stay outside. */
-export async function buildPrograms(): Promise<{ folder: string; remove(): Promise<void> }> {
+export async function buildPrograms(builtAt?: number): Promise<{ folder: string; remove(): Promise<void> }> {
   const folder = here(`../../../dist/test-${randomBytes(4).toString("hex")}`);
-  const { code, output } = await run([here("../../../build.mjs"), "--out", folder]);
+  const age = builtAt === undefined ? [] : ["--built-at", String(builtAt)];
+  const { code, output } = await run([here("../../../build.mjs"), "--out", folder, ...age]);
   if (code !== 0) throw new Error(output);
   return { folder, remove: () => remove(folder) };
 }
@@ -90,7 +91,8 @@ export class FakeBrowser {
 
 export interface Box {
   home: string;
-  relay(): Promise<FakeBrowser>;
+  /** From these programs, or from others such as an older Exploroo. */
+  relay(from?: string): Promise<FakeBrowser>;
   command(...args: string[]): Promise<Ran>;
   settings(content: unknown): Promise<void>;
   /** The process number of the hub that serves this home. */
@@ -115,10 +117,8 @@ export async function openBox(programs: string): Promise<Box> {
   const env = { EXPLOROO_HOME: home };
   const box: Box = {
     home,
-    relay: async () =>
-      new FakeBrowser(
-        await startProcess({ command: process.execPath, args: [join(programs, "relay.js")], env }),
-      ),
+    relay: async (from = programs) =>
+      new FakeBrowser(await startProcess({ command: process.execPath, args: [join(from, "relay.js")], env })),
     command: (...args) => run([join(programs, "exploroo.js"), ...args], env),
     settings: (content) =>
       writeWhole(

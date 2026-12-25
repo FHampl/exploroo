@@ -26,6 +26,7 @@ try {
   const { panel } = tester;
   const shot = (name) => panel.screenshot({ path: join(pictures, `${name}.png`), fullPage: true });
   await tester.button("Settings").click();
+  await panel.getByText("Where issues go").click();
   await panel.getByText("Add a tracker").click();
   let from = Date.now();
   const pick = panel.getByRole("button", { name: `Pick ${connector}`, exact: true });
@@ -39,6 +40,7 @@ try {
   console.log(`read in ${Date.now() - from} ms`);
   await shot("read");
   console.log(await panel.getByRole("article").innerText());
+  if (await use.isDisabled()) throw new Error("It needs values only you know, so it ends here.");
   await use.click();
   await panel.getByText(/^Your issues go to/).waitFor({ timeout: 10_000 });
   await shot("used");

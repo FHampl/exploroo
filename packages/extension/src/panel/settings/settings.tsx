@@ -1,5 +1,6 @@
-/** The settings page: everything a person may change, in the order they are likely to need it. */
+/** The settings page: one line for each thing a person may change, with how it is now. One opens at a time. */
 import type { Overview } from "@exploroo/protocol";
+import { useState } from "preact/hooks";
 import { Command } from "../parts/command.js";
 import { useStore } from "../parts/context.js";
 import { canAct } from "../store.js";
@@ -7,26 +8,36 @@ import { Changed } from "../views/exchange.js";
 import { WORDS } from "../words.js";
 import { DiskCap, Sites, Voice } from "./basics.js";
 import { IssueWords } from "./issue-words.js";
-import { PickTracker } from "./pick-tracker.js";
 import { Section } from "./section.js";
 import { AiChoice, DestinationChoice } from "./uses.js";
 
 const { settings: say } = WORDS;
 
+type Part = "destination" | "ai" | "voice";
+
+/** Something to do comes first. Otherwise every line is closed. */
+function firstToOpen({ ai, destination, voice }: Overview, isAddingTracker: boolean): Part | undefined {
+  if (isAddingTracker || !destination.health.ready) return "destination";
+  if (!ai.health.ready) return "ai";
+  return voice.health.ready ? undefined : "voice";
+}
+
 function RecentChanges() {
   const made = useStore().model.value.replies.flatMap(({ undo }) => (undo ? [undo] : []));
+  if (made.length === 0) return null;
   return (
-    <Section title={say.recent.title}>
-      {made.length === 0 && <p class="note">{say.recent.none}</p>}
+    <section class="group">
+      <h3 class="label">{say.recent}</h3>
       {made.toReversed().map((change) => (
         <Changed key={change.changeId} made={change} />
       ))}
-    </Section>
+    </section>
   );
 }
 
 export function Settings({ overview }: { overview: Overview }) {
   const store = useStore();
+  const [first] = useState(() => firstToOpen(overview, store.model.value.trackers !== undefined));
   return (
     <>
       <div class="settings-top">
@@ -35,22 +46,23 @@ export function Settings({ overview }: { overview: Overview }) {
           {say.back}
         </button>
       </div>
-      <p class="note">{say.intro}</p>
       {!canAct(store) && <p role="status">{say.waitForLink}</p>}
-      <fieldset class="flow" disabled={!canAct(store)}>
-        <AiChoice ai={overview.ai} />
-        <DestinationChoice destination={overview.destination} />
-        <PickTracker destination={overview.destination} />
-        <Sites sites={overview.sites} />
-        <Voice voice={overview.voice} />
-        <IssueWords now={overview} />
-        <DiskCap disk={overview.disk} />
-        <RecentChanges />
-      </fieldset>
-      <Section title={say.file.title}>
-        <p>{say.file.how}</p>
-        <Command text={overview.settingsFile} />
-      </Section>
+      <div class="settings">
+        <fieldset disabled={!canAct(store)}>
+          <DestinationChoice destination={overview.destination} isOpen={first === "destination"} />
+          <AiChoice ai={overview.ai} isOpen={first === "ai"} />
+          <Voice voice={overview.voice} isOpen={first === "voice"} />
+          <Sites sites={overview.sites} />
+          <IssueWords now={overview} />
+          <DiskCap disk={overview.disk} />
+        </fieldset>
+        <Section title={say.file.title}>
+          <p>{say.file.how}</p>
+          <Command text={overview.settingsFile} />
+        </Section>
+      </div>
+      <RecentChanges />
+      <p class="note">{say.intro}</p>
     </>
   );
 }

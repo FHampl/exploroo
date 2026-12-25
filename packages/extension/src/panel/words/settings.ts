@@ -4,8 +4,8 @@ import type { Kind } from "@exploroo/protocol";
 export const SETTINGS_WORDS = {
   title: "Settings",
   back: "Back",
+  /** At the end of the page. */
   intro: "You can also just say it: “From now on, call bugs defects.”",
-  use: "Use this",
   useNamed: (label: string) => `Use ${label}`,
   inUse: "in use",
   save: "Save",
@@ -14,15 +14,15 @@ export const SETTINGS_WORDS = {
 
   sites: {
     title: "Sites",
+    count: (count: number) => (count === 0 ? "none yet" : `${count} sites`),
     none: "No site yet. A site is added when you start a session on it.",
     how: "Exploroo sees only these. Start a session on another site to add it.",
     remove: (site: string) => `Remove ${site}`,
   },
-  ai: { title: "AI", how: "Drafts stay when you switch." },
+  ai: "AI",
   destination: {
     title: "Where issues go",
     approval: "Ask me before each issue",
-    enforced: "Nothing is logged there without your OK.",
     off: "Issues are logged there without asking you.",
     notEnforced: "Your AI can log there without your OK, because it does not ask before it uses a tool.",
     notEnforcedFix: "Remove its always-allow rule for that connector, or let Exploroo hold the connector.",
@@ -53,6 +53,8 @@ export const SETTINGS_WORDS = {
     intro: "Pick one that your AI already has. Exploroo reads it, and nothing is sent.",
     finding: "Looking at what your AI has.",
     none: "Your AI has no connectors.",
+    silent:
+      "Exploroo gave no answer. Nothing is lost. Look again, and if that does not help, turn the Exploroo extension off and on in your browser.",
     pick: "Pick",
     pickNamed: (name: string) => `Pick ${name}`,
     from: (folder: string) => `added in ${folder}`,
@@ -83,20 +85,18 @@ export const SETTINGS_WORDS = {
   },
   issue: {
     title: "Issue words",
-    word: (kind: Kind) => `Word for ${kind === "improvement" ? "an" : "a"} ${kind}`,
+    word: "Word",
+    wordFor: (kind: Kind) => `Word for ${kind === "improvement" ? "an" : "a"} ${kind}`,
     priority: "Priority",
-    labels: "Labels",
-    hint: "Put commas between labels.",
+    labels: "Labels, with commas between them",
   },
   disk: {
     title: "Disk",
     cap: "At most, in MB",
-    used: (used: string) => `${used} MB used now. Evidence is deleted once an issue is logged or dismissed.`,
+    now: (used: string, cap: string) => `${used} of ${cap} MB`,
+    how: "Evidence is deleted once an issue is logged or dismissed.",
     range: "Choose a whole number from 10 to 2000.",
   },
-  recent: {
-    title: "Changed in this session",
-    none: "Nothing changed yet. Every change can be taken back here.",
-  },
-  file: { title: "The settings file", how: "Everything above lives in this one file." },
+  recent: "Changed in this session",
+  file: { title: "Settings file", how: "Everything above lives in this one file." },
 } as const;

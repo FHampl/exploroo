@@ -129,6 +129,19 @@ Only Claude Code can be looked into. For Codex and other agents the form by hand
 The pack was downloaded once from its real address through the product's own installer. The hidden document still plays
 after 40 seconds without sound. Everything ran muted, so nobody has judged the voice by ear yet.
 
+## An update that takes over, and calmer settings
+
+25 December 2026. The person saw an empty list under "Add a tracker": a hub from before the update had kept running for
+three hours and ignored the new panel. They also found the settings "quite painful to look at", and asked where to find
+what a tracker wants to know. See decision 0010.
+
+| Criteria | Shown by |
+|---|---|
+| SPD-5.c | `update.live.test.ts` with two real builds. `scripts/live-update.mjs` in the real panel, from the build the person had to this one: the new hub took over during a session, the draft stayed, the session went on, and the question for trackers that had stayed without an answer was answered |
+| SPD-5.c | Panel test: without an answer the list says so after 5 s, and a late answer still shows |
+| DSN-1.b DSN-1.d SPD-5.b | Every line of the settings opened at 400 and 320 px. Closed, all seven fit without scrolling |
+| CHO-2.e CHO-2.f | `scripts/live-pick.mjs` with the person's own connectors: a tracker that needs nothing was ready in 5.9 s. A hosted one was read in 12.9 s and asked for three values, each with a line on where to find it. Nothing was approved, so nothing was sent |
+
 ## Open
 
 | What | Why |

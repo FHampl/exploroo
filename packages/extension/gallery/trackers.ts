@@ -16,7 +16,11 @@ const fields = {
   type: { text: "{kind}", translate: { improvement: "feature" } },
   priority: { text: "{priority}", translate: { low: "p3", normal: "p2", high: "p1", urgent: "p1" } },
 };
-const proposal = { from, tool: "create_issue", fields, missing: [] };
+const proposal = { from, tool: "create_issue", fields, missing: [], help: {} };
+const help = {
+  siteId: "Which of your sites to use. Open your site and copy the part before the first dot of its address.",
+  projectKey: "The letters in front of every issue number, such as ORD in ORD-12.",
+};
 
 const told = (message: Omit<TrackersMessage, "type">): Scene =>
   andThen(on(state("on"), { type: "trackers", found, ...message }), (_, store) => {
@@ -27,7 +31,7 @@ export const trackers: Record<string, Scene> = {
   trackers: told({}),
   "tracker-reading": told({ busy: "reading", picked: from }),
   "tracker-ready": told({ picked: from, proposal }),
-  "tracker-needs": told({ picked: from, proposal: { ...proposal, missing: ["projectKey"] } }),
+  "tracker-needs": told({ picked: from, proposal: { ...proposal, missing: ["siteId", "projectKey"], help } }),
   "tracker-problem": told({
     picked: from,
     problem:

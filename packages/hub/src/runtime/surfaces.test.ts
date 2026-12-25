@@ -25,11 +25,12 @@ function line() {
 function open() {
   const receive = vi.fn();
   const onCount = vi.fn();
-  const surfaces = new Surfaces({ listener: { receive }, onCount, onHello: () => {} });
+  const onMakeRoom = vi.fn();
+  const surfaces = new Surfaces({ listener: { receive }, onCount, onHello: () => {}, onMakeRoom });
   const [chrome, edge] = [line(), line()];
   surfaces.add(chrome.end);
   surfaces.add(edge.end);
-  return { surfaces, receive, onCount, chrome, edge };
+  return { surfaces, receive, onCount, onMakeRoom, chrome, edge };
 }
 
 const STATE = { type: "need", id: "n", kind: "outline" } as const;
@@ -63,4 +64,11 @@ test("SPD-5.b: an extension of another version is told what to do", () => {
   chrome.say({ ...SAMPLE.hello, version: 2 });
   expect(receive).not.toHaveBeenCalled();
   expect(chrome.heard).toMatchObject([{ problem: true, text: expect.stringContaining("Update both") }]);
+});
+
+test("SPD-5.c: the relay of a newer Exploroo asks for room before any hello, and the session hears nothing of it", () => {
+  const { receive, onMakeRoom, chrome } = open();
+  chrome.say({ type: "make-room" });
+  expect(onMakeRoom).toHaveBeenCalledTimes(1);
+  expect(receive).not.toHaveBeenCalled();
 });

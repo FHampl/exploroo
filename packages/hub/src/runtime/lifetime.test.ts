@@ -60,3 +60,16 @@ test("SPD-3.d: a hub nobody comes to ends too", () => {
   vi.advanceTimersByTime(15_000);
   expect(end).toHaveBeenCalled();
 });
+
+test("SPD-5.c: it makes room for a newer one at once, but never while an issue is on its way", () => {
+  const facts = { isOn: true, isDelivering: true };
+  const { end, lifetime } = start(facts);
+  lifetime.connections(1);
+  lifetime.leave();
+  lifetime.connections(2);
+  vi.advanceTimersByTime(10_000);
+  expect(end).not.toHaveBeenCalled();
+  facts.isDelivering = false;
+  vi.advanceTimersByTime(500);
+  expect(end).toHaveBeenCalledTimes(1);
+});

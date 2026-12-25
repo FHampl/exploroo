@@ -24,8 +24,11 @@ const adapter = (name) => {
 /** Native code cannot be part of a single file. */
 const OUTSIDE = ["sherpa-onnx-node"];
 
-const asked = process.argv.indexOf("--out");
-const outdir = asked < 0 ? here("dist") : process.argv[asked + 1];
+const after = (name) =>
+  process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined;
+const outdir = after("--out") ?? here("dist");
+/** Tells a relay that the hub it finds is older than itself. `--built-at` is for tests. */
+const builtAt = Number(after("--built-at") ?? Date.now());
 
 await build({
   entryPoints: [
@@ -40,6 +43,7 @@ await build({
   target: "node22",
   conditions: ["source"],
   external: OUTSIDE,
+  define: { EXPLOROO_BUILT_AT: String(builtAt) },
   minify: true,
   legalComments: "linked",
   // Parts of the SDKs are still CommonJS and ask for `require`.

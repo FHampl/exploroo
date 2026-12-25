@@ -1,4 +1,4 @@
-/* The settings page: rows with one action each, and small forms. */
+/* The settings page: one line for each part, then the choices, rows and small forms inside. */
 .settings-top {
   display: flex;
   align-items: center;
@@ -9,9 +9,116 @@
   text-align: right;
 }
 
-.settings-group {
-  padding-top: 12px;
+.settings {
+  border-bottom: 1px solid var(--rule);
+}
+
+.setting {
   border-top: 1px solid var(--rule);
+}
+
+.setting > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0;
+  color: inherit;
+  font-size: var(--size-body);
+  list-style: none;
+}
+
+.setting > summary > :first-child {
+  flex: none;
+}
+
+.setting-now {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pencil);
+  font-size: var(--size-detail);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+strong.setting-now {
+  color: var(--ink);
+}
+
+.setting > summary::after {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 3px 4px 0;
+  border: solid var(--pencil);
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  rotate: 45deg;
+}
+
+.setting[open] > summary::after {
+  margin: 4px 3px 0 0;
+  rotate: 225deg;
+}
+
+/* What it is now shows in the open part, so the line keeps only its name. */
+.setting[open] > summary > :first-child {
+  flex: 1;
+  font-weight: 700;
+}
+
+.setting[open] > summary > .setting-now {
+  display: none;
+}
+
+.setting > .flow-tight {
+  padding-bottom: 18px;
+}
+
+.adding > .flow {
+  gap: 6px;
+}
+
+.adding .card {
+  margin-block: 10px;
+}
+
+.choices {
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--target);
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.choice::before {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--pencil);
+  border-radius: 50%;
+  content: "";
+}
+
+.choice.in-use::before {
+  border: 5px solid var(--ink);
+}
+
+button.choice:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
 }
 
 .option {
@@ -25,14 +132,6 @@
 .option .link {
   flex: none;
   text-align: right;
-}
-
-.in-use {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  font-style: italic;
 }
 
 .inline-form {

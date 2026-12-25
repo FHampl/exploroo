@@ -17,7 +17,7 @@ export function Sites({ sites }: { sites: string[] }) {
   // Named by its address, so a list that changed meanwhile never loses another site.
   const remove = (site: string) => change(store, [{ path: ["sites", site], value: null }]);
   return (
-    <Section title={say.sites.title}>
+    <Section title={say.sites.title} now={sites.length === 1 ? sites[0] : say.sites.count(sites.length)}>
       {sites.length > 0 && (
         <ul class="rows">
           {sites.map((site) => (
@@ -61,24 +61,31 @@ function Speaker({ natural }: { natural: Overview["voice"]["natural"] }) {
   );
 }
 
-export function Voice({ voice }: { voice: Overview["voice"] }) {
+export function Voice({ voice, isOpen }: { voice: Overview["voice"]; isOpen: boolean }) {
   const { host } = useStore();
+  const { health, installing, natural } = voice;
+  const speaker = natural?.voices.find(({ id }) => id === natural.chosen)?.label;
   return (
-    <Section title={say.voice.title}>
+    <Section
+      title={say.voice.title}
+      now={speaker ?? languageName(voice.language)}
+      isReady={health.ready}
+      isOpen={isOpen}
+    >
+      {installing === undefined && !health.ready && <HealthLine health={health} />}
+      <VoiceInstall voice={voice} />
+      <Speaker natural={natural} />
       <div class="option">
         <span>{say.voice.language}</span>
         <span>{languageName(voice.language)}</span>
       </div>
-      {voice.installing === undefined && <HealthLine health={voice.health} />}
-      <VoiceInstall voice={voice} />
-      <Speaker natural={voice.natural} />
-      <p class="note">{say.voice.private}</p>
       <div class="option">
         <span>{say.voice.key}</span>
         <button type="button" class="link" onClick={() => host.openShortcuts()}>
           {say.voice.keyOpen}
         </button>
       </div>
+      <p class="note">{say.voice.private}</p>
     </Section>
   );
 }
@@ -95,7 +102,7 @@ export function DiskCap({ disk }: { disk: Overview["disk"] }) {
     if (isFine) change(store, [{ path: ["storage", "capMegabytes"], value: cap }]);
   };
   return (
-    <Section title={say.disk.title}>
+    <Section title={say.disk.title} now={say.disk.now(megabytes(disk.usedBytes), megabytes(disk.capBytes))}>
       <form class="inline-form" onSubmit={save} noValidate>
         <Field label={say.disk.cap}>
           <input name="cap" type="number" min={10} max={2000} defaultValue={megabytes(disk.capBytes)} />
@@ -105,7 +112,7 @@ export function DiskCap({ disk }: { disk: Overview["disk"] }) {
         </button>
       </form>
       {problem.value && <p role="alert">{problem.value}</p>}
-      <p class="note">{say.disk.used(megabytes(disk.usedBytes))}</p>
+      <p class="note">{say.disk.how}</p>
     </Section>
   );
 }

@@ -30,6 +30,7 @@ export class Lifetime {
   readonly #options: LifetimeOptions;
   readonly #grace: Grace;
   #timer: NodeJS.Timeout | undefined;
+  #isLeaving = false;
 
   constructor(options: LifetimeOptions) {
     this.#options = options;
@@ -38,8 +39,17 @@ export class Lifetime {
   }
 
   connections(open: number): void {
+    if (this.#isLeaving) return;
     clearTimeout(this.#timer);
     if (open === 0) this.#endIn(this.#options.isSessionOn() ? this.#grace.sessionMs : this.#grace.idleMs);
+  }
+
+  /** A newer Exploroo waits to take over. Only an issue on its way is finished first. */
+  leave(): void {
+    if (this.#isLeaving) return;
+    this.#isLeaving = true;
+    clearTimeout(this.#timer);
+    this.#endIn(0);
   }
 
   stop(): void {

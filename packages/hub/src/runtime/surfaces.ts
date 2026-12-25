@@ -1,6 +1,7 @@
 /** The connections to surfaces. One at a time talks to the session, and the newest one that says hello gets it. */
 import { type FromHub, Hello, type ReplyMessage } from "@exploroo/protocol";
 import type { LocalLine } from "../platform/index.js";
+import { MAKE_ROOM } from "../relay/door.js";
 
 /** The part of the engine that a surface talks to. */
 export interface Listener {
@@ -13,6 +14,8 @@ export interface SurfaceOptions {
   onCount(open: number): void;
   /** After a hello, when the surface has been told everything. */
   onHello(): void;
+  /** The relay of a newer Exploroo asks this hub to end. */
+  onMakeRoom(): void;
 }
 
 const ELSEWHERE =
@@ -21,8 +24,8 @@ const ELSEWHERE =
 const OTHER_VERSION =
   "The Exploroo extension and the Exploroo on this computer do not fit together. Your drafts are safe. Update both, then open the panel again.";
 
-const isHello = (message: unknown) =>
-  typeof message === "object" && message !== null && "type" in message && message.type === "hello";
+const isOf = (type: string, message: unknown) =>
+  typeof message === "object" && message !== null && "type" in message && message.type === type;
 
 export class Surfaces {
   readonly #options: SurfaceOptions;
@@ -51,7 +54,8 @@ export class Surfaces {
   }
 
   #take(line: LocalLine, message: unknown): void {
-    if (isHello(message)) this.#greet(line, message);
+    if (isOf("hello", message)) this.#greet(line, message);
+    else if (isOf(MAKE_ROOM.type, message)) this.#options.onMakeRoom();
     // A surface that is not in use, or has not said what it is, changes nothing.
     else if (line === this.#current) this.#options.listener.receive(message);
   }

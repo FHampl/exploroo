@@ -8,8 +8,13 @@ export const Door = z.object({
   address: z.string(),
   /** Empty while the hub is closing. */
   token: z.string(),
+  /** When the hub's program was built. A hub from before this was written has none. */
+  builtAt: z.number().int().nonnegative().optional(),
 });
 export type Door = z.infer<typeof Door>;
+
+/** What the relay of a newer Exploroo says to an older hub. The hub ends once no issue is on its way. */
+export const MAKE_ROOM = { type: "make-room" } as const;
 
 export interface FoundDoor {
   file: string;

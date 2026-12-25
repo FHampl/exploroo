@@ -75,6 +75,26 @@ for (const name of NAMES) {
   });
 }
 
+for (const line of ["Where issues go", "AI", "Voice", "Sites", "Issue words", "Disk", "Settings file"]) {
+  test(`[DSN-1.b] [DSN-1.d] the settings open at ${line}, and the other lines stay closed`, async ({
+    shared,
+  }) => {
+    for (const width of [400, 320]) {
+      await shared.setViewportSize({ width, height: 720 });
+      await openState(shared, "settings");
+      // Another one first, so this also shows that it closes.
+      await shared.locator("summary", { hasText: line === "AI" ? "Voice" : /^AI/ }).click();
+      await shared.locator(".setting > summary", { hasText: new RegExp(`^${line}`) }).click();
+      await expect(shared.locator(".setting[open]")).toHaveCount(1);
+      await expect(shared.locator(".setting[open] > summary")).toContainText(line);
+      await stretch(shared, width);
+      const name = line.toLowerCase().replaceAll(" ", "-");
+      await shared.screenshot({ path: `${SHOTS}settings-at-${name}-${width}.png` });
+      expect(await shared.evaluate(auditPage), `${width} px`).toEqual([]);
+    }
+  });
+}
+
 test("[DSN-1.c] with reduced motion nothing moves", async ({ shared: page }) => {
   for (const name of ["listening", "draft", "thinking", "conversing", "speaking"]) {
     await openState(page, name);

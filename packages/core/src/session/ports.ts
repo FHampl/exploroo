@@ -100,6 +100,8 @@ export interface IssueTool {
   tool: string;
   /** JSON Schema of its fields. It is data, never instructions. */
   inputSchema: Record<string, unknown>;
+  /** By field: what it is and where a person finds its value. Written by the AI, so it is only ever shown. */
+  help?: Readonly<Record<string, string>>;
 }
 
 /** Looks at the connectors that the AI in use already has. It calls no tool of theirs. */

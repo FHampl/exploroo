@@ -126,7 +126,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - c. A connector held by the agent gets exactly one call with the approved fields.
 - d. No code in the product names a tracker.
 - e. A connector that Claude Code already has, from any folder or the account, becomes a destination by picking it and saying yes once. No field has to be filled in.
-- f. Reading a connector calls none of its tools and saves nothing. What its tool insists on and no issue can fill is asked for.
+- f. Reading a connector calls none of its tools and saves nothing. What its tool insists on and no issue can fill is asked for, with a line on what it is and where to find it.
 
 **CHO-3. Any app.**
 - a. Web apps in the browser, local and deployed. `live`
@@ -173,6 +173,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 **SPD-5. Setup is short, and problems explain themselves.** `live`
 - a. Adding the extension and one command are enough to log the first issue to a file.
 - b. `exploroo doctor` checks the browser connection, the AI, the voice pack and the destination, and says how to fix each failure.
+- c. After an update the new Exploroo takes the place of the one that still runs. No draft is lost and an issue on its way arrives first. A panel that gets no answer says so.
 
 ## Hard boundaries
 

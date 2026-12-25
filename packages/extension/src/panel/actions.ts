@@ -26,6 +26,8 @@ function endWaitLater(store: Store, ids: string[]): void {
   setTimeout(() => {
     const own = ids.filter((id) => store.waits.get(id) === wait);
     for (const id of own) store.waits.delete(id);
+    const silent = own.filter((id) => store.busy.value.has(id));
+    store.unanswered.value = new Set([...store.unanswered.value, ...silent]);
     store.busy.value = new Set([...store.busy.value].filter((id) => !own.includes(id)));
   }, LONGEST_WAIT_MS);
 }
@@ -39,6 +41,7 @@ function decide(
   const isBusy = ids.some((id) => store.busy.value.has(id));
   if (!canAct(store) || isBusy) return false;
   store.busy.value = new Set([...store.busy.value, ...ids]);
+  store.unanswered.value = new Set([...store.unanswered.value].filter((id) => !ids.includes(id)));
   if (ids.length > 0) endWaitLater(store, ids);
   store.link.send({ type: "decision", ...choice } as Decision);
   return true;

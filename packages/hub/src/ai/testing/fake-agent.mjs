@@ -62,6 +62,7 @@ async function deliver(text) {
 const TOOL = {
   tool: "create_issue",
   inputSchema: { type: "object", properties: { title: { type: "string" } }, required: ["title"] },
+  help: { title: "What it is called." },
 };
 
 /** Tells about the tools of a connector, as asked, after what its behaviour does first. */
@@ -69,6 +70,7 @@ async function look() {
   looks += 1;
   if (behaviour === "looks-calls") await askFor("tracker", "create_issue", { title: "Just trying" });
   if (behaviour === "looks-late" && looks === 1) say('{"none": "no connector"}');
+  else if (behaviour === "looks-odd") say(JSON.stringify({ ...TOOL, help: ["not", "as", "asked"] }));
   else if (behaviour === "looks-none") say('{"none": "no such tool"}');
   else say(`Here it is: ${JSON.stringify(TOOL)}`);
   return "end_turn";

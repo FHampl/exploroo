@@ -67,6 +67,12 @@ take turns. Each stops with what it stands for. Nothing else moves, and with red
 Your words are blue and italic, on the right, straight on the paper. Exploroo's stand on the left in a note drawn in ink
 with a tail. Everything stays open and the newest is in view. A draft is a printed card, never a note.
 
+## Settings
+
+One short list that fits the panel without scrolling. A line says what it is and how it is now, so most visits end
+without opening anything. One line is open at a time. What needs doing says "Not ready" and is open from the start. A
+wait is always told, and so is an answer that did not come.
+
 ## Never
 
 Emoji, confetti or a mascot. Red for anything but a bug and the dot. Handwriting in text you need to read. A mark that
