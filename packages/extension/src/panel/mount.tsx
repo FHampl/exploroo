@@ -2,9 +2,11 @@
 import { render } from "preact";
 import { App } from "./app.js";
 import type { HubLink, PanelHost } from "./link.js";
+import { showHiddenCharacters } from "./parts/shown.js";
 import { createStore, type Store } from "./store.js";
 
 export function mountPanel(root: HTMLElement, link: HubLink, host: PanelHost): Store {
+  showHiddenCharacters();
   const store = createStore(link, host);
   render(<App store={store} />, root);
   return store;

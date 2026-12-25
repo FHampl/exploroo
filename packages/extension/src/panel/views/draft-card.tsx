@@ -3,6 +3,7 @@ import type { Draft } from "@exploroo/protocol";
 import { useId } from "preact/hooks";
 import { KindWord } from "../../design/kind.js";
 import { approve, dismiss } from "../actions.js";
+import { changedParts } from "../late-change.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
 import { canAct, type Store } from "../store.js";
@@ -24,6 +25,17 @@ function pathOf({ text, path }: Draft): string {
     .join(", ");
 }
 
+/** Said on the card itself, because the text the person was reading is no longer there. */
+function JustChanged({ draft }: { draft: Draft }) {
+  const parts = changedParts(useStore(), draft);
+  if (parts.length === 0) return null;
+  return (
+    <p class="outcome">
+      <strong>{say.changed}</strong> {say.changedParts(parts)}
+    </p>
+  );
+}
+
 function Outcome({ draft }: { draft: Draft }) {
   const place = draft.destination.label;
   if (draft.status === "failed") {
@@ -43,6 +55,11 @@ function Outcome({ draft }: { draft: Draft }) {
   return null;
 }
 
+/** A key held down since before a change must not press the button once the hold is over. */
+export const stopRepeat = (event: KeyboardEvent) => {
+  if (event.repeat && event.key === "Enter") event.preventDefault();
+};
+
 function Buttons({ draft }: { draft: Draft }) {
   const store = useStore();
   const isBusy = store.busy.value.has(draft.id);
@@ -55,6 +72,8 @@ function Buttons({ draft }: { draft: Draft }) {
           type="button"
           class={draft.status === "unknown" ? "side" : "main"}
           disabled={isStuck}
+          aria-disabled={store.held.value.has(draft.id)}
+          onKeyDown={stopRepeat}
           onClick={() => approve(store, [draft])}
         >
           {draft.status === "waiting" ? say.approve : say.again}
@@ -119,6 +138,7 @@ export function DraftCard({ draft }: { draft: Draft }) {
       <h2 class="card-title" id={titleId}>
         {draft.text.title}
       </h2>
+      <JustChanged draft={draft} />
       <Outcome draft={draft} />
       <DraftFacts draft={draft} />
       <Attached draft={draft} />

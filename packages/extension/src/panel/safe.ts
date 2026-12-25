@@ -24,12 +24,36 @@ function decodePath(path: string): string {
   }
 }
 
-/** Characters that draw nothing or turn the reading direction, which can make code look like other code. */
-const HIDDEN = /(?![\n\r\t])[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+/** One emoji as keyboards make it. Inside it, and nowhere else, joiners and variation marks are ordinary. */
+const FLAG =
+  "\\u{1F3F4}\\u{E0067}\\u{E0062}(?:\\u{E0065}\\u{E006E}\\u{E0067}|\\u{E0073}\\u{E0063}\\u{E0074}|\\u{E0077}\\u{E006C}\\u{E0073})\\u{E007F}";
+const FACE = "(?!\\p{Cn})\\p{Extended_Pictographic}(?:[\\uFE0E\\uFE0F]|\\p{Emoji_Modifier})?";
+const EMOJI = `${FLAG}|${FACE}(?:\\u200D${FACE})*|[0-9#*]\\uFE0F\\u20E3`;
 
+/**
+ * Characters that draw nothing, turn the reading direction or have no agreed look. The last row is what a scan of every
+ * character in Chromium on a Mac found blank besides those, with the unusual spaces.
+ */
+const HIDDEN =
+  "(?![\\n\\r\\t])[\\p{C}\\p{Default_Ignorable_Code_Point}\\u2028\\u2029" +
+  "\\u2000-\\u2008\\u200A\\u205F\\u2800\\uFFFC\\u1878\\u18AA\\uA4A2\\uA4A3\\uA4B4\\uA4C1\\uA4C5\\uFA2E\\uFA2F]";
+const EMOJI_OR_HIDDEN = new RegExp(`${EMOJI}|(${HIDDEN})`, "gu");
+
+const replaceHidden = (text: string, by: (code: number) => string) =>
+  text.replace(EMOJI_OR_HIDDEN, (found: string, hidden: string | undefined) =>
+    hidden === undefined ? found : by(hidden.codePointAt(0) ?? 0),
+  );
+
+/** Shows each hidden character as its number, as code would write it. */
 export function visible(text: string): string {
-  return text.replace(HIDDEN, (hidden) => `\\u${(hidden.codePointAt(0) ?? 0).toString(16).padStart(4, "0")}`);
+  return replaceHidden(text, (code) => {
+    const digits = code.toString(16);
+    return code > 0xffff ? `\\u{${digits}}` : `\\u${digits.padStart(4, "0")}`;
+  });
 }
+
+/** For a text that is about to be edited: what cannot be seen cannot be corrected either. */
+export const withoutHidden = (text: string) => replaceHidden(text, () => "");
 
 interface ValueWords {
   nothing: string;
@@ -37,8 +61,8 @@ interface ValueWords {
   off: string;
 }
 
-/** Quoted when it holds a line break, so a value can never pass for the next line of the list. */
-const plainText = (text: string) => visible(/[\n\r]/.test(text) ? JSON.stringify(text) : text);
+/** Quoted when it holds a line break, so it cannot pass for the next line, or blanks at its ends, so they show. */
+const plainText = (text: string) => visible(/[\n\r]|^\s|\s$/.test(text) ? JSON.stringify(text) : text);
 
 function linesOf(value: object, words: ValueWords): string[] {
   return Object.entries(value).flatMap(([name, inner]) => {

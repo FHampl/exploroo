@@ -1,6 +1,7 @@
 /** The panel's memory: signals fed by the hub and the browser. Views read it, `actions.ts` acts on it. */
 import type { AskMessage, Draft, FromHub } from "@exploroo/protocol";
 import { batch, computed, type Signal, signal } from "@preact/signals";
+import { type LateChanges, noteChange } from "./late-change.js";
 import type { AnswerTo, Capture, HubLink, LinkStatus, PageInfo, PageReach, PanelHost } from "./link.js";
 import { EMPTY, type Model, receive } from "./model.js";
 import { newsOf, openDrafts } from "./reading.js";
@@ -39,6 +40,8 @@ function createSignals() {
     busy: signal<ReadonlySet<string>>(new Set()),
     /** Fingerprints whose exact text was on screen. */
     seenPrints: signal<ReadonlySet<string>>(new Set()),
+    changedFrom: signal<ReadonlyMap<string, Draft>>(new Map()),
+    held: signal<ReadonlySet<string>>(new Set()),
     typed: signal(""),
     /** Set when the person said the typed remark is a new one, not about the selected draft. */
     isNewRemark: signal(false),
@@ -53,7 +56,7 @@ function createSignals() {
 
 type Signals = ReturnType<typeof createSignals>;
 
-export interface Store extends Signals {
+export interface Store extends Signals, LateChanges {
   link: HubLink;
   host: PanelHost;
   /** Where the caret was in the typed remark, so a new mark lands there. */
@@ -95,12 +98,13 @@ function settle(busy: Signal<ReadonlySet<string>>, message: FromHub): void {
   }
 }
 
-function onMessage(signals: Signals, message: FromHub): void {
+function onMessage(signals: Signals & LateChanges, message: FromHub): void {
   batch(() => {
     const before = signals.model.value;
     const after = receive(before, message);
     signals.model.value = after;
     settle(signals.busy, message);
+    noteChange(signals, before.drafts, message);
     openFirstDraft(signals, before, message);
     const hasStopped =
       before.state !== undefined && before.state.state !== "off" && after.state?.state === "off";
@@ -148,10 +152,12 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     caret: { at: 0 },
     press: { at: undefined },
     waits: new Map(),
+    ownEdits: new Map(),
+    holds: new Map(),
     dispose: () => {},
   };
   const stops = [
-    link.onMessage((message) => onMessage(signals, message)),
+    link.onMessage((message) => onMessage(store, message)),
     link.onStatus((status) => {
       signals.status.value = status;
       if (status === "lost") signals.busy.value = new Set();

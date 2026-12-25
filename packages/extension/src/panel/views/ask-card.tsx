@@ -4,7 +4,7 @@ import { answerAsk } from "../actions.js";
 import { CodeBox } from "../parts/code-box.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
-import { describeValue, visible } from "../safe.js";
+import { describeValue } from "../safe.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
 import { REMARK_FIELD } from "./composer.js";
@@ -18,7 +18,7 @@ function Changes({ ask }: { ask: Change }) {
   return ask.changes.map(({ path, value, before }) => (
     <div key={path.join(".")} class="change">
       <p class="fact">{path.join(" › ")}</p>
-      <Facts>
+      <Facts className="whole">
         <Fact term={say.before}>{describeValue(before, say.value)}</Fact>
         <Fact term={say.after}>{describeValue(value, say.value)}</Fact>
       </Facts>
@@ -26,14 +26,14 @@ function Changes({ ask }: { ask: Change }) {
   ));
 }
 
-const namesOf = (names: string[]) => names.map(visible).join(", ") || say.nothing;
+const namesOf = (names: string[]) => names.join(", ") || say.nothing;
 
 /** What Exploroo calls by itself, one moment on each line. */
 function momentsOf({ remark, issue, logged }: Plugin["runs"]): string {
   const lines = [
-    remark && say.moments.remark(visible(remark)),
-    issue && say.moments.issue(visible(issue)),
-    logged && say.moments.logged(visible(logged)),
+    remark && say.moments.remark(remark),
+    issue && say.moments.issue(issue),
+    logged && say.moments.logged(logged),
   ];
   return lines.filter(Boolean).join("\n") || say.runsNever;
 }
@@ -47,7 +47,9 @@ function PluginDetail({ ask }: { ask: Plugin }) {
         <Fact term={say.runs}>{momentsOf(ask.runs)}</Fact>
       </Facts>
       {ask.runs.issue && <p>{say.addsPlace}</p>}
-      <p class="outcome">{ask.warning}</p>
+      <p class="outcome">
+        <strong>{say.reaches}</strong> {ask.warning}
+      </p>
       <span class="label">{say.code}</span>
       <CodeBox label={say.code} text={ask.code} />
     </>

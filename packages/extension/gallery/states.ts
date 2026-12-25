@@ -2,6 +2,7 @@
 import type { FromHub } from "@exploroo/protocol";
 import type { FakePanel } from "../src/panel/link.fake.js";
 import type { Store } from "../src/panel/store.js";
+import { ATTACKS } from "./attacks.js";
 import * as made from "./fixtures.js";
 import { MAIL, PAGE, QUOTE, TOTAL } from "./fixtures.js";
 import { broken, signedOut, unenforced } from "./troubles.js";
@@ -94,7 +95,7 @@ const plugin = on(state("on", { steps: 3 }), {
   runs: { remark: "find_related", issue: "send_issue", logged: "append_entry" },
   warning:
     "A plug-in is a program with your rights. Exploroo controls what it hands over, not what the program does by itself.",
-  code: `import { appendFile } from "node:fs/promises";\n\n// \u202Ereversed\u202C text shows its hidden characters\n${"export const line = 1;\n".repeat(30)}`,
+  code: `import { appendFile } from "node:fs/promises";\n\n// \u202Ereversed\u202C text shows its hidden characters\nconst grant = { \u3164: true };\n${"export const line = 1;\n".repeat(30)}`,
 });
 
 const question = on(
@@ -154,6 +155,7 @@ const longDraft = totalDraft({
 });
 
 export const STATES: Record<string, Scene> = {
+  ...ATTACKS,
   off: on(state("off", {}, overview(emptyDisk))),
   "off-new-site": on(state("off", {}, overview({ ...emptyDisk, sites: [] }))),
   "off-drafts": on(state("off"), ...says(labelDraft(), saveDraft()), ...[]),

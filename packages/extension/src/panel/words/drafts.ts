@@ -2,6 +2,20 @@
 import type { Trouble } from "@exploroo/protocol";
 import { count, drafts } from "./count.js";
 
+const PARTS = {
+  title: "the title",
+  kind: "the kind",
+  happened: "what happened",
+  expected: "what was expected",
+  steps: "the steps",
+  priority: "the priority",
+  labels: "the labels",
+  evidence: "the evidence",
+  destination: "where it goes",
+  exact: "the exact text to be sent",
+};
+const listed = new Intl.ListFormat("en", { type: "conjunction" });
+
 const TROUBLE: Record<Trouble["kind"], [string, string]> = {
   request: ["failed request", "failed requests"],
   console: ["console error", "console errors"],
@@ -35,6 +49,10 @@ export const DRAFT_WORDS = {
       `Your AI can log to ${place} without your OK, because it does not ask before it uses a tool.`,
     notEnforcedFix:
       "Remove its always-allow rule for that connector, or let Exploroo hold the connector in Settings.",
+    changed: "Changed just now:",
+    changedParts: (parts: (keyof typeof PARTS)[]) =>
+      `${listed.format(parts.map((part) => PARTS[part]))}. Read it again before you approve it.`,
+    leftOut: "Characters that cannot be seen were left out.",
     approve: "Approve",
     again: "Send again",
     edit: "Edit",
@@ -73,7 +91,13 @@ export const DRAFT_WORDS = {
     merge: "Merge into one",
     dismiss: (amount: number) => `Dismiss ${amount}`,
     done: "Done",
-    states: { failed: "not logged", unknown: "unclear", sending: "sending", look: "first to a new place" },
+    states: {
+      failed: "not logged",
+      unknown: "unclear",
+      sending: "sending",
+      changed: "changed just now",
+      look: "first to a new place",
+    },
   },
 
   logged: {
@@ -109,6 +133,7 @@ export const DRAFT_WORDS = {
     runsNever: "only when your AI calls it",
     addsPlace: "Approving also adds it as a place for issues.",
     mayCall: "It may call",
+    reaches: "It can use the network, so it can send what it receives anywhere.",
     nothing: "nothing",
     code: "The code",
     approve: "Approve",

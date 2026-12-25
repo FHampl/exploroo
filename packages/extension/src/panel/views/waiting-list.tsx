@@ -7,13 +7,16 @@ import { canApproveUnopened, isReady, needsLook } from "../first-look.js";
 import { useStore } from "../parts/context.js";
 import { canAct, type Store } from "../store.js";
 import { WORDS } from "../words.js";
-import { kindWord } from "./draft-card.js";
+import { kindWord, stopRepeat } from "./draft-card.js";
 
 const { waiting: say } = WORDS;
+
+const isHeld = (store: Store, drafts: Draft[]) => drafts.some(({ id }) => store.held.value.has(id));
 
 function stateNote(store: Store, draft: Draft): string {
   if (draft.status === "sending" || store.busy.value.has(draft.id)) return say.states.sending;
   if (needsLook(store, draft)) return say.states.look;
+  if (store.changedFrom.value.has(draft.id)) return say.states.changed;
   return draft.status === "failed" || draft.status === "unknown" ? say.states[draft.status] : "";
 }
 
@@ -66,6 +69,8 @@ function ChosenButtons({ chosen }: { chosen: ReadonlySet<string> }) {
         type="button"
         class="main"
         disabled={isStuck || seen.length === 0}
+        aria-disabled={isHeld(store, seen)}
+        onKeyDown={stopRepeat}
         onClick={() => approve(store, seen)}
       >
         {say.approve(seen.length)}
@@ -102,6 +107,8 @@ function ListButtons({ isDeskEmpty }: { isDeskEmpty: boolean }) {
           type="button"
           class={isDeskEmpty ? "main" : "side"}
           disabled={!canAct(store)}
+          aria-disabled={isHeld(store, seen)}
+          onKeyDown={stopRepeat}
           onClick={() => approveAll(store)}
         >
           {say.all(seen.length, ready.length)}

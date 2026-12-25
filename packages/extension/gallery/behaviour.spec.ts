@@ -33,7 +33,8 @@ test("[DSN-1.b] [ISS-5.b] a draft is edited, approved and the next one opened by
   await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
   await page.evaluate(() => {
     const draft = window.store.drafts.value[0];
-    if (draft) window.panel.say({ type: "draft", draft: { ...draft, fingerprint: "print-2" } });
+    const text = draft && { ...draft.text, title: "Total ignores the quote" };
+    if (draft && text) window.panel.say({ type: "draft", draft: { ...draft, text, fingerprint: "print-2" } });
   });
   await tabTo(page, /^Approve$/);
   await page.keyboard.press("Enter");

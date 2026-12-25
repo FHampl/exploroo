@@ -3,6 +3,7 @@ import type { AskMessage, Decision, Draft, DraftText, SettingChange } from "@exp
 import { batch } from "@preact/signals";
 import { covers } from "./coverage.js";
 import { canApproveUnopened } from "./first-look.js";
+import { forgetChange } from "./late-change.js";
 import type { PageInfo } from "./link.js";
 import { aboutOf, canAct, type Store, VOICE_INSTALL, without } from "./store.js";
 import { WORDS } from "./words.js";
@@ -45,10 +46,10 @@ function leaveDesk(store: Store): void {
 /** The protocol takes this many approvals in one message. */
 const MOST_AT_ONCE = 50;
 
-/** Each approval names the fingerprint of the draft exactly as it was shown. */
+/** Each approval names the fingerprint of the draft exactly as it was shown. One that has just changed holds it back. */
 export function approve(store: Store, shown: readonly Draft[]): void {
   const drafts = shown.slice(0, MOST_AT_ONCE).map(({ id, fingerprint }) => ({ id, fingerprint }));
-  if (drafts.length === 0) return;
+  if (drafts.length === 0 || drafts.some(({ id }) => store.held.value.has(id))) return;
   batch(() => {
     if (
       decide(
@@ -80,6 +81,7 @@ export function edit(store: Store, draft: Draft, text: DraftText): void {
   if (isSame || decide(store, { action: "edit", draftId: draft.id, text }, [draft.id])) {
     store.editingId.value = undefined;
   }
+  if (!isSame) store.ownEdits.set(draft.id, JSON.stringify(text));
 }
 
 export function answerAsk(store: Store, ask: AskMessage, allow: boolean): void {
@@ -111,6 +113,7 @@ export function choose(store: Store, id: string, isChosen: boolean): void {
 /** Opens a draft on the desk. A typed remark now corrects it again. */
 export function openDraft(store: Store, id: string): void {
   batch(() => {
+    if (store.selectedId.value !== id) forgetChange(store, id);
     store.selectedId.value = id;
     store.editingId.value = undefined;
     store.isNewRemark.value = false;

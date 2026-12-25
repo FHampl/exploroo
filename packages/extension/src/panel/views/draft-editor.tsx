@@ -5,6 +5,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { edit } from "../actions.js";
 import { useStore } from "../parts/context.js";
+import { withoutHidden } from "../safe.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
 import { kindWord } from "./draft-card.js";
@@ -18,6 +19,16 @@ export const splitList = (text: string, at: string | RegExp) =>
     .split(at)
     .map((part) => part.trim())
     .filter(Boolean);
+
+/** The fields hold only what can be seen, so what is saved is what was read. */
+const seenText = (text: DraftText): DraftText => ({
+  ...text,
+  title: withoutHidden(text.title),
+  happened: withoutHidden(text.happened),
+  expected: withoutHidden(text.expected),
+  steps: text.steps.map(withoutHidden),
+  labels: text.labels.map(withoutHidden),
+});
 
 function readForm(form: HTMLFormElement): DraftText {
   const data = new FormData(form);
@@ -105,6 +116,8 @@ export function DraftEditor({ draft }: { draft: Draft }) {
   const store = useStore();
   const problem = useSignal("");
   const opened = useRef(draft);
+  const text = seenText(opened.current.text);
+  const isLess = JSON.stringify(text) !== JSON.stringify(opened.current.text);
   const save = (event: SubmitEvent) => {
     event.preventDefault();
     const text = readForm(event.currentTarget as HTMLFormElement);
@@ -113,7 +126,8 @@ export function DraftEditor({ draft }: { draft: Draft }) {
   };
   return (
     <form class="card editor" onSubmit={save} aria-label={say.edit}>
-      <Fields text={opened.current.text} />
+      <Fields text={text} />
+      {isLess && <p class="note">{say.leftOut}</p>}
       {problem.value && <p role="alert">{problem.value}</p>}
       {opened.current.fingerprint !== draft.fingerprint && <p role="status">{say.moved}</p>}
       <div class="buttons">

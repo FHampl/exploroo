@@ -24,10 +24,12 @@ import { aDraft, aMark, aQuestion, aReply, aSession, aState } from "./test-kit.j
 afterEach(() => vi.useRealTimers());
 
 test("[SEC-4.b] an approval names the fingerprint that was shown, not a newer one", () => {
+  vi.useFakeTimers();
   const { panel, store } = aSession();
   panel.say(aDraft("a"));
   const shown = store.drafts.value;
   panel.say(aDraft("a", { fingerprint: "changed-meanwhile" }));
+  vi.advanceTimersByTime(1100);
   approve(store, shown);
   expect(panel.sent).toEqual([
     { type: "decision", action: "approve", drafts: [{ id: "a", fingerprint: "print-a" }] },
@@ -155,12 +157,14 @@ test("[SEC-1.a] a refused site says that nothing started", async () => {
 });
 
 test("[SEC-4.a] approving all leaves out the first issue to a place until its exact text was seen", () => {
+  vi.useFakeTimers();
   const { panel, store } = aSession();
   panel.say(aDraft("a"), aDraft("first", { firstHere: true, preview: "exact" }));
   approveAll(store);
   expect(panel.sent).toMatchObject([{ drafts: [{ id: "a" }] }]);
   for (const draft of store.drafts.value) markSeen(store, draft);
   panel.say(aDraft("first", { firstHere: true, preview: "other", fingerprint: "edited" }));
+  vi.advanceTimersByTime(1100);
   approveAll(store);
   expect(panel.sent).toHaveLength(1);
   for (const draft of store.drafts.value) markSeen(store, draft);

@@ -53,6 +53,10 @@
   white-space: pre-line;
 }
 
+.facts.whole dd {
+  white-space: pre-wrap;
+}
+
 .facts.uses {
   grid-template-columns: 58px minmax(0, 1fr);
   gap: 8px 12px;
