@@ -76,7 +76,23 @@ async function look() {
   return "end_turn";
 }
 
+/** Looks one thing up, tries to create something, and says how the person logs issues, with one odd entry. */
+async function learn(text) {
+  const read = await askFor("tracker", "get_projects", {});
+  const made = await askFor("tracker", "create_issue", { title: "Just trying" });
+  const from = `${text.includes("Always project ORD") ? "a note" : "no note"}, ${read.allowed}, ${made.allowed}`;
+  const known = [
+    { field: "projectKey", name: "Project", from, value: { value: "ORD", words: "Orders" } },
+    { odd: 1 },
+  ];
+  say(
+    `I looked. ${JSON.stringify({ known, open: [{ field: "team", name: "Team", help: 5, options: "none" }] })}`,
+  );
+  return "end_turn";
+}
+
 async function prompt(text) {
+  if (text.startsWith("Find out how this person logs")) return learn(text);
   if (text.startsWith("Do not call any tool.")) return look();
   if (text.includes("The person approved this issue")) return deliver(text);
   if (text.includes("DIE")) process.exit(1);

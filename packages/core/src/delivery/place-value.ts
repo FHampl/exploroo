@@ -10,8 +10,10 @@ type Fields = ConnectorSettings["fields"];
 export interface Chosen {
   want: Pick<Want, "field" | "name">;
   value: unknown;
-  /** The value in words. */
+  /** The value in words, for a field that takes only text. */
   label: string;
+  /** What the person reads for it, when that is not the label. */
+  says?: string;
 }
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z\d]/g, "");
@@ -62,7 +64,12 @@ export function groupFor(inputSchema: unknown): string | undefined {
   return open.find((name) => LIKELY.test(name)) ?? (open.length === 1 ? open[0] : undefined);
 }
 
-function inGroup(known: FieldMapping | undefined, { want, value, label }: Chosen): FieldMapping {
+const saysOf = ({ want, label, says = label }: Chosen) => ({
+  [want.field]: `${want.name}: ${says}`.slice(0, 500),
+});
+
+function inGroup(known: FieldMapping | undefined, chosen: Chosen): FieldMapping {
+  const { want, value } = chosen;
   const before = known && "value" in known && isRecord(known.value) ? known : undefined;
   return {
     ...before,
@@ -70,7 +77,7 @@ function inGroup(known: FieldMapping | undefined, { want, value, label }: Chosen
       FieldMapping,
       { value: unknown }
     >["value"],
-    says: { ...before?.says, [want.field]: `${want.name}: ${label}`.slice(0, 500) },
+    says: { ...before?.says, ...saysOf(chosen) },
   };
 }
 
@@ -86,15 +93,13 @@ function valueFor({ name, end }: Place, { value, label }: Chosen, inputSchema: u
 
 /** The fields that change, or nothing when no place for the value is known. */
 export function placeValue(fields: Fields, chosen: Chosen, inputSchema: unknown): Fields | undefined {
-  const { want, label } = chosen;
+  const { want } = chosen;
   const place =
     placeIn(Object.keys(fields), want) ?? placeIn(Object.keys(fieldsOf(inputSchema).properties), want);
   if (place) {
     const value = valueFor(place, chosen, inputSchema);
     const mapping: FieldMapping =
-      typeof value === "string"
-        ? { text: value }
-        : { value: value as never, says: { [want.field]: `${want.name}: ${label}`.slice(0, 500) } };
+      typeof value === "string" ? { text: value } : { value: value as never, says: saysOf(chosen) };
     return { [place.name]: mapping };
   }
   // The person's own settings say it too, also when the tool cannot be read now.

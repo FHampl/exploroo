@@ -6,6 +6,8 @@ import type {
   DestinationSettings,
   FoundConnector,
   FromHub,
+  Json,
+  Kind,
   NaturalVoice,
 } from "@exploroo/protocol";
 import type { Journal } from "../delivery/desk-ports.js";
@@ -104,11 +106,38 @@ export interface IssueTool {
   help?: Readonly<Record<string, string>>;
 }
 
-/** Looks at the connectors that the AI in use already has. It calls no tool of theirs. */
+/** A value for a field, and the same in words. */
+export interface Said {
+  value: Json;
+  words: string;
+}
+
+/** What goes into one field of every issue there, or one value for each kind of issue. */
+export interface Habit {
+  field: string;
+  name: string;
+  /** Where the AI has it from. */
+  from: string;
+  value: Said | Readonly<Record<Kind, Said>>;
+  /** What else the tracker accepts there. */
+  options?: readonly Said[];
+}
+
+/** How this person logs issues at a tracker, as the AI found it out. Nothing of it is used unchecked. */
+export interface Habits {
+  known: readonly Habit[];
+  /** What the tracker insists on and neither the notes nor the tracker settle. */
+  open: readonly { field: string; name: string; help: string; options: readonly Said[] }[];
+}
+
+/** Looks at the connectors that the AI in use already has. It changes nothing there. */
 export interface AgentConnectors {
   /** Names only. */
   list(): Promise<Result<FoundConnector[]>>;
+  /** Calls no tool of the connector. */
   issueTool(from: ConnectorSource, signal: AbortSignal): Promise<Result<IssueTool>>;
+  /** From the person's notes for the AI, and from what the connector lets it look up. */
+  habits(from: ConnectorSource, tool: IssueTool, signal: AbortSignal): Promise<Result<Habits>>;
 }
 
 /** Keeps AI-written code apart until the person has approved exactly that code. */

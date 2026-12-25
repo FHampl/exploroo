@@ -14,6 +14,7 @@ import type {
   AgentConnectors,
   Couriers,
   FileDelivery,
+  Habits,
   Health,
   HealthProbes,
   IssueTool,
@@ -198,12 +199,19 @@ export class FakeConnectors implements AgentConnectors {
   readonly signals: AbortSignal[] = [];
   look: (from: ConnectorSource) => Promise<Result<IssueTool>> = async () => ({ ok: false, problem: "No." });
 
+  learn: () => Promise<Result<Habits>> = async () => ({ ok: false, problem: "No." });
+
   readonly list = async () => this.found;
 
   issueTool(from: ConnectorSource, signal: AbortSignal): Promise<Result<IssueTool>> {
     this.looked.push(from);
     this.signals.push(signal);
     return this.look(from);
+  }
+
+  habits(_from: ConnectorSource, _tool: IssueTool, signal: AbortSignal): Promise<Result<Habits>> {
+    this.signals.push(signal);
+    return this.learn();
   }
 }
 

@@ -50,6 +50,8 @@ const NAMES = [
   "tracker-reading",
   "tracker-ready",
   "tracker-needs",
+  "tracker-learning",
+  "tracker-learned",
   "tracker-problem",
   "refused",
   "refused-filled",

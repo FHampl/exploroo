@@ -65,7 +65,8 @@ export const SETTINGS_WORDS = {
     after: "The first issue shows the exact call before it goes.",
   },
   tracker: {
-    intro: "Pick one that your AI already has. Exploroo reads it, and nothing is sent.",
+    intro:
+      "Pick one that your AI already has. Your AI reads it, your notes about it and how issues look there. Nothing is changed.",
     finding: "Looking at what your AI has.",
     none: "Your AI has no connectors.",
     silent:
@@ -78,7 +79,12 @@ export const SETTINGS_WORDS = {
     reading: (name: string) => `Reading ${name}. This takes a few seconds.`,
     ready: (name: string) => `${name} can take your issues`,
     tool: "It adds an issue with",
+    learning: "Looking up how you already log issues there. This can take a minute, and you need not wait.",
+    learned: "How you already log issues there",
+    source: (from: string) => `From: ${from}`,
     needs: "It also wants to know this, for every issue:",
+    choose: "Choose one",
+    leaveOut: "Leave it out",
     parts: {
       "{title}": "the title",
       "{body}": "the text",

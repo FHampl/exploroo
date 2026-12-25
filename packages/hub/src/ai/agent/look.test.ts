@@ -1,10 +1,11 @@
 /** Proves with a scripted agent that looking at a connector finds its issue tool and can never call it. */
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AiDeps } from "../deps.js";
+import { askForHabits } from "./habits.js";
 import { AgentLink } from "./link.js";
 import { lookForIssueTool } from "./look.js";
 
@@ -21,15 +22,19 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-function look(behaviour: string) {
+function lookOf(behaviour: string) {
   const args = ["--import", file("../testing/run-ts.mjs"), file("../testing/fake-agent.mjs"), behaviour];
-  return lookForIssueTool({
-    settings: { via: "agent", label: "Fake", command: process.execPath, args },
-    deps: { emptyFolder: join(folder, "empty") } as unknown as AiDeps,
+  return {
+    settings: { via: "agent" as const, label: "Fake", command: process.execPath, args },
+    deps: {
+      emptyFolder: join(folder, "empty"),
+      agentEnv: { CLAUDE_CONFIG_DIR: folder },
+    } as unknown as AiDeps,
     server: "tracker",
     signal: AbortSignal.timeout(50_000),
-  });
+  };
 }
+const look = (behaviour: string) => lookForIssueTool(lookOf(behaviour));
 
 test("[CHO-2.e] it finds the tool, also of a connector that appears late", async () => {
   const [now, late] = await Promise.all([look("good"), look("looks-late")]);
@@ -56,4 +61,25 @@ test("[CHO-2.e] a connector without such a tool, and an agent that does not star
     problem: "tracker has no tool that creates an issue.",
   });
   expect(await look("signed-out")).toMatchObject({ ok: false, problem: "Fake is not signed in." });
+});
+
+test("[CHO-2.h] [CHO-2.i] it says how the person logs issues from their notes, and can look up but not create", async () => {
+  await writeFile(join(folder, "CLAUDE.md"), "Issues for Orders: use shipyard. Always project ORD.");
+  const answer = await askForHabits(lookOf("good"), { ...TOOL, tool: "create_shipyard_issue" });
+  expect(answer).toEqual({
+    ok: true,
+    value: {
+      known: [
+        {
+          field: "projectKey",
+          name: "Project",
+          from: "a note, true, false",
+          value: { value: "ORD", words: "Orders" },
+          options: [],
+        },
+      ],
+      open: [{ field: "team", name: "Team", help: "", options: [] }],
+    },
+  });
+  expect(await askForHabits(lookOf("signed-out"), TOOL)).toMatchObject({ ok: false });
 });

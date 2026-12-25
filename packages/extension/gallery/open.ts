@@ -45,3 +45,7 @@ export async function openState(page: Page, name: string): Promise<void> {
 /** What the panel has sent to the hub so far. */
 export const sentBy = (page: Page) => page.evaluate(() => window.panel.sent);
 export const callsBy = (page: Page) => page.evaluate(() => window.panel.calls);
+
+/** Opens one line of the settings, by its name. */
+export const openLine = (page: Page, name: string) =>
+  page.locator(".setting > summary", { hasText: new RegExp(`^${name}`) }).click();

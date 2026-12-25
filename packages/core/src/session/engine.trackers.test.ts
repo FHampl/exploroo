@@ -27,16 +27,13 @@ test("[CHO-2.e] it lists the connectors, reads the picked one and proposes its f
     connectors.look = async () => ({ ok: true, value: tool(["title"]) });
   });
   const fields = { title: { text: "{title}" }, description: { text: "Kind: {kind}\n\n{body}" } };
+  const proposal = { from, tool: "create_issue", fields, asks: [], learned: [] };
   expect(rig.of("trackers")).toEqual([
     { type: "trackers", busy: "finding" },
     { type: "trackers", found },
     { type: "trackers", found, busy: "reading", picked: from },
-    {
-      type: "trackers",
-      found,
-      picked: from,
-      proposal: { from, tool: "create_issue", fields, missing: [], help: {} },
-    },
+    { type: "trackers", found, busy: "learning", picked: from, proposal },
+    { type: "trackers", found, picked: from, proposal },
   ]);
   expect(rig.connectors.looked).toEqual([from]);
   expect(rig.broken).toEqual([]);
@@ -46,7 +43,7 @@ test("[CHO-2.f] reading saves nothing, and names what only the person knows", as
   const rig = await told(({ connectors }) => {
     connectors.look = async () => ({ ok: true, value: tool(["title", "projectKey"], { projectKey: text }) });
   });
-  expect(rig.of("trackers").at(-1)?.proposal?.missing).toEqual(["projectKey"]);
+  expect(rig.of("trackers").at(-1)?.proposal?.asks).toMatchObject([{ field: "projectKey" }]);
   expect(rig.disk.settings).toEqual(new Rig().disk.settings);
   expect(rig.couriers.calls).toEqual([]);
 });
@@ -64,12 +61,60 @@ test("[CHO-2.f] each thing it asks for says where to find it: in the AI's words,
       value: { ...tool(["title", "siteId", "projectKey", "team"], more), help },
     });
   });
-  const shown = rig.of("trackers").at(-1)?.proposal?.help ?? {};
-  expect(Object.keys(shown)).toEqual(["siteId", "projectKey"]);
+  const asks = rig.of("trackers").at(-1)?.proposal?.asks ?? [];
+  const shown = Object.fromEntries(asks.map(({ field, help }) => [field, help]));
+  expect(shown.team).toBe("");
   expect(shown.siteId).toBe("The id of the site.");
   expect(shown.projectKey).toMatch(/^In front of every issue number\./);
   expect(shown.projectKey).toHaveLength(400);
   expect(rig.broken).toEqual([]);
+});
+
+test("[CHO-2.h] how the person already logs issues fills the fields, and only their yes saves it", async () => {
+  const rig = await told(({ connectors }) => {
+    connectors.look = async () => ({ ok: true, value: tool(["title", "projectKey"], { projectKey: text }) });
+    connectors.learn = async () => ({
+      ok: true,
+      value: {
+        known: [
+          {
+            field: "projectKey",
+            name: "Project",
+            from: "notes of orders",
+            value: { value: "ORD", words: "Orders" },
+          },
+        ],
+        open: [],
+      },
+    });
+  });
+  const [, before, after] = rig.of("trackers").slice(-3);
+  expect(before).toMatchObject({
+    busy: "learning",
+    proposal: { asks: [{ field: "projectKey" }], learned: [] },
+  });
+  expect(after?.busy).toBeUndefined();
+  expect(after?.proposal).toMatchObject({
+    asks: [],
+    fields: { projectKey: { text: "ORD" } },
+    learned: [{ at: "projectKey", name: "Project", says: "Orders", from: "notes of orders" }],
+  });
+  expect(rig.disk.settings).toEqual(new Rig().disk.settings);
+  expect(rig.broken).toEqual([]);
+});
+
+test("[CHO-2.h] an AI that cannot say how is no problem, and one that never ends is given up", async () => {
+  const rig = await told(({ connectors }) => {
+    connectors.look = async () => ({ ok: true, value: tool(["title"]) });
+    connectors.learn = () => new Promise(() => undefined);
+  });
+  expect(rig.of("trackers").at(-1)?.busy).toBe("learning");
+  await rig.time.advance(90_000);
+  expect(rig.connectors.signals.at(-1)?.aborted).toBe(true);
+  const last = rig.of("trackers").at(-1);
+  expect(last?.busy).toBeUndefined();
+  expect(last?.problem).toBeUndefined();
+  expect(last?.proposal?.tool).toBe("create_issue");
 });
 
 test("[CHO-2.e] a problem is told with what to do, and a tool without a text field is none", async () => {

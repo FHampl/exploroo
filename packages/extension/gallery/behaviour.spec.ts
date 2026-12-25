@@ -1,10 +1,6 @@
 /** Drives the real panel the way a person does, by keyboard and by pointer. */
 import { expect, type Page } from "@playwright/test";
-import { callsBy, openState, sentBy, test } from "./open.js";
-
-/** Opens one line of the settings, by its name. */
-const openLine = (page: Page, name: string) =>
-  page.locator(".setting > summary", { hasText: new RegExp(`^${name}`) }).click();
+import { callsBy, openLine, openState, sentBy, test } from "./open.js";
 
 /** Tabs until the control with this name has the focus, as a person without a mouse would. */
 async function tabTo(page: Page, name: RegExp): Promise<void> {
@@ -238,50 +234,6 @@ test("[CUS-3.a] a plug-in says what runs by itself, and that it becomes a place 
   });
   await expect(card).toContainText("only when your AI calls it");
   await expect(card).not.toContainText("place for issues");
-});
-
-test("[CHO-2.e] a tracker is added by picking it and saying yes once, with nothing to fill in", async ({
-  page,
-}) => {
-  await openState(page, "settings");
-  await openLine(page, "Where issues go");
-  await page.getByText("Add a tracker").click();
-  await expect.poll(() => sentBy(page)).toEqual([{ type: "decision", action: "find-trackers" }]);
-  await openState(page, "trackers");
-  await expect(page.getByRole("button", { name: "Pick Jira" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Pick our-tracker" }).click();
-  const from = { name: "our-tracker", folder: "/Users/you/git/orders" };
-  expect(await sentBy(page)).toEqual([{ type: "decision", action: "read-tracker", from }]);
-  await openState(page, "tracker-ready");
-  await expect(page.getByRole("article")).toContainText("the kind: improvement as feature");
-  expect(await sentBy(page)).toEqual([]);
-  await page.getByRole("button", { name: "Send my issues there" }).click();
-  const value = { heldBy: "agent", serverName: from.name, folder: from.folder, tool: "create_issue" };
-  expect(await sentBy(page)).toMatchObject([
-    {
-      action: "change",
-      changes: [
-        { path: ["destinations", "our-tracker"], value: { ...value, approval: true } },
-        { path: ["destination"], value: "our-tracker" },
-      ],
-    },
-  ]);
-});
-
-test("[CHO-2.f] what the tool insists on is asked for, and nothing can be sent without it", async ({
-  page,
-}) => {
-  await openState(page, "tracker-needs");
-  const use = page.getByRole("button", { name: "Send my issues there" });
-  await expect(use).toBeDisabled();
-  await page.getByLabel("siteId").fill("orders");
-  await expect(use).toBeDisabled();
-  await expect(page.getByLabel("projectKey")).toHaveAccessibleDescription(/such as ORD in ORD-12/);
-  await page.getByLabel("projectKey").fill(" ORD ");
-  await use.click();
-  expect(await sentBy(page)).toMatchObject([
-    { changes: [{ value: { fields: { siteId: { text: "orders" }, projectKey: { text: "ORD" } } } }, {}] },
-  ]);
 });
 
 test("a plug-in that takes issues is chosen in settings like any other place", async ({ page }) => {

@@ -135,8 +135,11 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - c. A connector held by the agent gets exactly one call with the approved fields.
 - d. No code in the product names a tracker.
 - e. A connector that Claude Code already has, from any folder or the account, becomes a destination by picking it and saying yes once. No field has to be filled in.
-- f. Reading a connector calls none of its tools and saves nothing. What its tool insists on and no issue can fill is asked for, with a line on what it is and where to find it.
+- f. Reading a connector changes nothing there and saves nothing. What its tool insists on and nobody could say is asked for, with a line on what it is and where to find it.
 - g. Right after a tracker is picked, and later from the settings, one press makes a test issue. It says what it is, and like any other it leaves only after an approval.
+- h. When a connector is picked, the AI says how you already log a bug, an improvement and a question there, from your notes and from the tracker. That fills the fields, custom ones included, and each one says where it comes from. Nothing of it is used before your yes, and you need not wait for it.
+- i. For that, only tools whose names say that they read can run, at that one connector, and at most twelve times.
+- j. What is required and still open is asked for with the tracker's own list of values. A value that was learned can be changed from that list too.
 
 **CHO-3. Any app.**
 - a. Web apps in the browser, local and deployed. `live`

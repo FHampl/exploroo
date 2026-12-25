@@ -80,21 +80,21 @@ async function ask(link: AgentLink, { server, signal }: Look): Promise<Result<Is
       };
 }
 
-export async function lookForIssueTool(look: Look): Promise<Result<IssueTool>> {
+/** A session that has this one connector and nothing else. The gate says what it may call there. */
+export async function openLook(look: Look, gate: AiDeps["gate"]): Promise<AgentLink> {
   const { settings, deps, server, folder } = look;
+  await makePrivateFolder(deps.emptyFolder);
+  const found = await findAgent({ settings, deps, folder: settings.folder ?? deps.emptyFolder });
+  const plan = await found.plan({ for: "look", server, ...(folder ? { folder } : {}) });
+  const limits = { ...LIMITS, ...deps.limits };
+  return AgentLink.open({ plan, label: settings.label, folder: deps.emptyFolder, gate, ...limits });
+}
+
+export async function lookForIssueTool(look: Look): Promise<Result<IssueTool>> {
+  const { settings } = look;
   let link: AgentLink | undefined;
   try {
-    await makePrivateFolder(deps.emptyFolder);
-    const found = await findAgent({ settings, deps, folder: settings.folder ?? deps.emptyFolder });
-    const plan = await found.plan({ for: "look", server, ...(folder ? { folder } : {}) });
-    const limits = { ...LIMITS, ...deps.limits };
-    link = await AgentLink.open({
-      plan,
-      label: settings.label,
-      folder: deps.emptyFolder,
-      gate: NOTHING_RUNS,
-      ...limits,
-    });
+    link = await openLook(look, NOTHING_RUNS);
     return await ask(link, look);
   } catch (error) {
     return { ok: false, ...whyFailed(error, settings.label, settings.command) };

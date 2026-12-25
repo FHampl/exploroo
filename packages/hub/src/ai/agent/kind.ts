@@ -7,7 +7,7 @@ export type AgentSettings = Extract<AiSettings, { via: "agent" }>;
 
 /**
  * Drafting and delivering are two sessions, so a page the drafting AI has read can never touch a delivery.
- * A look at a connector is a third one, in which every call is refused. `folder` is where the person added it.
+ * A look at a connector is a third one, in which no call runs, or only one that reads. `folder` is where the person added it.
  */
 export type Purpose =
   | { for: "drafts"; instructions: string }

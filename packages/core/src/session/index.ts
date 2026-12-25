@@ -8,6 +8,8 @@ export type {
   EnginePorts,
   EvidenceStore,
   FileDelivery,
+  Habit,
+  Habits,
   Health,
   HealthProbes,
   IssueTool,

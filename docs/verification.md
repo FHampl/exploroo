@@ -162,12 +162,22 @@ give it. See decision 0012.
 | ISS-6.a ISS-6.b CHO-2.g | `scripts/live-refused.mjs` with the real extension, hub and Claude Code, and a stand-in tracker that insists on such a field: picked in 8.5 s, the test issue refused 3 s later with the field and its values, one chosen, sent again and arrived. The next, real issue had the value without asking |
 | ISS-6.c | `refused.spec.ts` in the real panel, and `mapping.test.ts`. The settings were looked at with every field open at 400 and 320 px |
 | CHO-2.c | The same live run found that an approved call was cut off when a remark came right after it and the AI had to start anew. Now the call ends first: `engine.refusals.test.ts` |
-
 | ISS-6.a ISS-6.b CHO-2.g ISS-1.d | The same with a hosted tracker of the person, in a test project they allowed: a test issue with a kind that the project does not have was refused in 9 s with the three kinds it has, one was chosen, and the issue arrived. The call was shown as five short lines |
 
 The hosted tracker calls a field by another name in its answer than in its tool, which no stand-in had shown. A chosen
 value now goes where the settings already send that field. A refused draft also said "Changed just now" although nothing
 had changed. It no longer does.
+
+## A tracker set up from how you already log issues
+
+25 December 2026. With the person's own Claude Code, their notes and their hosted tracker. See decision 0013.
+
+| Criteria | Shown by |
+|---|---|
+| CHO-2.e CHO-2.h | Picked and read in 9 to 15 s, and the card could be used at once. About half a minute later it named the site, the project, the type and a required field of the person's own, each with the note or the past issues it came from |
+| CHO-2.f CHO-2.j | In one run the past issues did not agree on that field. It was asked for with the tracker's own list. The first version let it be left out, and the tracker refused the test issue. A field with a list is now needed before the first issue |
+| CHO-2.h CHO-2.g | In the next run the value was learned, another one was picked from the list, and the test issue arrived with it |
+| CHO-2.i | `reading.test.ts` and `look.test.ts` with an agent that tries to create an issue while it looks. The live looks left nothing in the tracker |
 
 ## Open
 

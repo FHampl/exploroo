@@ -39,6 +39,11 @@ try {
   await use.waitFor({ timeout: 90_000 });
   console.log(`read in ${Date.now() - from} ms`);
   await shot("read");
+  await panel
+    .getByText(/^Looking up how you already log issues/)
+    .waitFor({ state: "hidden", timeout: 100_000 });
+  console.log(`learned in ${Date.now() - from} ms`);
+  await shot("learned");
   console.log(await panel.getByRole("article").innerText());
   if (await use.isDisabled()) throw new Error("It needs values only you know, so it ends here.");
   await use.click();

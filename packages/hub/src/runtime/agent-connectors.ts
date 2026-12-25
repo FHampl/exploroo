@@ -1,7 +1,7 @@
 /** The connectors of the AI in use, for adding a tracker without filling in a form. */
 import type { AgentConnectors } from "@exploroo/core";
 import type { Settings } from "@exploroo/protocol";
-import { type AiDeps, connectorsOf, lookForIssueTool } from "../ai/index.js";
+import { type AiDeps, askForHabits, connectorsOf, lookForIssueTool } from "../ai/index.js";
 
 export function createAgentConnectors(settings: () => Settings, deps: AiDeps): AgentConnectors {
   const inUse = () => settings().ais[settings().ai];
@@ -15,6 +15,12 @@ export function createAgentConnectors(settings: () => Settings, deps: AiDeps): A
       const ai = inUse();
       if (ai?.via !== "agent") return none;
       return lookForIssueTool({ settings: ai, deps, server: name, ...(folder ? { folder } : {}), signal });
+    },
+    async habits({ name, folder }, tool, signal) {
+      const ai = inUse();
+      if (ai?.via !== "agent") return none;
+      const look = { settings: ai, deps, server: name, ...(folder ? { folder } : {}), signal };
+      return askForHabits(look, tool);
     },
   };
 }

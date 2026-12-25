@@ -1,17 +1,12 @@
 /** Adding a tracker: pick a connector that the AI already has, see what Exploroo read, and say yes once. */
-import type { FoundConnector, Overview, TrackerProposal } from "@exploroo/protocol";
-import { useSignal } from "@preact/signals";
-import { useEffect, useRef } from "preact/hooks";
-import { change, findTrackers, readTracker } from "../actions.js";
+import type { FoundConnector, Overview } from "@exploroo/protocol";
+import { findTrackers, readTracker } from "../actions.js";
 import { useStore } from "../parts/context.js";
-import { Fact, Facts } from "../parts/facts.js";
-import { Field } from "../parts/field.js";
-import { withoutHidden } from "../safe.js";
 import { TRACKERS } from "../store.js";
 import { WORDS } from "../words.js";
 import { ConnectorForm } from "./connector-form.js";
-import { describeMapping, folderName, pickedChange, shownName } from "./picked.js";
-import { TestIssue } from "./test-issue.js";
+import { folderName, shownName } from "./picked.js";
+import { Proposal } from "./proposal.js";
 
 const { connector, tracker: say } = WORDS.settings;
 
@@ -39,67 +34,6 @@ function Row({ one, isBusy }: { one: FoundConnector; isBusy: boolean }) {
         </button>
       )}
     </li>
-  );
-}
-
-function Proposal({ proposal, destination }: { proposal: TrackerProposal; destination: Destination }) {
-  const store = useStore();
-  const typed = useSignal<Record<string, string>>({});
-  const card = useRef<HTMLElement>(null);
-  // It comes seconds after the click, and the list above it can be long.
-  useEffect(() => card.current?.scrollIntoView({ block: "nearest" }), []);
-  const { from, tool, fields, missing, help } = proposal;
-  const name = shownName(from.name);
-  const made = pickedChange(proposal, typed.value, destination.options);
-  if (made && destination.id === made.id) {
-    return (
-      <div class="card">
-        <p role="status">{say.done(name)}</p>
-        <TestIssue isMain />
-      </div>
-    );
-  }
-  return (
-    <article class="card" ref={card} aria-label={say.ready(name)}>
-      <h4 class="card-title">{say.ready(name)}</h4>
-      <Facts className="whole">
-        <Fact term={say.tool}>{tool}</Fact>
-        {Object.entries(fields).map(([field, mapping]) => (
-          <Fact key={field} term={field}>
-            {describeMapping(mapping)}
-          </Fact>
-        ))}
-      </Facts>
-      {missing.length > 0 && <p>{say.needs}</p>}
-      {missing.map((field) => (
-        <div key={field}>
-          <Field label={field}>
-            <input
-              value={typed.value[field] ?? ""}
-              maxLength={500}
-              aria-describedby={help[field] && `help-${field}`}
-              onInput={(event) => (typed.value = { ...typed.value, [field]: event.currentTarget.value })}
-            />
-          </Field>
-          {help[field] && (
-            <p class="note" id={`help-${field}`}>
-              {withoutHidden(help[field])}
-            </p>
-          )}
-        </div>
-      ))}
-      <div class="buttons">
-        <button
-          type="button"
-          class="main"
-          disabled={!made}
-          onClick={() => made && change(store, made.changes)}
-        >
-          {say.use}
-        </button>
-      </div>
-      <p class="note">{connector.after}</p>
-    </article>
   );
 }
 
@@ -137,7 +71,15 @@ function Picking({ destination }: { destination: Destination }) {
       )}
       {found?.length === 0 && !busy && !problem && <p>{say.none}</p>}
       <Progress isAsking={isAsking} />
-      {proposal && <Proposal key={JSON.stringify(proposal)} proposal={proposal} destination={destination} />}
+      {proposal && (
+        // The same card while more is learned, so nothing that was typed is lost.
+        <Proposal
+          key={JSON.stringify([proposal.from, proposal.tool])}
+          proposal={proposal}
+          isLearning={busy === "learning"}
+          destination={destination}
+        />
+      )}
       {!(isBusy && !found) && (
         <button type="button" class="link" disabled={isBusy} onClick={() => findTrackers(store)}>
           {say.again}
