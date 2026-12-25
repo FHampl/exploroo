@@ -8,7 +8,7 @@ const FOLDER = fileURLToPath(new URL("../.artifacts/e2e/", import.meta.url));
 mkdirSync(FOLDER, { recursive: true });
 const pause = `${FOLDER}pause.wav`;
 writeFileSync(pause, quietWav(4));
-const args = microphone(`${FOLDER}listening.wav`, "Samantha-1", pause, "Rishi-2");
+const args = microphone(`${FOLDER}listening.wav`, "total-american", pause, "label-hindi");
 
 test.describe("in the browser", () => {
   test.skip(!HAS_VOICE, "The voice pack is not here. See e2e/kit/voice.ts.");
@@ -46,7 +46,7 @@ writeFileSync(wait, quietWav(12));
 
 test.describe("by voice alone", () => {
   test.skip(!HAS_VOICE, "The voice pack is not here. See e2e/kit/voice.ts.");
-  test.use({ setup: { args: microphone(`${FOLDER}approving.wav`, "Samantha-1", wait, APPROVE) } });
+  test.use({ setup: { args: microphone(`${FOLDER}approving.wav`, "total-american", wait, APPROVE) } });
   test.beforeEach(({ desk }) => linkVoice(desk.home));
 
   test("[TLK-7.c][TLK-8.a][TLK-9.a][SEC-4.a] a remark is answered aloud, and “approve it” logs the draft that is open, without a press", async ({

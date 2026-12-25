@@ -10,7 +10,7 @@ import { expect, test } from "../../../../e2e/kit/test.js";
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 /** On this disk since the voice experiment. Nothing is downloaded for a test. */
 const PACK = here("../../../../spikes/voice/models/installed/parakeet-v3");
-const VOICE = here("../../../../spikes/voice/audio/Samantha-1.wav");
+const VOICE = here("../../../../packages/hub/src/speech/testing/total-american.wav");
 
 type Speak = (text: string, options: chrome.tts.TtsOptions) => Promise<void>;
 

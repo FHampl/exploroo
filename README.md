@@ -46,6 +46,15 @@ pnpm install
 pnpm check
 ```
 
-`CLAUDE.md` explains the layout and the way of working, for people and for agents.
+`CLAUDE.md` explains the layout and the way of working, for people and for agents. Want to help? Start with
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
-Apache 2.0.
+## Using it at work?
+
+Exploroo is free, at work too. If you use it commercially, I would love to know where:
+[tell me in a short issue](https://github.com/FHampl/exploroo/issues/new?template=used-at-work.yml). It is a request,
+not a condition of the licence.
+
+## Licence
+
+[Apache 2.0](LICENSE).

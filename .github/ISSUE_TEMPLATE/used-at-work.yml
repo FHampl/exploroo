@@ -1,0 +1,17 @@
+name: We use Exploroo at work
+description: Say hello and tell me where it is used. Optional, and it costs nothing
+title: "Used at: "
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling me. This issue is public, so share only what you are happy for anyone to read.
+  - type: input
+    id: who
+    attributes:
+      label: Company or team
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: What do you test with it?

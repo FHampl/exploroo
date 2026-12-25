@@ -15,7 +15,7 @@ const reader = new Reader(
       "drop d ɹ ˈ ɑ p",
       "down d ˈ W n",
       "order ˈ ɔ ɹ d ə ɹ",
-      "path p ˈ æ θ",
+      "task t ˈ æ s k",
       "sync s ˈ ɪ ŋ k",
       "return ɹ ə t ˈ ɜ ɹ n",
       "save s ˈ A v",
@@ -42,7 +42,7 @@ test("[TLK-2.e] numbers are said the way a person says them", () => {
 
 test("[TLK-2.e] a word that is not in the list is said all the same", () => {
   expect(sounds("dropdown")).toBe("dɹˈɑpdˌWn");
-  expect(sounds("TaskSync returns")).toBe("pˈæθsˌɪŋk ɹətˈɜɹnz");
+  expect(sounds("TaskSync returns")).toBe("tˈæsksˌɪŋk ɹətˈɜɹnz");
   expect(sounds("saved, saving")).toBe("sˈAvd, sˈAvɪŋ");
   expect(sounds("URL")).toBe("jˌuˌɑɹˈɛl");
   expect(sounds("URLs")).toBe("jˌuˌɑɹˈɛlz");

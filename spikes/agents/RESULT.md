@@ -119,7 +119,7 @@ What a permission request looks like:
   real hooks in `~/.claude` were never run. They do not run with `settingSources: []` or `disableAllHooks: true`.
 - **Connectors in a fresh folder.** The connectors of the account are there, and those of another folder are not. They appear
   some seconds after the session is ready, sometimes only from the second prompt.
-- A read-only call to a real connector was requested, reached the client under its name, and was refused. No real connector tool ran.
+- A read-only call to a real connector was requested, reached the client under its name, and was refused. None ran.
 - **Environment.** Keeping four variables of the outer session (`CLAUDECODE`, `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_ENTRYPOINT`,
   `CLAUDE_AGENT_SDK_MCP_NO_PREFIX`) changed nothing in one run. The other inherited variables were not tried.
 - **Codex home.** All Codex runs used a throwaway `CODEX_HOME` with a link to the user's `auth.json`. That file is unchanged.

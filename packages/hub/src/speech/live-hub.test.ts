@@ -52,7 +52,7 @@ describe.skipIf(!existsSync(join(FOLDER, "parakeet-v3", "pack.json")))("with a r
     const at = Date.now();
     const remark = { type: "remark", id: "r1" };
     browser.say({ ...remark, phase: "begin", mode: "voice", at, place, view });
-    const sound = readFileSync(here("./testing/Samantha-1.wav")).subarray(44);
+    const sound = readFileSync(here("./testing/total-american.wav")).subarray(44);
     const pieces: string[] = [];
     for (let from = 0; from < sound.length; from += PIECE) {
       pieces.push(sound.subarray(from, from + PIECE).toString("base64"));

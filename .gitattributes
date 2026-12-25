@@ -1,0 +1,4 @@
+# Windows checks out the same line ends as everyone else.
+* text=auto eol=lf
+*.wav binary
+*.png binary

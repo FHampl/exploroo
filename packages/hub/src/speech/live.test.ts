@@ -69,7 +69,7 @@ describe.skipIf(!pack || !existsSync(join(FOLDER, pack.id, "pack.json")))("with 
   });
 
   test("[TLK-3.b] words are on their way while a person still speaks", async () => {
-    const clip = clips.find(({ id }) => id === "Moira-8")!;
+    const clip = clips.find(({ id }) => id === "passenger-british")!;
     const live: Heard[] = [];
     const stream = engine.listen((heard) => live.push(heard));
     const sound = soundOf(clip);
@@ -133,7 +133,7 @@ describe.skipIf(!pack || !existsSync(join(FOLDER, pack.id, "pack.json")))("with 
           lineReader(() => MOST_BYTES, take),
         );
       });
-      const samples = packSamples(soundOf(clips.find(({ id }) => id === "Samantha-1")!));
+      const samples = packSamples(soundOf(clips.find(({ id }) => id === "total-american")!));
       const messages = [{ type: "begin" }, { type: "audio", samples }, { type: "end" }];
       for (const message of messages) child.input.write(`${JSON.stringify({ ...message, id: "a" })}\n`);
       expect(await heard).toBe("This total does not match the quote.");

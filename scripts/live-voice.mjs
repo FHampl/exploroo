@@ -7,7 +7,7 @@ const TWO = "This total is wrong. [[slnc 2500]] And also this label is cut off."
 
 /** What is played for a fault: a clip of the speech tests, or a recording made now, into a file and without a sound. */
 export function recordingFor(id, folder) {
-  if (id !== "two-in-one") return "Samantha-1";
+  if (id !== "two-in-one") return "total-american";
   const file = join(folder, "two.wav");
   const format = ["--file-format=WAVE", "--data-format=LEI16@16000"];
   execFileSync("/usr/bin/say", ["-v", "Samantha", ...format, "-o", file, TWO]);

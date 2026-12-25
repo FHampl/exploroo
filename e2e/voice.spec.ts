@@ -10,7 +10,7 @@ import { HAS_VOICE, linkVoice, microphone, piecesOf } from "./kit/voice.js";
 
 const FOLDER = fileURLToPath(new URL("../.artifacts/e2e/", import.meta.url));
 mkdirSync(FOLDER, { recursive: true });
-const args = microphone(`${FOLDER}total.wav`, "Samantha-1");
+const args = microphone(`${FOLDER}total.wav`, "total-american");
 
 /** The engine loads its model after the start, and only then hears. */
 async function ready(home: Home, tester: Tester): Promise<void> {
@@ -110,7 +110,7 @@ hubTest(
       .toBe(true);
     const at = Date.now();
     line.send({ type: "remark", id: "spoken", phase: "begin", mode: "voice", at, place, view });
-    for (const [sequence, samples] of piecesOf("Samantha-1").entries())
+    for (const [sequence, samples] of piecesOf("total-american").entries())
       line.send({ type: "remark", id: "spoken", phase: "audio", sequence, samples });
     line.send({ type: "remark", id: "spoken", phase: "end", at: at + 2500 });
     const replies = () => kinds("reply").map((one) => (one as { text: string }).text);

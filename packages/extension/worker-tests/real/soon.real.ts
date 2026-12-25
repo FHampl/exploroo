@@ -134,7 +134,9 @@ test("[CTX-3.a][SPD-1.a] spoken with a click, the AI has the picture at once", a
   test.setTimeout(300_000);
   await linkVoice(desk.home);
   await desk.home.play([{ when: "", moves: [{ say: "Noted." }] }]);
-  const args = microphone(info.outputPath("said.wav"), "Samantha-1").map((one) => one.replace("%noloop", ""));
+  const args = microphone(info.outputPath("said.wav"), "total-american").map((one) =>
+    one.replace("%noloop", ""),
+  );
   const { browser, tester, events } = await open(desk, "new-order.html", args);
   await expect(tester.panel.getByText(/Voice needs/)).toHaveCount(0);
   await tester.app.waitForTimeout(6000);

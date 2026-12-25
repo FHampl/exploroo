@@ -1,0 +1,30 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I see it too?
+      description: The steps, starting from opening the app you tested.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: What does doctor say?
+      description: >-
+        Run `node packages/hub/dist/exploroo.js doctor` and paste the result. Issues are public, so remove anything
+        private first.
+      render: text
+  - type: input
+    id: setup
+    attributes:
+      label: Your system, browser and AI
+      placeholder: macOS, Edge, Claude Code

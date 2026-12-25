@@ -147,7 +147,7 @@ The two connector rows differ in what Exploroo can promise. When the hub makes t
 That second promise depends on the agent asking before each tool call and showing the fields, which the Agents spike tests for every agent. Where an agent does not, the panel says that approval is not enforced for that destination. It names the two fixes: remove the agent’s own always-allow rule, or hold the connector in Exploroo.
 Evidence travels as far as the tool allows. A tool that takes only text gets the path, the element and the errors as text. The draft shows what will not travel before you approve it.
 Pictures need a tool with a field for them and the hub making the call, or a tool that takes a file path. An agent cannot pass picture data along, because the model would have to retype every byte.
-Building needs no tracker, because every automated test uses a fake connector from the test kit. Testing against a real tracker needs only its connector on the AI that runs the test. The first such test is the gate of the second slice: an issue lands in the TaskSync tracker, through the connector on its MCP endpoint.
+Building needs no tracker, because every automated test uses a fake connector from the test kit. Testing against a real tracker needs only its connector on the AI that runs the test. The first such test is the gate of the second slice: an issue lands in a real tracker, through its connector.
 
 ## Settings, self-customization and plug-ins
 Everything adjustable lives in one settings file, and the AI may propose any change to it. What happens next depends on the zone the change touches.
