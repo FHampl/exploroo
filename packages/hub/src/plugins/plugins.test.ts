@@ -103,8 +103,9 @@ test("[CUS-3.b] only granted tools are listed and called, with only granted mate
 test("[CUS-3.b] a plug-in cannot read your files, write, start programs or see your environment", async () => {
   const plugin = await start({ tools: ["attack", "env"] });
   expect(await plugin.call("attack", {})).toMatchObject({ says: "could:" });
+  // Windows insists on some names, and they come without a value.
   expect(await plugin.call("env", {})).toMatchObject({
-    says: expect.not.stringMatching(/"(HOME|PATH|USER|TMPDIR)"/),
+    says: expect.not.stringMatching(/"(HOME|HOMEPATH|PATH|TEMP|TMPDIR|USER|USERNAME|USERPROFILE)":"[^"]/i),
   });
   expect(await readdir(join(folder, "plugins", "installed", "notes"))).toEqual(["plugin.mjs"]);
 });

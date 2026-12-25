@@ -19,7 +19,8 @@ import { type AiDeps, openAi } from "../index.js";
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const RUN_TS = file("../testing/run-ts.mjs");
+/** An address, because Windows takes no path here. */
+const RUN_TS = new URL("../testing/run-ts.mjs", import.meta.url).href;
 const FIELDS = { title: "Order total leaves out the 30.00 delivery fee", priority: "high" };
 
 const destination = {

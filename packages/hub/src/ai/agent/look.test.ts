@@ -23,7 +23,12 @@ afterEach(async () => {
 });
 
 function lookOf(behaviour: string) {
-  const args = ["--import", file("../testing/run-ts.mjs"), file("../testing/fake-agent.mjs"), behaviour];
+  const args = [
+    "--import",
+    new URL("../testing/run-ts.mjs", import.meta.url).href,
+    file("../testing/fake-agent.mjs"),
+    behaviour,
+  ];
   return {
     settings: { via: "agent" as const, label: "Fake", command: process.execPath, args },
     deps: {

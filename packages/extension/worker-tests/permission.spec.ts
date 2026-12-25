@@ -1,11 +1,12 @@
 /** The browser's own questions, answered in its own prompts: once for the site, once for the microphone. */
+import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import { test } from "./browser.js";
 import { freePort, Prompts, promptArgs } from "./prompt.js";
 
 const port = await freePort();
 const args = [...promptArgs(port), "--use-fake-device-for-media-stream"];
-const shot = (name: string) => new URL(`./.out/shots/${name}.png`, import.meta.url).pathname;
+const shot = (name: string) => fileURLToPath(new URL(`./.out/shots/${name}.png`, import.meta.url));
 
 // Prompts need a real window.
 test.use({ options: { build: "real", args, headless: false, hasHub: true } });

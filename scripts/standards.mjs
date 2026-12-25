@@ -1,10 +1,11 @@
 /** `pnpm standards [files]`: checks source files against docs/standards.md and prints how to fix each problem. */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { relative } from "node:path";
+import { relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkFile } from "./standards/check.mjs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE = /^(packages|e2e|scripts)\/.*\.(ts|tsx|mjs|css)$/;
 const IGNORED = /(^|\/)(dist|node_modules|fixtures)\//;
 
@@ -16,9 +17,7 @@ function sourceFiles() {
   return listed.split("\n");
 }
 
-const asked = process.argv
-  .slice(2)
-  .map((path) => relative(root, path.startsWith("/") ? path : `${process.cwd()}/${path}`));
+const asked = process.argv.slice(2).map((path) => relative(root, resolve(path)).replaceAll("\\", "/"));
 const files = (asked.length > 0 ? asked : sourceFiles()).filter(
   (path) => SOURCE.test(path) && !IGNORED.test(path) && existsSync(`${root}${path}`),
 );

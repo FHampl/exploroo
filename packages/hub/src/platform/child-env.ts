@@ -101,8 +101,14 @@ export function childEnv(command: string, listed: Record<string, string> = {}): 
   return { ...env, ...listed };
 }
 
+/** Windows adds these to every process that was started without them, so they are given, with nothing in them. */
+const ADDED_BY_WINDOWS = "HOMEDRIVE HOMEPATH LOGONSERVER PATH TEMP USERDOMAIN USERNAME USERPROFILE".split(
+  " ",
+);
+
 /** For code nobody but an AI wrote: not even your home folder or name. */
 export function bareEnv(): Record<string, string> {
   const root = process.env.SYSTEMROOT;
-  return root ? { SYSTEMROOT: root } : {};
+  if (!root) return {};
+  return { ...Object.fromEntries(ADDED_BY_WINDOWS.map((name) => [name, ""])), SYSTEMROOT: root };
 }

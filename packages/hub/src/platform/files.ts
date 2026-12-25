@@ -160,9 +160,12 @@ export async function fileSize(path: string): Promise<number> {
   }
 }
 
-/** Removes a file, or a folder with everything in it. A link is removed, never what it points to. */
+/**
+ * Removes a file, or a folder with everything in it. A link is removed, never what it points to. Windows holds a folder
+ * until the last program in it has ended, which takes a plug-in up to some seconds.
+ */
 export async function remove(path: string): Promise<void> {
-  await rm(path, { recursive: true, force: true, maxRetries: 3 });
+  await rm(path, { recursive: true, force: true, maxRetries: 8 });
 }
 
 export async function moveFile(from: string, to: string): Promise<void> {

@@ -1,8 +1,9 @@
 /** Where a session ends: other sites, other tabs, a second window, and a microphone that is refused. */
+import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 import { startSession, test } from "./browser.js";
 
-const shot = (name: string) => new URL(`./.out/shots/${name}.png`, import.meta.url).pathname;
+const shot = (name: string) => fileURLToPath(new URL(`./.out/shots/${name}.png`, import.meta.url));
 
 /** The page layer comes a moment after the panel's answer. */
 const hasLayer = (page: Page) => page.waitForFunction(() => document.documentElement.childElementCount > 2);

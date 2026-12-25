@@ -1,6 +1,14 @@
 /** Makes sure that one hub serves a data folder, also after a crash, and keeps the door through which relays enter. */
 import { setTimeout as pause } from "node:timers/promises";
-import { codeOf, isRunning, joinLocalSocket, remove, writeNew, writeWhole } from "../platform/index.js";
+import {
+  codeOf,
+  isRunning,
+  joinLocalSocket,
+  makePrivateFolder,
+  remove,
+  writeNew,
+  writeWhole,
+} from "../platform/index.js";
 import { type Door, doorFile, type FoundDoor, findDoors, readDoor } from "../relay/door.js";
 
 export interface Claim {
@@ -47,6 +55,7 @@ async function anyServed(doors: FoundDoor[]): Promise<boolean> {
 
 /** `undefined` when another hub serves this folder. */
 export async function claimFolder(folder: string, first: Omit<Door, "pid">): Promise<Claim | undefined> {
+  await makePrivateFolder(folder);
   const before = await findDoors(folder);
   if (await anyServed(before)) return undefined;
   const number = Math.max(0, ...before.map((one) => one.number)) + 1;

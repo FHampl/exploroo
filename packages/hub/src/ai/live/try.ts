@@ -93,7 +93,11 @@ for (let run = 1; run <= Number(runs); run++) {
     socket,
     agentEnv,
     emptyFolder: join(explorooPaths().data, "empty"),
-    bridgeArgs: ["--import", here("../testing/run-ts.mjs"), here("../tool-bridge.ts")],
+    bridgeArgs: [
+      "--import",
+      new URL("../testing/run-ts.mjs", import.meta.url).href,
+      here("../tool-bridge.ts"),
+    ],
   });
   const from = Date.now();
   const health = await adapter.start({ instructions: text, tools: desk.tools });

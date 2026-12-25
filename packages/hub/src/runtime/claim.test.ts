@@ -25,6 +25,12 @@ const MINE = { address: "mine", token: "t" };
 /** A process that runs, and is not a hub. */
 const someoneElse = process.ppid;
 
+test("SPD-3.d: the first hub on a computer makes the folder it needs", async () => {
+  const claim = await claimFolder(join(folder, "data", "run"), MINE);
+  expect(claim).toBeDefined();
+  await claim?.release();
+});
+
 test("SPD-3.d: of many that start together, one gets the folder", async () => {
   const claims = await Promise.all(
     Array.from({ length: 20 }, async () => {

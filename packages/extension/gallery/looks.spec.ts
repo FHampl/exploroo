@@ -1,4 +1,5 @@
 /** Takes a picture of every state at two widths and measures what a picture cannot prove: contrast, names, sizes and motion. */
+import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 import { auditPage } from "./audit.js";
 import { openState, test } from "./open.js";
@@ -57,7 +58,7 @@ const NAMES = [
   "refused-filled",
   "test-issue",
 ];
-const SHOTS = new URL("./.shots/", import.meta.url).pathname;
+const SHOTS = fileURLToPath(new URL("./.shots/", import.meta.url));
 
 /** Tall enough to hold everything, so nothing hides below the fold of the picture. */
 async function stretch(page: Page, width: number): Promise<void> {

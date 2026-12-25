@@ -52,7 +52,8 @@ beforeEach(async () => {
 afterEach(async () => {
   plugins = {};
   runner.tidy();
-  await rm(folder, { recursive: true, force: true });
+  // Windows holds the folder until the plug-in in it has ended.
+  await rm(folder, { recursive: true, force: true, maxRetries: 10 });
 });
 
 const call = (tool: string, material = {}, signal = never) =>

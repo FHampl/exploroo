@@ -18,8 +18,11 @@ import { PROGRAMS } from "./build.js";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const run = promisify(execFile);
-/** Lets plain Node start the testkit's programs from their sources. */
-const FROM_SOURCE = ["--import", here("../../packages/hub/src/ai/testing/run-ts.mjs")];
+/** Lets plain Node start the testkit's programs from their sources. An address, because Windows takes no path here. */
+const FROM_SOURCE = [
+  "--import",
+  new URL("../../packages/hub/src/ai/testing/run-ts.mjs", import.meta.url).href,
+];
 const TESTKIT = "../../packages/testkit/src";
 
 export type Json = Record<string, unknown>;

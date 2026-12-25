@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
-const RUN_TS = here("packages/hub/src/ai/testing/run-ts.mjs");
+const RUN_TS = new URL("../packages/hub/src/ai/testing/run-ts.mjs", import.meta.url).href;
 await import(RUN_TS);
 const load = (path) => import(here(path));
 const { defaultSettings, PolicyGate, proposeMapping } = await load("packages/core/src/index.ts");

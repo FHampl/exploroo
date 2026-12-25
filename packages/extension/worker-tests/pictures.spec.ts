@@ -1,5 +1,7 @@
 /** Pictures: what is painted over, how large they are, and when the browser refuses one. */
+
 import { writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import type { Box } from "@exploroo/protocol";
 import { expect, type Page } from "@playwright/test";
 import { cropAround } from "../src/worker/look.js";
@@ -9,7 +11,7 @@ import { pixelsAt } from "./pixels.js";
 const INK = [26, 27, 31];
 const GREEN = [0, 255, 0];
 const MAGENTA = [255, 0, 255];
-const shot = (name: string) => new URL(`./.out/shots/${name}.png`, import.meta.url).pathname;
+const shot = (name: string) => fileURLToPath(new URL(`./.out/shots/${name}.png`, import.meta.url));
 
 test("[SEC-5.b][CTX-3.c][TLK-1.d] secret fields and closed frames are painted over, marks stay on top", async ({
   started,
