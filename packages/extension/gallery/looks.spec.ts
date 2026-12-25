@@ -13,6 +13,8 @@ const NAMES = [
   "thinking",
   "listening",
   "listening-start",
+  "conversing",
+  "speaking",
   "approval",
   "plugin",
   "question",
@@ -68,7 +70,7 @@ for (const name of NAMES) {
 }
 
 test("[DSN-1.c] with reduced motion nothing moves", async ({ shared: page }) => {
-  for (const name of ["listening", "draft", "thinking"]) {
+  for (const name of ["listening", "draft", "thinking", "conversing", "speaking"]) {
     await openState(page, name);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   }

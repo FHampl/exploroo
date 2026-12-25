@@ -1,7 +1,7 @@
 /** A desk for unit tests: the real memory and album, and a hub, camera and store that only remember. */
 import type { FromSurface } from "@exploroo/protocol";
 import { Album } from "../album.js";
-import type { Taken } from "../camera.js";
+import type { How, Taken } from "../camera.js";
 import type { Desk } from "../marks.js";
 import { type KeptSession, Memory } from "../memory.js";
 import type { Shot } from "../paint.js";
@@ -62,6 +62,8 @@ export interface TestDesk {
   album: Album;
   /** The tabs a picture was asked of. */
   pictured: number[];
+  /** How each picture was asked for. */
+  hows: How[];
   sent: FromSurface[];
 }
 
@@ -74,7 +76,9 @@ export async function deskWith(session: KeptSession | undefined = twoTabs()): Pr
   memory.change({ session, sites: ["http://a.test"] });
   const sent: FromSurface[] = [];
   const pictured: number[] = [];
-  const shoot = async (tabId: number): Promise<Taken> => {
+  const hows: How[] = [];
+  const shoot = async (tabId: number, how: How = "now"): Promise<Taken> => {
+    hows.push(how);
     pictured.push(tabId);
     return { ok: true, shot: shotOf(tabId) };
   };
@@ -88,5 +92,5 @@ export async function deskWith(session: KeptSession | undefined = twoTabs()): Pr
     frames: { toWindow: async (_at: unknown, box: unknown) => box },
     catchUp: async () => undefined,
   } as unknown as Desk;
-  return { desk, store, memory, album, pictured, sent };
+  return { desk, store, memory, album, pictured, hows, sent };
 }

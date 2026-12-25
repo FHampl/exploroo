@@ -1,11 +1,11 @@
 /** Listening that stays on: where one remark ends, what is not said aloud, and what leaves nothing behind. */
 import { expect, test } from "vitest";
-import { Rig } from "./testing/rig.js";
+import { Rig, SOUND } from "./testing/rig.js";
 
 async function listening(rig: Rig): Promise<string> {
   const id = await rig.begin("voice");
   await rig.receive({ type: "remark", id, phase: "listen" });
-  await rig.receive({ type: "remark", id, phase: "audio", sequence: 0, samples: "AAAAAAAA" });
+  await rig.receive({ type: "remark", id, phase: "audio", sequence: 0, samples: SOUND });
   return id;
 }
 
@@ -37,15 +37,34 @@ test("[TLK-7.a] a held remark is never cut", async () => {
   expect(cuts(rig)).toEqual([]);
 });
 
-test("[TLK-7.c][TLK-7.e] what was heard while listening is answered in writing, and the AI is told it may be mere talk", async () => {
+test("[TLK-7.c][TLK-7.e] what was heard while listening is answered aloud, and the AI is told it may be mere talk", async () => {
   const rig = new Rig();
   await rig.on();
   const id = await listening(rig);
   rig.speech.understand("the total is wrong");
   await end(rig, id);
-  expect(rig.replies("exploroo").map(({ aloud }) => aloud)).not.toContain(true);
-  expect(rig.speaker.said).toEqual([]);
+  expect(rig.replies("exploroo").map(({ aloud }) => aloud)).toContain(true);
+  expect(rig.speaker.said.length).toBeGreaterThan(0);
   expect(rig.ai.prompts[0]?.card).toContain("microphone left open");
+});
+
+test("[TLK-7.c] a reply waits while the person talks on, and is said at the next pause", async () => {
+  const rig = new Rig();
+  await rig.on();
+  const first = await listening(rig);
+  rig.speech.ending = "held";
+  rig.speech.understand("the total is wrong");
+  const second = await listening(rig);
+  expect(rig.speaker.hushes).toBe(1);
+  await end(rig, first);
+  rig.speech.understand("and the button");
+  rig.speech.release("the total is wrong");
+  await rig.time.advance(0);
+  expect(rig.desk).toHaveLength(1);
+  expect(rig.speaker.said).toEqual([]);
+  await end(rig, second);
+  expect(rig.speaker.said.length).toBeGreaterThan(0);
+  expect(rig.speaker.hushes).toBe(1);
 });
 
 test("[TLK-7.d] a quiet stretch is cut and leaves nothing: no words, no draft, no AI", async () => {
@@ -95,4 +114,27 @@ test.each([
   rig.speech.understand(words);
   await end(rig, id);
   expect(rig.ai.prompts).toHaveLength(asked);
+});
+
+test("[TLK-7.d] words made up in silence are nothing, and do not split what is said next", async () => {
+  const rig = new Rig();
+  await rig.on();
+  const id = await rig.begin("voice");
+  const hear = (sequence: number, samples: string) =>
+    rig.receive({ type: "remark", id, phase: "audio", sequence, samples });
+  await rig.receive({ type: "remark", id, phase: "listen" });
+  await hear(0, "AAAAAAAA");
+  rig.speech.understand("Yeah.");
+  await rig.time.advance(3000);
+  expect(cuts(rig)).toEqual([]);
+  await hear(1, SOUND);
+  rig.speech.understand("the label is cut off");
+  await rig.time.advance(2000);
+  expect(cuts(rig)).toEqual([id]);
+  await end(rig, id);
+  const quiet = await rig.begin("voice");
+  await rig.receive({ type: "remark", id: quiet, phase: "listen" });
+  rig.speech.understand("Yeah.");
+  await end(rig, quiet);
+  expect(rig.ai.prompts).toHaveLength(1);
 });

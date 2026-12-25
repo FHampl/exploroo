@@ -28,6 +28,7 @@ node packages/hub/dist/exploroo.js setup
    `packages/extension/dist`.
 3. Open the app you test and press the Exploroo icon. The browser asks once whether Exploroo may see that site.
 4. Press **Start session**. Press **Start listening** (or **Alt+T** in the app) and talk, or type. Click things in the app to mark them.
+   Exploroo answers aloud, and you can talk over it. Say "approve it", "approve everything", "dismiss it" or "next one" when a draft is open.
 
 Issues go to a Markdown file until you choose a tracker. Voice needs one download of 672 MB, offered in the panel.
 `node packages/hub/dist/exploroo.js doctor` checks everything and says how to fix it.

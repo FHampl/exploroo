@@ -1,24 +1,27 @@
 /** Takes remarks as they are made: words, sound, marks. Capture never waits for the AI (SPD-2.a). */
 import type { RemarkMessage } from "@exploroo/protocol";
-import { type Remark, RemarkRecorder } from "../context/remark-recorder.js";
+import { RemarkRecorder } from "../context/remark-recorder.js";
 import type { Heard } from "../ports.js";
 import { inTurn } from "./guard.js";
-import type { KnownRemark } from "./known-remark.js";
+import type { IntakeParts } from "./intake-parts.js";
 import {
   hasNoWords,
-  isOnlyFiller,
+  hear,
+  isEcho,
+  isImagined,
+  isQuiet,
+  isTalking,
   type Live,
   lastWords,
+  lostOf,
+  orderOf,
   type Phase,
   remember,
-  samplesOf,
 } from "./live-remark.js";
 import { safeMark, safePlace, safeSaid, safeTarget, safeWords } from "./mask-intake.js";
 import { Pauses } from "./pauses.js";
 import { Echo } from "./remark-echo.js";
-import type { Finished } from "./remarks.js";
 import type { Shared } from "./shared.js";
-import type { Voice } from "./speak.js";
 import { SAYS } from "./words.js";
 
 /** A remark that stops arriving is ended with what came, so the state never hangs on "listening". */
@@ -26,22 +29,6 @@ const SILENT_MS = 20_000;
 /** After this long the panel says that the words are still being written down. */
 const WRITING_SHOWN_AFTER_MS = 1500;
 const MOST_REMEMBERED = 500;
-
-export interface IntakeParts {
-  voice: Voice;
-  /** Why a remark may not begin here and now, in words for the person. */
-  refusal(begin: Phase<"begin">): string | undefined;
-  rootOf(begin: Phase<"begin">): string;
-  /**
-   * `endedAt` is the surface's time, like the times of steps and errors. `lost` says what the speech engine
-   * did not write down. Gives the remark the words joined.
-   */
-  finished(remark: Remark, root: string, endedAt: number, lost?: "all" | "end"): Finished;
-  /** A remark the hub holds already under this id, from this run or from the one before. */
-  known(id: string): KnownRemark | undefined;
-  /** The remark whose question is open now, if one is. */
-  asked(): string | undefined;
-}
 
 export class RemarkIntake {
   readonly #shared: Shared;
@@ -80,12 +67,18 @@ export class RemarkIntake {
   #more(live: Live, message: Exclude<RemarkMessage, { phase: "begin" }>): void {
     const own = this.#shared.settings().privacy.mask;
     this.#wait(live);
-    if (message.phase === "audio") this.#hear(live, message);
+    if (message.phase === "audio") hear(this.#shared, live, message);
     else if (message.phase === "end") void this.#end(live, message);
     else if (message.phase === "cancel") this.#cancel(live);
     else if (message.phase === "listen") this.#pauses.listen(live, message);
     else if (message.phase === "mark") live.recorder.take({ ...message, mark: safeMark(message.mark, own) });
     else live.recorder.take({ ...message, target: safeTarget(message.target, own) });
+    this.#noteTalking();
+  }
+
+  /** Exploroo says nothing while the person talks (TLK-7.c). */
+  #noteTalking(): void {
+    this.#parts.voice.personTalks([...this.#live.values()].some(isTalking));
   }
 
   /** The session stops. A remark without an end is not a remark yet. One that has ended is kept with what was heard. */
@@ -131,14 +124,15 @@ export class RemarkIntake {
     }
     remember(this.#seen, begin.id, MOST_REMEMBERED);
     this.#live.set(begin.id, live);
+    this.#noteTalking();
     this.#wait(live);
     this.#shared.touch();
   }
 
-  /** Starting to talk stops a reply that is playing (TLK-2.c). The sound goes to the speech engine and nowhere else. */
+  /** Starting to talk stops a reply (TLK-2.c). A remark that only follows another in an open microphone does not (TLK-7.c). */
   #listen(live: Live): boolean {
     const { guard, ports, talk } = this.#shared;
-    this.#parts.voice.hush();
+    if (![...this.#live.values()].some(({ listening }) => listening)) this.#parts.voice.hush();
     const stream = guard.attempt("speech.listen", () =>
       ports.speech.listen((heard) => this.#words(live, heard)),
     );
@@ -158,18 +152,13 @@ export class RemarkIntake {
     });
   }
 
-  #hear(live: Live, { sequence, samples }: Phase<"audio">): void {
-    const { stream } = live;
-    if (!stream || sequence <= live.sequence) return;
-    live.sequence = sequence;
-    this.#shared.guard.attempt("speech.hear", () => stream.hear(samplesOf(samples)));
-  }
-
   /** Words while the person still speaks (TLK-3.b). */
   #words(live: Live, heard: Heard): void {
-    if (this.#live.get(live.begin.id) !== live) return;
+    if (this.#live.get(live.begin.id) !== live || isImagined(live)) return;
     live.recorder.heard(heard);
     if (live.hasEnded || heard.text.trim() === "") return;
+    live.hasWords = true;
+    this.#noteTalking();
     // Said to an open question, so it is the answer (ISS-4.a).
     if (this.#pauses.heard(live, heard.text)) live.root = this.#parts.asked() ?? live.root;
     this.#echo.soFar(live, safeSaid(heard.text, this.#shared.settings().privacy.mask));
@@ -182,6 +171,7 @@ export class RemarkIntake {
     this.#pauses.stop(live);
     live.stopWaiting();
     live.recorder.take(end);
+    this.#noteTalking();
     this.#shared.touch();
     this.#showWaiting(live);
     const last = lastWords(this.#shared, live);
@@ -211,21 +201,24 @@ export class RemarkIntake {
     this.#live.delete(live.begin.id);
     const heard = live.recorder.finish();
     const isEmpty = hasNoWords(heard);
-    if (heard.handsFree && (isEmpty || isOnlyFiller(live, heard))) {
+    const nothing = isQuiet(live, heard) || isEcho(live, heard, this.#parts.voice);
+    if (nothing || (isEmpty && isWhole)) {
       this.#takeBack(live);
+      if (!nothing) this.#echo.nothingSaid(live);
       this.#shared.touch();
       return;
     }
-    if (isEmpty && isWhole) {
-      this.#takeBack(live);
-      this.#echo.nothingSaid(live);
+    const order = isWhole ? orderOf(heard) : undefined;
+    if (order) {
+      this.#echo.ordered(live, heard.words.text);
+      this.#parts.ordered(order, live.begin.id);
       this.#shared.touch();
       return;
     }
     // SEC-5.c: masked here, before the AI, the journal and the draft get the words.
     const remark = { ...heard, words: safeWords(heard.words, this.#shared.settings().privacy.mask) };
-    const lost = isEmpty ? "all" : "end";
-    const { joined, written } = this.#parts.finished(remark, live.root, end.at, isWhole ? undefined : lost);
+    const lost = isWhole ? undefined : lostOf(isEmpty);
+    const { joined, written } = this.#parts.finished(remark, live.root, end.at, lost);
     this.#echo.kept(live, joined, remark.words.text, written);
     if (isWhole) this.#echo.written(live);
     else this.#echo.lost(live, joined, isEmpty);
@@ -236,6 +229,7 @@ export class RemarkIntake {
     live.stopWaiting();
     this.#pauses.stop(live);
     this.#live.delete(live.begin.id);
+    this.#noteTalking();
     const { stream } = live;
     if (stream) this.#shared.guard.attempt("speech.cancel", () => stream.cancel());
     this.#takeBack(live);

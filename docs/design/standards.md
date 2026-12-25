@@ -56,7 +56,16 @@ An error says what happened, what is safe, and what to do next.
 ## Motion
 
 A mark is drawn once in 250 ms and holds still. The red dot breathes only while the microphone is open. A new draft
-slides in from the margin. Nothing else moves, and with reduced motion nothing moves at all.
+slides in from the margin.
+
+A conversation is alive while somebody is in it: the line moves in blue with your voice and in ink while Exploroo talks,
+a new remark or answer rises into place, the sentence being said is underlined as it is said, and the dots of thinking
+take turns. Each stops with what it stands for. Nothing else moves, and with reduced motion nothing moves at all.
+
+## Conversation
+
+Your words are blue and italic, on the right, straight on the paper. Exploroo's stand on the left in a note drawn in ink
+with a tail. Everything stays open and the newest is in view. A draft is a printed card, never a note.
 
 ## Never
 

@@ -1,7 +1,7 @@
-/** Listening left on, with a real AI: small talk makes no draft and two faults make two. Run by hand. */
+/** Listening left on, with a real AI: small talk makes no draft, two faults make two, and “approve it” logs one. By hand. */
 /*
  * `node scripts/live-listening.mjs <ai>`, on the demo app: one tap, then small talk
- * and two faults, a pause between them. Costs a little.
+ * and two faults, a pause between them, then the order to approve. Logs into a fake tracker. Costs a little.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -10,8 +10,10 @@ import { join } from "node:path";
 const SPOKEN = [
   "Okay, let me just have a quick look around here first.",
   "This total is wrong, it does not match the quote.",
-  "And also the delivery instructions label is cut off.",
+  "And do you see this label? I would like the delivery instructions to be easier to read.",
 ].join(" [[slnc 9000]] ");
+/** Long enough for the AI to have drafted and answered both. */
+const ORDER = " [[slnc 22000]] Okay, looks good, approve it.";
 
 const [ai = "claude-code"] = process.argv.slice(2);
 await import("../packages/hub/src/ai/testing/run-ts.mjs");
@@ -31,16 +33,23 @@ const home = await Home.make();
 const demo = await testkit.startDemoApp({ hosts: { shop: "shop.test", billing: "billing.test" } });
 const recording = join(home.folder, "test", "spoken.wav");
 const format = ["--file-format=WAVE", "--data-format=LEI16@16000"];
-execFileSync("/usr/bin/say", ["-v", "Samantha", ...format, "-o", recording, SPOKEN]);
+execFileSync("/usr/bin/say", ["-v", "Samantha", ...format, "-o", recording, SPOKEN + ORDER]);
 const desk = new Desk(home, demo, { args: microphone(join(home.folder, "test", "voice.wav"), recording) });
 await linkVoice(home);
 await home.command("setup", "--yes", "--profile", desk.profile);
-await home.write({ ai, sites: [{ origin: demo.shop }], destinations: { tracker: home.tracker() } });
+await home.write({
+  ai,
+  sites: [{ origin: demo.shop }],
+  destination: "tracker",
+  destinations: { tracker: home.tracker() },
+});
 
 const problems = [];
+let failed = async () => {};
 try {
   const tester = await desk.start("new-order.html");
   const { panel, app } = tester;
+  failed = () => panel.screenshot({ path: join(pictures, "failed.png") });
   const heard = (words) => panel.getByText(words).first().waitFor({ timeout: 60_000 });
   await app.setViewportSize({ width: 1000, height: 800 });
   await tester.button("Start listening").click();
@@ -52,16 +61,17 @@ try {
   await app.screenshot({ path: join(pictures, "pointing.png") });
   await tester.setPointing(false);
   await panel.screenshot({ path: join(pictures, "listening.png") });
-  await heard(/cut off/i);
-  await panel.waitForTimeout(30_000);
-  await panel.screenshot({ path: join(pictures, "end.png"), fullPage: true });
+  await heard(/easier to read/i);
+  await panel.locator(".saying").first().waitFor({ timeout: 30_000 });
+  await panel.screenshot({ path: join(pictures, "speaking.png") });
+  await heard(/^Logged\. It is in/);
+  await panel.screenshot({ path: join(pictures, "approved.png") });
   await tester.button("Stop listening").click();
-  await panel.waitForTimeout(5000);
-  await panel.getByText(/^Earlier, /).click();
   const said = await panel.getByRole("main").innerText();
   console.log(said.split("Page, elements and errors")[0]);
 } catch (error) {
-  problems.push(String(error).split("\n")[0]);
+  problems.push(String(error).split("\n").slice(0, 6).join(" "));
+  await failed();
 } finally {
   const [journal] = home.files("data/pending").filter(({ path }) => path.endsWith("journal.jsonl"));
   const drafts = new Map();
@@ -76,7 +86,7 @@ try {
       `\n${kind ?? text.kind}: ${text.title}\n  happened: ${text.happened}\n  marks: ${marks.join(", ") || "none"}`,
     );
   }
-  console.log(`\ndrafts: ${drafts.size}`);
+  console.log(`\nstill waiting: ${drafts.size}, in the tracker: ${home.tracked.length}`);
   for (const problem of problems) console.log(`! ${problem}`);
   await desk.close();
 }

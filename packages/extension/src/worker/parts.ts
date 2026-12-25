@@ -14,6 +14,7 @@ import { Camera, type InFront, REASONS } from "./camera.js";
 import { catchUp } from "./catch-up.js";
 import { COLOURS } from "./colours.js";
 import { Decisions } from "./decisions.js";
+import { Floor } from "./floor.js";
 import { Frames } from "./frames.js";
 import { FromPages } from "./from-page.js";
 import { HubLine } from "./hub-line.js";
@@ -29,6 +30,7 @@ import { Session, type SessionParts } from "./session.js";
 import type { Store } from "./shelf.js";
 import { PageTeller, pageIn, pageStateOf, presentFor } from "./show.js";
 import { originOf } from "./sites.js";
+import { SpokenOrders } from "./spoken-orders.js";
 import { Talk } from "./talk.js";
 import { type SayMessage, Voice } from "./voice.js";
 import { WelcomeTab } from "./welcome-tab.js";
@@ -62,9 +64,15 @@ export class Parts {
   readonly requests: Requests;
   readonly microphone: Microphone;
   readonly welcome = new WelcomeTab();
+  readonly #floor = new Floor({
+    speaking: (on) => this.microphone.speaking(on),
+    show: (text) => this.panels.saying(text),
+  });
   readonly voice = new Voice({
     tts: chrome.tts,
     isMuted: IS_MUTED,
+    isTalking: () => this.#floor.isTalking(),
+    saying: (text) => this.#floor.saying(text),
     // biome-ignore lint/suspicious/noConsole: the only place that can say why a reply was silent
     log: (problem) => console.warn(problem),
   });
@@ -79,6 +87,11 @@ export class Parts {
   readonly #decisions = new Decisions({
     send: (decision) => this.hub.send(decision),
     tell: (reply) => this.panels.say(reply),
+  });
+  readonly orders = new SpokenOrders({
+    tabs: chrome.tabs,
+    show: (order) => this.panels.order(order, this.memory.now.session?.currentTab),
+    send: (decision) => this.hub.send(decision),
   });
   readonly #pageTeller = new PageTeller();
   /** The last state of the hub. Only shown, never decided from. */
@@ -124,6 +137,7 @@ export class Parts {
       audio: (key, sequence, samples) => this.talk.audio(key, sequence, samples),
       heard: (key) => this.talk.heard(key),
       level: (key, level) => this.talk.level(key, level),
+      interrupted: () => this.voice.hush(),
     });
     this.requests = new Requests({
       isOurs: async (tabId) => {
@@ -139,7 +153,10 @@ export class Parts {
       microphone: this.microphone,
       voice: this.voice,
       askForMicrophone,
-      level: (level: number) => this.panels.level(level),
+      level: (level: number) => {
+        this.#floor.level(level);
+        this.panels.level(level);
+      },
     };
     this.talk = new Talk(talking);
     const language = () => this.#told?.overview.voice.language ?? "en";
@@ -186,6 +203,7 @@ export class Parts {
       if (this.memory.now.session) this.memory.change({ pointing: message.on });
     } else if (message.type === "typing") this.#after.typing(message.on, beside);
     else if (message.type === "remove-mark") this.#marks.remove(message.number);
+    else if (message.type === "hush") this.voice.hush();
     else if (message.type === "clear-marks") void this.#after.clear();
     else this.hub.again();
   }
@@ -202,22 +220,23 @@ export class Parts {
     this.hub.send(decision);
   }
 
-  /** A sentence may still be on its way when the person begins to talk or stops the session. */
+  /** A sentence may still be on its way when the person holds the key to talk or stops the session. */
   #say(message: SayMessage): void {
     const { session, capture } = this.memory.now;
-    if (session && capture?.mode !== "voice") void this.voice.say(message);
+    if (session && (capture?.mode !== "voice" || capture.handsFree)) void this.voice.say(message);
   }
 
   #hear(message: FromHub): void {
     if (message.type === "need") void this.#needs.answer(message);
     else if (message.type === "say") this.#say(message);
     else if (message.type === "hush") this.voice.hush();
+    else if (message.type === "order") void this.orders.take(message);
     else if (message.type === "cut") void this.talk.cut(message.remarkId);
     else this.#share(message);
   }
 
   /** What the panels show too. */
-  #share(message: Exclude<FromHub, { type: "need" | "say" | "hush" | "cut" }>): void {
+  #share(message: Exclude<FromHub, { type: "need" | "say" | "hush" | "cut" | "order" }>): void {
     if (message.type === "state") {
       this.#told = message;
       void this.session.heard(message);

@@ -88,3 +88,15 @@ test("[TLK-7.a] a tap keeps listening, and a cut begins the next remark on the s
   await talk.stop("send");
   expect(sent.at(-1)).toMatchObject({ phase: "end", id: next });
 });
+
+test("[CTX-3.a] while listening each remark gets a picture taken after its words, not the one from its start", async () => {
+  const { talk, memory, hows, pictured } = await rig();
+  await talk.start();
+  await talk.latch();
+  hows.length = 0;
+  await talk.cut(memory.now.capture?.key ?? "");
+  expect(hows).toEqual(["now"]);
+  await talk.stop("send");
+  expect(hows).toEqual(["now", "now"]);
+  expect(pictured).toHaveLength(3);
+});

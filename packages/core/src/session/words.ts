@@ -31,6 +31,23 @@ export const SAYS = {
     unwritten:
       "The speech on this device could not write down this remark. What you pointed at and the page as it was are kept. Your AI is told to ask you what you said.",
   },
+  /** None of these holds an order, or the person saying it next would count as an echo. */
+  order: {
+    nothing: "No draft is waiting for you.",
+    onlyOne: "There is only this draft.",
+    notDone: "The panel did not answer, so nothing was approved or dismissed.",
+    passed: {
+      "page-sound":
+        "A page is playing sound, so I cannot be sure that was you. Nothing was done. Press the button instead.",
+      "not-shown": "No draft was open when you said that, so nothing was done. Open one and say it again.",
+      changed: "The draft changed while you were talking, so nothing was done. Look at it and say it again.",
+      "not-ready": "This draft cannot be approved right now, so nothing was done.",
+    },
+    approved: (amount: number, place: string) =>
+      amount === 1 ? `Logged. It is in ${short(place)}.` : `Logged. ${amount} issues are in ${short(place)}.`,
+    failed: (problem: string) => `It was not logged. ${short(problem, 200)}`,
+    dismissed: "Dismissed.",
+  },
   picture: {
     notKept: "Your remark is kept and is drafted without the picture.",
     late: "The picture could not be stored in time.",

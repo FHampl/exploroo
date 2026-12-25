@@ -48,14 +48,14 @@ function leaveDesk(store: Store): void {
 const MOST_AT_ONCE = 50;
 
 /** Each approval names the fingerprint of the draft exactly as it was shown. One that has just changed holds it back. */
-export function approve(store: Store, shown: readonly Draft[]): void {
+export function approve(store: Store, shown: readonly Draft[], isSpoken = false): void {
   const drafts = shown.slice(0, MOST_AT_ONCE).map(({ id, fingerprint }) => ({ id, fingerprint }));
   if (drafts.length === 0 || drafts.some(({ id }) => store.held.value.has(id))) return;
   batch(() => {
     if (
       decide(
         store,
-        { action: "approve", drafts },
+        { action: "approve", drafts, ...(isSpoken && { spoken: true as const }) },
         drafts.map(({ id }) => id),
       )
     )
@@ -63,10 +63,11 @@ export function approve(store: Store, shown: readonly Draft[]): void {
   });
 }
 
-export function dismiss(store: Store, draftIds: string[]): void {
+export function dismiss(store: Store, draftIds: string[], isSpoken = false): void {
   if (draftIds.length === 0) return;
+  const spoken = isSpoken && { spoken: true as const };
   batch(() => {
-    if (decide(store, { action: "dismiss", draftIds }, draftIds)) leaveDesk(store);
+    if (decide(store, { action: "dismiss", draftIds, ...spoken }, draftIds)) leaveDesk(store);
   });
 }
 

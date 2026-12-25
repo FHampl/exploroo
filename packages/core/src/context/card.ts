@@ -177,7 +177,7 @@ function noteRows({ notes = [] }: CardInput, facts: Facts, limits: Limits): stri
 
 /** The AI must know that not all of it was meant for it (TLK-7.e). */
 const LISTENING =
-  "Heard with the microphone left open. If it holds nothing to log, such as thinking aloud or talk to someone else, draft nothing and reply in a few words.";
+  "Heard with the microphone left open. A wish or a complaint in it is something to log, however casually it is said, also beside a question to you. If it holds none, such as thinking aloud or talk to someone else, draft nothing and answer like a colleague, in a few words.";
 
 function render(input: CardInput, facts: Facts, limits: Limits): string {
   const { remark, question } = input;

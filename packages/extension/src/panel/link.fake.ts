@@ -60,6 +60,7 @@ export interface FakePanel {
   page(value: PageInfo | undefined, reach?: PageReach): void;
   capture(value: Capture | undefined): void;
   level(value: number): void;
+  saying(value: string | undefined): void;
 }
 
 type Note = (name: string) => (detail?: unknown) => void;
@@ -96,6 +97,7 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
   const tab = tabTeller();
   const pointing = teller(false);
   const level = teller(0);
+  const saying = teller<string | undefined>(undefined);
   const capture = teller<Capture | undefined>(undefined);
   const hearers = new Set<(message: FromHub) => void>();
   const note =
@@ -134,6 +136,11 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
       capture.tell(undefined);
     },
     onLevel: level.on,
+    onSaying: saying.on,
+    hush() {
+      note("hush")();
+      saying.tell(undefined);
+    },
     openLink: note("open"),
     openShortcuts: () => note("shortcuts")(),
     reconnect: () => note("reconnect")(),
@@ -155,5 +162,6 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
     page: tab.tell,
     capture: capture.tell,
     level: level.tell,
+    saying: saying.tell,
   };
 }

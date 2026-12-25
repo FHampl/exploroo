@@ -1,5 +1,5 @@
 /** The open panels, one for each window. Decisions, approvals and the session's start are taken from here only. */
-import type { FromHub } from "@exploroo/protocol";
+import type { FromHub, OrderMessage } from "@exploroo/protocol";
 import type { AnswerTo, StartResult, TalkResult } from "../panel/link.js";
 import type { FromPanel, PanelTab, ToPanel } from "./panel-line.js";
 
@@ -73,6 +73,20 @@ export class Panels {
   /** Many a second and worth nothing a moment later, so not kept like the rest. */
   level(level: number): void {
     for (const { port } of this.#panels) port.postMessage({ type: "level", level } satisfies ToPanel);
+  }
+
+  saying(text: string | undefined): void {
+    const message: ToPanel = { type: "saying", ...(text !== undefined && { text }) };
+    for (const { port } of this.#panels) port.postMessage(message);
+  }
+
+  /** To one panel only: the one beside this tab, or the only one there is. False when there is none. */
+  order(message: OrderMessage, tabId: number | undefined): boolean {
+    const all = [...this.#panels];
+    const panel = all.find(({ beside }) => beside !== undefined && beside === tabId) ?? all[0];
+    if (!panel || (panel.beside !== tabId && all.length > 1)) return false;
+    panel.port.postMessage({ type: "hub", message } satisfies ToPanel);
+    return true;
   }
 
   /** Tells every panel what has changed for it. */

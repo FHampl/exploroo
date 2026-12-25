@@ -86,12 +86,17 @@ const decision = <A extends string, S extends z.ZodRawShape>(action: A, shape: S
 
 const Approved = z.strictObject({ id: Id, fingerprint: z.string() });
 
-/** Made by a click or a key press in the panel, never by the tested page or the AI. */
+/** The person said it aloud, so the outcome is said too. */
+const spoken = z.literal(true).optional();
+
+/** Made in the panel by a click, a key press or a spoken order, never by the tested page or the AI. */
 export const Decision = z.discriminatedUnion("action", [
-  decision("approve", { drafts: z.array(Approved).min(1).max(50) }),
+  decision("approve", { drafts: z.array(Approved).min(1).max(50), spoken }),
   decision("edit", { draftId: Id, text: DraftText }),
   decision("merge", { draftIds: z.array(Id).min(2).max(10) }),
-  decision("dismiss", { draftIds: z.array(Id).min(1).max(50) }),
+  /** A spoken order that was not carried out, and why. The person is told, and nothing has happened. */
+  decision("pass", { why: z.enum(["page-sound", "not-shown", "changed", "not-ready"]) }),
+  decision("dismiss", { draftIds: z.array(Id).min(1).max(50), spoken }),
   decision("answer", { askId: Id, allow: z.boolean() }),
   decision("change", { changes: z.array(SettingChange).min(1).max(20) }),
   decision("undo", { changeId: Id }),

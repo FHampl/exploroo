@@ -127,9 +127,20 @@ export const Hush = z.strictObject({ type: z.literal("hush") });
 /** A pause while listening: end this remark now, and go on listening under a new one. */
 export const Cut = z.strictObject({ type: z.literal("cut"), remarkId: z.string() });
 
-export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need, Say, Hush, Cut]);
+/**
+ * The person has spoken an order. `saidId` is the reply with their words: the order is about what the panel showed when
+ * those words began. The panel answers an approval with a decision of its own, so nothing is approved without one.
+ */
+export const Order = z.strictObject({
+  type: z.literal("order"),
+  order: z.enum(["approve", "approve-all", "dismiss", "next", "previous"]),
+  saidId: z.string(),
+});
+
+export const FromHub = z.union([State, Reply, DraftMessage, Ask, Need, Say, Hush, Cut, Order]);
 export type FromHub = z.infer<typeof FromHub>;
 export type StateMessage = z.infer<typeof State>;
 export type ReplyMessage = z.infer<typeof Reply>;
 export type AskMessage = z.infer<typeof Ask>;
 export type NeedMessage = z.infer<typeof Need>;
+export type OrderMessage = z.infer<typeof Order>;

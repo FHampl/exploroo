@@ -114,8 +114,8 @@ export const SESSION_WORDS = {
     title: "Your first remark",
     steps: [
       "Press Start listening below and talk. Press it again to stop.",
-      "While you talk, click the thing you mean. It gets a number.",
-      "Let go. The draft appears here.",
+      "To mark the thing you mean, turn Point on and click it. It gets a number.",
+      "Pause. The draft appears here, and you can approve it by saying “approve it”.",
     ],
     typing: "Prefer typing? Press Point, click the thing, and write.",
     promise: "Nothing is logged until you approve it.",
@@ -130,7 +130,7 @@ export const SESSION_WORDS = {
       amount > 1
         ? `Your AI is reading ${amount} remarks. Keep testing.`
         : "Your AI is reading the remark. Keep testing.",
-    earlier: (amount: number) => `Earlier, ${count(amount, "remark")}`,
+    latest: "Go to the latest",
     retry: "Try again",
     forget: "Throw it away",
     undo: "Undo",
@@ -149,10 +149,17 @@ export const SESSION_WORDS = {
     throwAway: "Throw away",
   },
 
+  presence: {
+    ready: "Listening. Say what you see, then pause. Clicks work as usual; turn Point on to mark.",
+    pointing: "Listening. Click the thing you mean and say what you see, then pause.",
+    speaking: "Exploroo is talking.",
+    speakingOver: "Exploroo is talking. Speak up to interrupt it.",
+    skip: "Skip",
+  },
+
   input: {
     start: "Start listening",
     stop: "Stop listening",
-    handsFree: "Each pause sends what you said. Clicks work as usual; turn Point on to mark.",
     listening: "Listening",
     release: "release to send",
     remark: "Type a remark",

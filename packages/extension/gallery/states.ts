@@ -1,13 +1,10 @@
 /** Every state of the panel worth a look, each as the messages that lead to it. */
-import type { FromHub } from "@exploroo/protocol";
-import type { FakePanel } from "../src/panel/link.fake.js";
-import type { Store } from "../src/panel/store.js";
 import { ATTACKS } from "./attacks.js";
 import * as made from "./fixtures.js";
 import { MAIL, PAGE, QUOTE, TOTAL } from "./fixtures.js";
+import { andThen, on, type Scene } from "./scene.js";
+import { conversing, listening } from "./talking.js";
 import { broken, signedOut, unenforced } from "./troubles.js";
-
-type Scene = (panel: FakePanel, store: Store) => void;
 
 const LONG =
   `The ${"very ".repeat(18)}long title of a draft about Donaudampfschifffahrtsgesellschaftskapitänskajüte`.slice(
@@ -15,22 +12,6 @@ const LONG =
     200,
   );
 const { state, overview, reply, says, totalDraft, labelDraft, saveDraft, totalTalk } = made;
-
-/** A connected panel on the order desk, told these messages. */
-const on =
-  (...messages: FromHub[]): Scene =>
-  (panel) => {
-    panel.page(PAGE);
-    panel.status("connected");
-    panel.say(...messages);
-  };
-
-const then =
-  (first: Scene, next: Scene): Scene =>
-  (panel, store) => {
-    first(panel, store);
-    next(panel, store);
-  };
 
 const three = on(
   state("waiting", { steps: 14, waiting: 3 }),
@@ -129,18 +110,12 @@ const many = on(
   ),
 );
 
-const typing: Scene = then(three, (panel, store) => {
+const typing: Scene = andThen(three, (panel, store) => {
   store.typed.value = "The label is fine, the total ";
   store.caret.at = store.typed.value.length;
   panel.host.setPointing(true);
   panel.capture({ mode: "text", startedAt: Date.now(), marks: [TOTAL, QUOTE], hearing: false });
 });
-
-const listening = (marks: (typeof TOTAL)[], hearing: boolean, words?: string): Scene =>
-  then(on(state("listening", { steps: 14 })), (panel) => {
-    panel.capture({ mode: "voice", remarkId: "live", startedAt: Date.now() - 4200, marks, hearing });
-    if (words) panel.say(reply("live-words", "you", words, { remarkId: "live", final: false }));
-  });
 
 const longDraft = totalDraft({
   words: [{ text: `${LONG} [1]`, spoken: false, marks: [TOTAL] }],
@@ -159,7 +134,7 @@ export const STATES: Record<string, Scene> = {
   off: on(state("off", {}, overview(emptyDisk))),
   "off-new-site": on(state("off", {}, overview({ ...emptyDisk, sites: [] }))),
   "off-drafts": on(state("off"), ...says(labelDraft(), saveDraft()), ...[]),
-  "off-refused": then(on(state("off", {}, overview(emptyDisk))), (_, store) => {
+  "off-refused": andThen(on(state("off", {}, overview(emptyDisk))), (_, store) => {
     store.notice.value =
       "Chrome did not get your permission for this site, so nothing started. Press Start session to be asked again.";
   }),
@@ -171,20 +146,24 @@ export const STATES: Record<string, Scene> = {
   ),
   listening: listening([TOTAL, QUOTE], true, "This total [1] does not match the quote [2]"),
   "listening-start": listening([], false),
+  conversing: conversing(true),
+  speaking: andThen(conversing(false), (panel) =>
+    panel.saying("They differ by 30.00, which is exactly the delivery line."),
+  ),
   approval: approval,
   plugin: plugin,
   question: question,
-  logged: then(logged, (_, store) => {
+  logged: andThen(logged, (_, store) => {
     store.selectedId.value = undefined;
   }),
   typing: typing,
-  correcting: then(typing, (_, store) => {
+  correcting: andThen(typing, (_, store) => {
     store.correctingId.value = "total";
   }),
-  editing: then(three, (_, store) => {
+  editing: andThen(three, (_, store) => {
     store.editingId.value = "total";
   }),
-  choosing: then(three, (_, store) => {
+  choosing: andThen(three, (_, store) => {
     store.selectedId.value = undefined;
     store.chosen.value = new Set(["total", "save"]);
   }),
@@ -211,12 +190,12 @@ export const STATES: Record<string, Scene> = {
   unhealthy: on(state("on", { steps: 4 }, broken), ...totalTalk),
   connecting: () => {},
   "hub-missing": (panel) => panel.status("hub-missing"),
-  lost: then(three, (panel) => panel.status("lost")),
+  lost: andThen(three, (panel) => panel.status("lost")),
   "first-here": on(
     state("waiting", { steps: 14, waiting: 2 }),
     ...says(totalDraft({ firstHere: true }), labelDraft()),
   ),
-  "first-in-list": then(
+  "first-in-list": andThen(
     on(
       state("waiting", { steps: 14, waiting: 3 }),
       ...says(labelDraft(), saveDraft(), totalDraft({ firstHere: true })),
@@ -225,19 +204,19 @@ export const STATES: Record<string, Scene> = {
       store.selectedId.value = undefined;
     },
   ),
-  outside: then(three, (panel) => panel.page(MAIL, "addable")),
-  "outside-tab": then(on(state("on", { steps: 1 })), (panel) => panel.page(PAGE, "addable")),
-  "outside-hidden": then(on(state("on", { steps: 1 })), (panel) => panel.page(undefined, "needs-icon")),
-  "outside-nothing": then(on(state("on", { steps: 1 })), (panel) => panel.page(undefined)),
-  "off-hidden": then(on(state("off")), (panel) => panel.page(undefined, "needs-icon")),
+  outside: andThen(three, (panel) => panel.page(MAIL, "addable")),
+  "outside-tab": andThen(on(state("on", { steps: 1 })), (panel) => panel.page(PAGE, "addable")),
+  "outside-hidden": andThen(on(state("on", { steps: 1 })), (panel) => panel.page(undefined, "needs-icon")),
+  "outside-nothing": andThen(on(state("on", { steps: 1 })), (panel) => panel.page(undefined)),
+  "off-hidden": andThen(on(state("off")), (panel) => panel.page(undefined, "needs-icon")),
   "off-signed-out": on(state("off", {}, signedOut)),
-  "settings-signed-out": then(on(state("on", {}, signedOut)), (_, store) => {
+  "settings-signed-out": andThen(on(state("on", {}, signedOut)), (_, store) => {
     store.screen.value = "settings";
   }),
-  settings: then(three, (_, store) => {
+  settings: andThen(three, (_, store) => {
     store.screen.value = "settings";
   }),
-  "settings-changed": then(approval, (panel, store) => {
+  "settings-changed": andThen(approval, (panel, store) => {
     panel.say(
       state("on", {}, { ...unenforced, voice: { ...overview().voice, installing: 0.42 }, sites: [] }),
     );

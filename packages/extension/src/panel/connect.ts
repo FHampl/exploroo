@@ -124,20 +124,23 @@ function watchTyping(line: Line): { isOver(): void } {
 
 const newId = () => crypto.randomUUID();
 
-/** What the worker says about the line, the point switch and how loud it is. */
-function stateTeller(
-  status: Teller<LinkStatus>,
-  pointing: Teller<boolean>,
-  level: Teller<number>,
-): (message: Extract<ToPanel, { type: "status" | "pointing" | "level" }>) => void {
-  return (message) => {
-    if (message.type === "status") status.tell(message.status);
-    else if (message.type === "pointing") pointing.tell(message.on);
-    else level.tell(message.level);
+/** What the worker says about the line, the point switch, how loud it is and what is said aloud. */
+function presence() {
+  const status = teller<LinkStatus>("connecting");
+  const pointing = teller(false);
+  const level = teller(0);
+  const saying = teller<string | undefined>(undefined);
+  return {
+    onStatus: status.on,
+    host: { onPointing: pointing.on, onLevel: level.on, onSaying: saying.on },
+    take(message: Extract<ToPanel, { type: "status" | "pointing" | "level" | "saying" }>): void {
+      if (message.type === "status") status.tell(message.status);
+      else if (message.type === "pointing") pointing.tell(message.on);
+      else if (message.type === "level") level.tell(message.level);
+      else saying.tell(message.text);
+    },
   };
 }
-
-type Teller<T> = ReturnType<typeof teller<T>>;
 
 /** Only a web or file address is opened. */
 function openLink(address: string): void {
@@ -146,20 +149,18 @@ function openLink(address: string): void {
 }
 
 export function connect(): { link: HubLink; host: PanelHost } {
-  const status = teller<LinkStatus>("connecting");
+  const present = presence();
   const page = teller<PageInfo | undefined>(undefined);
   // Until the worker has answered, or the panel would open with a warning.
   const reach = teller<PageReach>("inside");
-  const pointing = teller(false);
-  const level = teller(0);
   const capture = teller<Capture | undefined>(undefined);
   const hearers = new Set<Parameters<HubLink["onMessage"]>[0]>();
   let here: PanelPage | undefined;
   let isTalking = false;
 
-  const takePage = ({ page: now, reach: present }: PanelTab) => {
+  const takePage = ({ page: now, reach: reached }: PanelTab) => {
     here = now;
-    reach.tell(present);
+    reach.tell(reached);
     page.tell(now?.info);
   };
 
@@ -168,12 +169,11 @@ export function connect(): { link: HubLink; host: PanelHost } {
     capture.tell(now);
   };
 
-  const takeState = stateTeller(status, pointing, level);
   const line = new Line((message) => {
     if (message.type === "hub") for (const hear of hearers) hear(message.message);
     else if (message.type === "capture") takeCapture(message.capture);
     else if (message.type === "page") takePage(message);
-    else takeState(message);
+    else present.take(message);
   });
 
   const typing = watchTyping(line);
@@ -202,9 +202,10 @@ export function connect(): { link: HubLink; host: PanelHost } {
         hearers.add(listener);
         return () => void hearers.delete(listener);
       },
-      onStatus: status.on,
+      onStatus: present.onStatus,
     },
     host: {
+      ...present.host,
       startSession,
       stopSession: () => line.tell({ type: "stop" }),
       setPointing: (on) => line.tell({ type: "point", on }),
@@ -216,13 +217,12 @@ export function connect(): { link: HubLink; host: PanelHost } {
         line.tell({ type: "clear-marks" });
       },
       keepListening: () => line.tell({ type: "latch" }),
-      onLevel: level.on,
+      hush: () => line.tell({ type: "hush" }),
       openLink,
       openShortcuts: () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }),
       reconnect: () => line.tell({ type: "reconnect" }),
       onPage: page.on,
       onReach: reach.on,
-      onPointing: pointing.on,
       onCapture: capture.on,
     },
   };

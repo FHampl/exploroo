@@ -4,7 +4,7 @@ export const RATE = 16_000;
 /** A tenth of a second. Small enough for words to appear while they are spoken. */
 export const PIECE = 1600;
 /** Quieter than this is a silent room. */
-const HEARD_FROM = 0.01;
+export const HEARD_FROM = 0.01;
 const LOUD = 0.15;
 
 /** Values beyond the range are cut off, not wrapped around. */
@@ -24,18 +24,19 @@ export function toBase64(samples: Int16Array): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function isHeard(samples: Float32Array): boolean {
+/** The middle strength of the sound: 0 is nothing at all, a raised voice is about 0.15. */
+export function loudnessOf(samples: Float32Array): number {
   let sum = 0;
   for (const sample of samples) sum += sample * sample;
-  return samples.length > 0 && Math.sqrt(sum / samples.length) >= HEARD_FROM;
+  return samples.length > 0 ? Math.sqrt(sum / samples.length) : 0;
 }
+
+export const isHeard = (samples: Float32Array) => loudnessOf(samples) >= HEARD_FROM;
 
 /** How loud a piece is, from 0 for a silent room to 1 for a raised voice. Only for the wave in the panel. */
 export function loudness(samples: Float32Array): number {
-  let sum = 0;
-  for (const sample of samples) sum += sample * sample;
-  const rms = samples.length > 0 ? Math.sqrt(sum / samples.length) : 0;
-  return rms < HEARD_FROM ? 0 : Math.min(1, Math.sqrt(rms / LOUD));
+  const strength = loudnessOf(samples);
+  return strength < HEARD_FROM ? 0 : Math.min(1, Math.sqrt(strength / LOUD));
 }
 
 /** Silence in pieces, for the time between the press and the first sound. The marks are timed from the press. */

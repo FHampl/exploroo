@@ -129,7 +129,7 @@ Exploroo holds no code for any tracker. A new tracker needs a connector and a fi
 A draft holds a type (bug, improvement or question), a title, what happened, what you expected, the steps taken from the path, the page and element, the evidence, and your original words. A template lays these out as text, and a mapping per destination says which field of the connector’s tool takes what.
 - The AI hands in a draft. It appears in the panel beside your original words.
 - If the draft would be unusable without an answer, the AI asks one question first.
-- You approve one draft, several or all. You can edit first, or dismiss.
+- You approve one draft, several or all, by pressing or by saying it. You can edit first, or dismiss.
 - The delivery hook fires. The hub fills the tool’s fields from the approved text, and the policy gate lets through the one call that carries exactly those fields.
 - The panel shows the link or the file. The evidence now lives with the issue, and the hub deletes its own copy.
 A failed call leaves the draft in the panel with the reason. A call that went out is never repeated by the hub itself, so one approval cannot become two issues. Turning approval off is possible per destination, and only you can do it.
@@ -159,7 +159,7 @@ Everything adjustable lives in one settings file, and the AI may propose any cha
 
 - Two scopes. Your own file, `~/.config/exploroo/settings.json` on macOS, or the same file under your AppData folder on Windows, applies everywhere. A project file, `.exploroo/settings.json` in the repository, is shared with the team. A project file is not trusted until you trust that folder, and it can narrow your settings but never widen them.
 - One schema. The file is JSON with a published schema. Every change is validated, recorded in a short history and can be undone.
-- Approval is yours alone. You approve a guarded change with a click or a key press in the panel. The tested page cannot reach the panel, and the AI has no tool that approves.
+- Approval is yours alone. You approve a guarded change with a click or a key press in the panel. A draft can also be approved by saying so while it is open: the hub knows the order by its words, never through the AI, and the panel answers with the same decision a click makes (`docs/decisions/0008-approving-by-voice.md`). The tested page cannot reach the panel, an order is refused while a tab plays sound, and the AI has no tool that approves.
 A plug-in is an MCP server that runs in its own process. Its entry in the settings file lists its grants: what the hub may send it, and which of its tools the hub may call.
 When the AI writes a plug-in, the code goes into a holding folder and nothing runs. You see the code and the grants it asks for, and your approval installs it.
 A code plug-in is a program with your rights. The hub controls what it hands to the plug-in, not what the program does by itself, and the approval card says so. Most customization does not need one, because a connector and a field mapping cover a new tracker without any code.

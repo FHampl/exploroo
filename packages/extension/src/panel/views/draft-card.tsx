@@ -6,7 +6,7 @@ import { approve, dismiss } from "../actions.js";
 import { changedParts } from "../late-change.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
-import { canAct, type Store } from "../store.js";
+import { canAct, isHandsFree, type Store } from "../store.js";
 import { WORDS } from "../words.js";
 import { Attached, Evidence } from "./draft-evidence.js";
 import { FirstPreview } from "./first-preview.js";
@@ -91,6 +91,7 @@ function Buttons({ draft }: { draft: Draft }) {
         </button>
       </div>
       <p class="note">{isBusy ? say.saving : say.goesTo(draft.destination.label)}</p>
+      {isHandsFree(store) && draft.status === "waiting" && <p class="note">{say.orSay}</p>}
     </>
   );
 }

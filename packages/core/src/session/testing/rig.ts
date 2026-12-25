@@ -22,6 +22,9 @@ import { FakeTime, settle } from "./time.js";
 
 export { ALL, Disk, NO_PICTURES, pictureFor, SETTINGS, SHOP } from "./fixtures.js";
 
+/** Loud samples, as a voice gives them. */
+export const SOUND = "/3//f/9/";
+
 type Said = { id?: string; about?: { kind: "ask" | "draft"; id: string }; marks?: Mark[]; origin?: string };
 type PlainDecision = Decision extends infer D ? (D extends Decision ? Omit<D, "type"> : never) : never;
 

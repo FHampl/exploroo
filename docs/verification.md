@@ -58,7 +58,7 @@ a cut-off label. One tap, Point on for one click on the total and off again.
 
 | Criteria | Shown by |
 |---|---|
-| TLK-7.a TLK-7.c TLK-7.d | L and E: each sentence became its own remark, the quiet between them left nothing, no reply was said aloud |
+| TLK-7.a TLK-7.d | L and E: each sentence became its own remark, the quiet between them left nothing |
 | TLK-7.e | L: the small talk got "Sure, take your time." and no draft. Each fault got one draft |
 | TLK-7.b | E followed a link while listening and the app moved. L marked the total only while Point was on. Escape staying the app's is a unit test |
 | TLK-7.f | L: the screenshot shows the line moving with the recording. The panel gallery shows it flat in quiet and still with reduced motion |
@@ -70,6 +70,27 @@ The talk button then became a plain switch, and run L was repeated twice on it w
 a quiet stretch was heard as "A" and got a written reply but no draft. Such stray letters are now dropped. The listening
 test failed once in a full run, most likely for this reason, and passed 14 times after. A picture test failed twice on
 a busy computer because "the page kept moving", and passed 39 of 40 when repeated: open.
+
+## A real conversation
+
+Run L again, now with the end "Okay, looks good, approve it." and a last remark said while Exploroo was still talking.
+E has a second listening test, by voice alone. Both use recordings of a synthetic voice, and Exploroo's own voice was
+muted.
+
+| Criteria | Shown by |
+|---|---|
+| TLK-7.c | L and E: replies were said aloud and the next words were heard. Talking over it, and its own echo, are unit tests with made-up sound only |
+| TLK-8.a TLK-8.c | L and E: "approve it" sent the open draft to a stand-in tracker or a file without a press, and "Logged. It is in …" came only after it was there |
+| TLK-8.b TLK-8.d | Unit tests of the words, of the refusal while a tab plays sound, and of a draft that changed. In L the three other remarks stayed remarks |
+| TLK-9.a TLK-9.b | L: the pictures show the whole conversation open and words appearing beside the microphone. The panel gallery shows scrolling back |
+
+Eight synthetic voices, each heard twice, gave "approve it" 16 of 16 and "approve everything" 14 of 16, the misses
+with a Czech voice. "Approve all" was written as "Approval" in 6 of 16 and is then a remark, so the docs suggest
+"approve everything".
+
+Found on the way: silence was heard as "Yeah" and split the next remark in 5 of 5 runs, and "approve it" came as
+"Approuve it" in 2 of 4. Sound below the level of a voice and those spellings are handled now, and both listening tests
+passed 4 of 4 together.
 
 ## Open
 

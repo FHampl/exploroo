@@ -72,10 +72,20 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 **TLK-7. Listening stays on until you turn it off.** `live`
 - a. The talk button is a switch: one press turns the microphone on, the next off. A tap on the talk key does the same. Each pause makes what was said its own remark, and the microphone stays on.
 - b. While listening, a click reaches the app unless Point is on.
-- c. What was heard while listening gets a written reply, never a spoken one.
+- c. What was heard while listening is answered aloud at the next pause. Exploroo does not take its own voice for a remark, and stops when you talk over it.
 - d. A stretch without words leaves nothing behind.
 - e. Talk that holds nothing to log makes no draft.
 - f. The wave beside your words moves with your voice and rests when you are quiet. With reduced motion it does not move.
+
+**TLK-8. You can approve by speaking.** `live`
+- a. "Approve it", "approve everything", "dismiss it", "next one" and "previous one" do what the button does, and the outcome is said aloud.
+- b. Only words that are nothing but the order count, also in the spellings an accent gives them. The same words inside a sentence, typed, or with something marked are a remark.
+- c. An order is about the draft that was open when its first word was said. One that opened or changed since is left alone.
+- d. An order that is not carried out changes nothing and says why.
+
+**TLK-9. The conversation is open in front of you.** `live`
+- a. Everything said in the session stays open. The newest is in view, unless you have scrolled back to read.
+- b. Words being said appear beside the microphone and move nothing you look at.
 
 ## Issues
 
@@ -190,7 +200,8 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 
 **SEC-7. The AI cannot widen its own reach.**
 - a. A proposal that touches a guarded path changes nothing until approved.
-- b. A click made by the tested page cannot approve anything. `live`
+- b. A click made by the tested page cannot approve anything, and neither can sound it plays. `live`
+- c. What Exploroo says aloud is never taken for your words.
 
 **SEC-8. Only its own overlay, on the same machine, can connect.** `live`
 - a. An extension with another id cannot start or reach the hub.

@@ -65,6 +65,10 @@ export interface PanelHost {
   keepListening(): void;
   /** How loud the person is now, from 0 to 1. */
   onLevel(listener: (level: number) => void): () => void;
+  /** Told with each sentence Exploroo begins to say aloud, and with nothing when it is silent again. */
+  onSaying(listener: (text: string | undefined) => void): () => void;
+  /** Stops the voice. */
+  hush(): void;
   openShortcuts(): void;
   /** Tries the hub again now. */
   reconnect(): void;

@@ -39,6 +39,8 @@ export type FromPanel =
   | { type: "clear-marks" }
   /** The first letter of a remark, or its last one was taken out again. */
   | { type: "typing"; on: boolean }
+  /** Exploroo is to stop speaking. */
+  | { type: "hush" }
   | { type: "reconnect" };
 
 export type ToPanel =
@@ -48,4 +50,6 @@ export type ToPanel =
   | { type: "pointing"; on: boolean }
   | { type: "capture"; capture?: Capture }
   | { type: "level"; level: number }
+  /** The sentence that is being said aloud, or none any more. */
+  | { type: "saying"; text?: string }
   | { type: "answer"; id: string; result: StartResult | TalkResult };

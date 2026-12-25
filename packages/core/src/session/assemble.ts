@@ -30,6 +30,7 @@ import { Remarks } from "./remarks.js";
 import { Changes } from "./settings-changes.js";
 import type { Shared } from "./shared.js";
 import { Voice } from "./speak.js";
+import { SpokenOrders } from "./spoken-orders.js";
 import { type StateFacts, StateTeller } from "./state.js";
 import { Threads } from "./threads.js";
 import { SessionTools } from "./tool-host.js";
@@ -79,7 +80,7 @@ function basics(ports: EnginePorts, lates: Lates) {
     threads: new Threads(),
     journey: new Journey(ports.gate, () => shared.settings().privacy.mask),
     needs: new Needs({ send, clock: ports.clock, timers: ports.timers }),
-    voice: new Voice(ports.speaker, guard),
+    voice: new Voice(ports.speaker, guard, () => ports.clock.now()),
     asks: new Asks(send, touch),
     health: new HealthWatch(shared),
     dresser: new Dresser(shared),
@@ -172,8 +173,10 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
   const reading = new ReadingTools(shared, { journey, eye: needs, abilities, thread });
   const turn = () => turns.live;
   const tools = new SessionTools(shared, { reading, drafts, asks, changes, plugins, voice, turn, thread });
+  const orders = new SpokenOrders(shared, voice, desk);
   const intake = new RemarkIntake(shared, {
     voice,
+    ordered: (order, id) => orders.take(order, id),
     refusal: (begin) => remarks.refusal(begin),
     rootOf: (begin) => remarks.rootOf(begin),
     finished: (remark, root, endedAt, lost) => remarks.finished(remark, root, endedAt, lost),
@@ -185,7 +188,7 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
   });
   lates.tools.set(tools);
   lates.remarks.set(remarks);
-  return { queue, remarks, turns, changes, plugins, intake };
+  return { queue, remarks, turns, changes, plugins, intake, orders };
 }
 
 const needsPerson = ({ status }: Draft) =>

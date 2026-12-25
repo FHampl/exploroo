@@ -15,7 +15,16 @@ export function Wave() {
     );
   }
   return (
-    <div class="wave wave-live" style={{ "--level": String(LEAST + (1 - LEAST) * level) }}>
+    <div class="wave wave-live wave-yours" style={{ "--level": String(LEAST + (1 - LEAST) * level) }}>
+      <Drawing of="heard" />
+    </div>
+  );
+}
+
+/** The same line in ink while Exploroo speaks. How loud it is is not known, so it swells evenly. */
+export function SpeakingWave() {
+  return (
+    <div class="wave wave-live wave-ours">
       <Drawing of="heard" />
     </div>
   );

@@ -15,7 +15,7 @@ export function SaidWords({ text, kind = "bug" }: { text: string; kind?: Kind })
 
 export function Said({ label, text, kind }: { label: string; text: string; kind?: Kind }) {
   return (
-    <div class="speech">
+    <div class="speech speech-yours">
       <span class="label">{label}</span>
       <p class="said">
         “<SaidWords text={text.trim()} {...(kind && { kind })} />”

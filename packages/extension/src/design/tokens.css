@@ -36,6 +36,7 @@
   --gutter-left: 48px;
   --gutter-right: 22px;
   --drawn-circle: 50% 46% 52% 48% / 58% 52% 48% 54%;
+  --drawn-note: 14px 9px 15px 7px / 8px 15px 8px 14px;
   --drawn: 250ms;
 }
 

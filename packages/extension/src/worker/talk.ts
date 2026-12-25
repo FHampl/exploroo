@@ -1,5 +1,4 @@
 /** A spoken remark from the press to the end, whoever pressed: the panel, the key in the page or the shortcut. */
-
 import type { Target } from "@exploroo/protocol";
 import type { AnswerTo, TalkResult } from "../panel/link.js";
 import { sinceStart } from "../wire/rules.js";
@@ -198,18 +197,19 @@ export class Talk {
     if (!capture) return;
     this.#introduce(capture);
     for (const { key: of, at, target } of this.#early.splice(0)) if (of === key) this.rest(at, target);
-    // Taken ahead, while the person still talks. Without a change it is the remark's picture.
+    // Taken ahead: without a change it is the remark's picture. While listening the words may come much later.
     const { camera, memory } = this.#parts;
-    if (memory.now.session) void camera.shoot(memory.now.session.currentTab, "if-changed");
+    if (!capture.handsFree && memory.now.session)
+      void camera.shoot(memory.now.session.currentTab, "if-changed");
   }
 
   #introduce({ key, startedAt, marks, about }: KeptCapture): void {
     const { hub, memory } = this.#parts;
-    const { session } = memory.now;
+    const { session, capture } = memory.now;
     if (!session) return;
     const begin = { type: "remark", id: key, phase: "begin", mode: "voice", at: startedAt } as const;
     hub.send({ ...begin, ...placeOf(session), ...(about && { about }) });
-    if (this.#parts.memory.now.capture?.handsFree) hub.send({ type: "remark", id: key, phase: "listen" });
+    if (capture?.handsFree) hub.send({ type: "remark", id: key, phase: "listen" });
     for (const mark of marks) hub.send({ type: "remark", id: key, phase: "mark", mark });
   }
 
@@ -218,7 +218,7 @@ export class Talk {
     memory.changeCapture(key, { phase: "ending" });
     const { session, capture: open } = memory.now;
     const tabId = open?.spots.at(-1)?.tabId ?? session?.currentTab;
-    if (tabId !== undefined) album.add(key, camera.shoot(tabId, "if-changed"));
+    if (tabId !== undefined) album.add(key, camera.shoot(tabId, open?.handsFree ? "now" : "if-changed"));
     camera.next();
     const mic = open ? micOf(open) : key;
     await Promise.all([microphone.close(mic), marks.settled(), catchUp()]);

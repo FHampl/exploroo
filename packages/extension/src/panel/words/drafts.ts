@@ -45,6 +45,7 @@ export const DRAFT_WORDS = {
     firstHere: (place: string) => `This is the first issue to ${place}, so look at it once.`,
     noPreview: "The exact text has not arrived yet.",
     goesTo: (place: string) => `Goes to ${place}.`,
+    orSay: "Or say “approve it”, “dismiss it” or “next one”.",
     notEnforced: (place: string) =>
       `Your AI can log to ${place} without your OK, because it does not ask before it uses a tool.`,
     notEnforcedFix:

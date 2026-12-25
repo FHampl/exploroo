@@ -8,6 +8,8 @@ export interface MicWork {
   audio(key: string, sequence: number, samples: string): void;
   heard(key: string): void;
   level(key: string, level: number): void;
+  /** The person talks over Exploroo. */
+  interrupted(): void;
 }
 
 const OPEN_MS = 6000;
@@ -62,6 +64,11 @@ export class Microphone {
     return result ?? "refused";
   }
 
+  /** While Exploroo speaks the microphone stays open, and passes on only a person who talks over it. */
+  speaking(on: boolean): void {
+    this.#tell({ type: "speaking", on });
+  }
+
   /** Ends when the last sound of the remark has been passed on. */
   async close(key: string): Promise<void> {
     const closed = new Promise<void>((resolve) => this.#closing.set(key, resolve));
@@ -97,6 +104,7 @@ export class Microphone {
     if (message.type === "not-opened") this.#opening.get(key)?.(message.why);
     if (message.type === "heard") this.#work.heard(key);
     if (message.type === "level") this.#work.level(key, message.level);
+    if (message.type === "interrupted") this.#work.interrupted();
     if (message.type === "closed") this.#closing.get(key)?.();
     if (message.type !== "audio") return;
     this.#work.audio(key, message.sequence, message.samples);

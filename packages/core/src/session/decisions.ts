@@ -23,7 +23,8 @@ export class Decisions {
   /** Begins at once. What takes time goes on behind, and its failure stops nothing else. */
   take(decision: Decision): void {
     const { shared } = this.#parts;
-    const isSafe = shared.ports.settings.hasGood || ["dismiss", "forget", "open"].includes(decision.action);
+    const isSafe =
+      shared.ports.settings.hasGood || ["dismiss", "forget", "open", "pass"].includes(decision.action);
     if (isSafe) shared.guard.run(`decision.${decision.action}`, () => this.#carryOut(decision));
     else this.#noSettings(decision);
   }
@@ -55,6 +56,8 @@ export class Decisions {
         return this.#merge(decision);
       case "dismiss":
         return this.#dismiss(decision);
+      case "pass":
+        return this.#parts.orders.passed(decision.why);
       case "answer":
         return this.#answer(decision);
       case "change":
@@ -74,13 +77,15 @@ export class Decisions {
     }
   }
 
-  /** SEC-4: only this click sends, and only the text it was given for. */
-  async #approve({ drafts }: Choice<"approve">): Promise<void> {
+  /** SEC-4: only this decision of the person sends, and only the text it was given for. */
+  async #approve({ drafts, spoken }: Choice<"approve">): Promise<void> {
+    if (spoken) this.#parts.orders.obeyed();
     const results = await this.#parts.desk.approveAll(drafts);
     results.forEach((result, index) => {
       const id = drafts[index]?.id;
       if (!result.ok && id !== undefined) this.#refused(id, result);
     });
+    if (spoken) this.#parts.orders.approved(results);
   }
 
   async #edit({ draftId, text }: Choice<"edit">): Promise<void> {
@@ -98,11 +103,15 @@ export class Decisions {
     shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: merged.problem });
   }
 
-  async #dismiss({ draftIds }: Choice<"dismiss">): Promise<void> {
+  async #dismiss({ draftIds, spoken }: Choice<"dismiss">): Promise<void> {
+    if (spoken) this.#parts.orders.obeyed();
+    let done = 0;
     for (const id of draftIds) {
       const dismissed = await this.#parts.drafts.dismiss(id);
-      if (!dismissed.ok) this.#refused(id, dismissed);
+      if (dismissed.ok) done += 1;
+      else this.#refused(id, dismissed);
     }
+    if (spoken) this.#parts.orders.dismissed(done);
   }
 
   async #answer({ askId, allow }: Choice<"answer">): Promise<void> {

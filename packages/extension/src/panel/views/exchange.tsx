@@ -5,11 +5,13 @@ import { Dots } from "../../design/signs.js";
 import { forget, retry, undo } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Said } from "../parts/said.js";
-import type { Exchange } from "../reading.js";
+import { type Exchange, spokenReply } from "../reading.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
 
 const { talk } = WORDS;
+/** About how fast the voice reads. */
+const MS_FOR_A_LETTER = 62;
 
 export function Changed({ made }: { made: NonNullable<ReplyMessage["undo"]> }) {
   const store = useStore();
@@ -30,17 +32,35 @@ export function Changed({ made }: { made: NonNullable<ReplyMessage["undo"]> }) {
   );
 }
 
+/** The sentence that is being said is underlined, so eye and ear are at the same place. */
+function AnswerWords({ reply }: { reply: ReplyMessage }) {
+  const store = useStore();
+  const saying = store.saying.value;
+  const isSpoken = saying !== undefined && spokenReply(store.model.value, saying)?.id === reply.id;
+  if (!isSpoken) return <p class="answer">{reply.text}</p>;
+  const at = reply.text.indexOf(saying);
+  return (
+    <p class="answer">
+      {reply.text.slice(0, at)}
+      <span class="saying" style={{ "--said-in": `${saying.length * MS_FOR_A_LETTER}ms` }}>
+        {saying}
+      </span>
+      {reply.text.slice(at + saying.length)}
+    </p>
+  );
+}
+
 export function Answer({ reply }: { reply: ReplyMessage }) {
   const store = useStore();
   const { remarkId } = reply;
   const isWaiting = !canAct(store) || store.busy.value.has(reply.id);
   return (
-    <div class="speech">
+    <div class="speech speech-ours">
       <span class="label label-row">
         {reply.aloud ? talk.aloud : talk.exploroo}
         {reply.aloud && <Drawing of="aloud" />}
       </span>
-      <p class="answer">{reply.text}</p>
+      <AnswerWords reply={reply} />
       {reply.problem && remarkId && (
         <div class="buttons">
           <button
@@ -79,24 +99,10 @@ export function ExchangeView({ exchange }: { exchange: Exchange }) {
   );
 }
 
-export function Earlier({ exchanges }: { exchanges: Exchange[] }) {
-  if (exchanges.length === 0) return null;
-  return (
-    <details>
-      <summary>{talk.earlier(exchanges.length)}</summary>
-      <div class="flow">
-        {exchanges.map((exchange) => (
-          <ExchangeView key={exchange.id} exchange={exchange} />
-        ))}
-      </div>
-    </details>
-  );
-}
-
 export function Thinking({ drafting }: { drafting: number }) {
   if (drafting === 0) return null;
   return (
-    <p class="thinking">
+    <p class="thinking speech-ours">
       <Dots /> {talk.thinking(drafting)}
     </p>
   );

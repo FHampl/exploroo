@@ -8,7 +8,7 @@ import { isOwnPage, pageOf } from "./senders.js";
 const PANEL_PAGE = "panel.html";
 
 const parts = new Parts();
-const { memory, session, panels, talk, microphone, welcome, requests, pages } = parts;
+const { memory, session, panels, talk, microphone, welcome, requests, pages, orders } = parts;
 const ready = Promise.all([memory.ready, parts.album.ready]).then(() => undefined);
 
 /** The panel must open within the click itself. The same click lets us take pictures of this page. */
@@ -58,7 +58,8 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
     if (tab?.id !== undefined) session.use(tab.id);
   });
 });
-chrome.tabs.onUpdated.addListener((tabId, { status, url, title }) => {
+chrome.tabs.onUpdated.addListener((tabId, { status, url, title, audible }) => {
+  if (audible === false) orders.silent();
   if (status === undefined && url === undefined && title === undefined) return;
   void ready.then(() => session.look(tabId)).then(() => panels.refresh());
 });

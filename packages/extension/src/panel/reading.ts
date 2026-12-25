@@ -27,6 +27,22 @@ export function exchanges(replies: readonly ReplyMessage[]): Exchange[] {
   return [...found.values()];
 }
 
+/** What the person is saying right now. It stands beside the microphone, so that nothing they look at moves (TLK-9.b). */
+const isLive = (reply: ReplyMessage, remarkId: string | undefined) =>
+  remarkId !== undefined && reply.id === `said-${remarkId}` && !reply.final;
+
+export const liveWords = ({ replies }: Model, remarkId: string | undefined) =>
+  replies.findLast((reply) => isLive(reply, remarkId))?.text ?? "";
+
+export const withoutLive = ({ replies }: Model, remarkId: string | undefined) =>
+  replies.filter((reply) => !isLive(reply, remarkId));
+
+/** The reply that is being said aloud. */
+export const spokenReply = ({ replies }: Model, saying: string | undefined) =>
+  saying === undefined
+    ? undefined
+    : replies.findLast(({ from, text }) => from === "exploroo" && text.includes(saying));
+
 function draftNews(before: Model, after: Model, draft: Draft): string {
   const earlier = before.drafts.find(({ id }) => id === draft.id);
   const { title } = draft.text;
@@ -54,6 +70,7 @@ export function newsOf(before: Model, after: Model, message: FromHub): string {
     case "say":
     case "hush":
     case "cut":
+    case "order":
       return "";
   }
 }

@@ -5,6 +5,7 @@
 @import "./cards.css";
 @import "./rows.css";
 @import "./bar.css";
+@import "./talk.css";
 @import "./settings/settings.css";
 
 html,
@@ -197,13 +198,6 @@ body,
 
 .notice-title {
   font-size: var(--size-reply);
-}
-
-.thinking {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-style: italic;
 }
 
 .disk {

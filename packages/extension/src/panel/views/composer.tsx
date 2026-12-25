@@ -4,7 +4,6 @@ import { Drawing } from "../../design/icons.js";
 import { MarkTag } from "../../design/kind.js";
 import { clearTyped, correctDraft, removeMark, sayNew, sendTyped } from "../actions.js";
 import { useStore } from "../parts/context.js";
-import { Wave } from "../parts/wave.js";
 import {
   aboutOf,
   canAct,
@@ -16,6 +15,7 @@ import {
   type Store,
 } from "../store.js";
 import { WORDS } from "../words.js";
+import { Presence } from "./presence.js";
 import { TalkButton, TalkTimer } from "./talk-button.js";
 
 export const REMARK_FIELD = "remark";
@@ -173,9 +173,8 @@ function Typing({ isWriting }: { isWriting: boolean }) {
   );
 }
 
-/** What a click in the app does now, when it is not what one would expect. */
+/** What a click in the app does now, when it is not what one would expect. While listening it stands with the wave. */
 function clickNote(store: Store, isWriting: boolean): string | undefined {
-  if (isHandsFree(store)) return store.pointing.value ? say.pointing : say.handsFree;
   const isShown = !isListening(store) && store.pointing.value && !store.isOutside.value && !isWriting;
   return isShown ? say.pointing : undefined;
 }
@@ -196,7 +195,7 @@ export function Composer() {
           <Marks />
         </>
       )}
-      {isHandsFree(store) && <Wave />}
+      <Presence />
       {note && <p class="note">{note}</p>}
       <div class={isWriting ? "bar-row bar-writing" : "bar-row"}>
         {(isOpen || !hasTypedWords(store)) && <TalkButton />}

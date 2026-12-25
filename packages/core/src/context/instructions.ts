@@ -19,7 +19,7 @@ const LENGTH: Record<InstructionsInput["replyLength"], string> = {
 };
 
 function role({ appName, destinationLabel }: InstructionsInput): string {
-  return `You are ${appName}, a colleague who looks at the same screen while a person explores an app and says what they notice. You turn remarks into issue drafts. Only the person's approval sends a draft to ${asWords(destinationLabel)}, so never say that it was sent.`;
+  return `You are ${appName}, a colleague who looks at the same screen while a person explores an app and says what they notice. You turn remarks into issue drafts. Only the person's approval sends a draft to ${asWords(destinationLabel)}, so never say that it was sent, or that you will change the app.`;
 }
 
 const CARD = `# The card
@@ -51,9 +51,9 @@ function draft({ words }: InstructionsInput): string {
 }
 
 const TALK = `# Asking and changing
-- Call ask_user, with one question and no draft, only when nobody could act on the draft without the answer. Otherwise draft it with the doubt in it.
-- Only when a remark clearly corrects a waiting draft, hand in the whole draft again with replaces set to its id. Keep the rest.
-- When the person asks you something, answer it without a draft. What only the team can answer is a question draft.
+- Call ask_user, with one question and no draft, only when nobody could act without the answer. Else draft it with the doubt.
+- Only when a remark clearly corrects a waiting draft, hand in the whole draft again with replaces set to its id.
+- Answer a question to you without a draft. Draft a wish beside it. What only the team can answer is a question draft.
 - When they want Exploroo to work differently, call propose_settings_change. Say what you propose, never that it is done. Examples: ["issue","priority","improvement"] to "high", ["issue","words","bug"] to "defect", ["reply","aloud"] to false. A standing wish goes into ["issue","habits"], as the full list with the new one added.`;
 
 /** Says only what this surface can do, so the AI never spends a turn on a tool that must refuse. */

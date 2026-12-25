@@ -31,6 +31,8 @@ function createSignals() {
     pointing: signal(false),
     capture: signal<Capture | undefined>(undefined),
     level: signal(0),
+    /** The sentence Exploroo says aloud right now. */
+    saying: signal<string | undefined>(undefined),
     screen: signal<Screen>("session"),
     selectedId,
     selected: computed<Draft | undefined>(() => drafts.value.find(({ id }) => id === selectedId.value)),
@@ -177,6 +179,9 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     host.onCapture((capture) => onCapture(store, capture)),
     host.onLevel((level) => {
       signals.level.value = level;
+    }),
+    host.onSaying((text) => {
+      signals.saying.value = text;
     }),
     signals.isOutside.subscribe((isOutside) => {
       if (isOutside) signals.news.value = WORDS.outside.news;

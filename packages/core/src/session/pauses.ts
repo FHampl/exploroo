@@ -1,9 +1,12 @@
 /** While the microphone stays on, says where one remark ends and the next begins: at a pause (TLK-7.a). */
 import type { Live, Phase } from "./live-remark.js";
 import type { Shared } from "./shared.js";
+import { orderIn } from "./spoken-order.js";
 
 /** So long without a new word ends a remark. A breath is shorter. */
 const PAUSE_MS = 2000;
+/** An order is complete as soon as it is said, and should feel obeyed. */
+const ORDER_PAUSE_MS = 1000;
 /** Without any word a remark is begun anew, so it stays about the page on which words are said. */
 const EMPTY_MS = 15_000;
 
@@ -29,7 +32,7 @@ export class Pauses {
     if (!listening || said === "" || said === listening.said) return false;
     const isFirst = listening.said === "";
     listening.said = said;
-    this.#after(live, PAUSE_MS);
+    this.#after(live, orderIn(said) ? ORDER_PAUSE_MS : PAUSE_MS);
     return isFirst;
   }
 

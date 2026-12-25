@@ -27,6 +27,12 @@ export class Echo {
     void written.then(end, end);
   }
 
+  /** An order to the panel. It stands on its own, also while a question is open. */
+  ordered(live: Live, text: string): void {
+    this.#shared.talk.you(this.#line(live, live.begin.id, text));
+    this.written(live);
+  }
+
   /** The remark is over and nothing of it is kept: refused, canceled, or without words. */
   none(surfaceId: string): void {
     this.#shared.talk.settled(echoId(surfaceId));
