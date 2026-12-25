@@ -2,7 +2,7 @@
 import { Settings, TOOL_NAMES } from "@exploroo/protocol";
 import { expect, test } from "vitest";
 import { type InstructionsInput, instructions } from "./instructions.js";
-import { abilities } from "./samples.js";
+import { abilities } from "./testing/samples.js";
 import { estimateTokens } from "./text.js";
 
 const input: InstructionsInput = {

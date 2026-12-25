@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { renderMarkdown, renderReport } from "./index.js";
 import { code, prose, quote } from "./markdown.js";
-import { sampleDraft } from "./sample-draft.js";
+import { sampleDraft } from "./testing/sample-draft.js";
 
 test("[CHO-2.a] [ISS-2.a] an issue in a file has every part, in plain Markdown", () => {
   expect(renderMarkdown(sampleDraft())).toBe(`## Total ignores the delivery fee

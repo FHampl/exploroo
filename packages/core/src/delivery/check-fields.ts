@@ -54,28 +54,19 @@ function checkValue(value: unknown, schema: JsonObject, { name }: Spot): Problem
   return undefined;
 }
 
-function matches(text: string, pattern: string): boolean {
-  try {
-    return new RegExp(pattern, "u").test(text);
-  } catch {
-    // A pattern this language cannot read is the tracker's to check.
-    return true;
-  }
-}
-
 function checkText(value: unknown, schema: JsonObject, { name }: Spot): Problem {
   if (typeof value !== "string") return undefined;
   const length = [...value].length;
-  const { minLength, maxLength, pattern } = schema;
+  const { minLength, maxLength } = schema;
   if (typeof minLength === "number" && length < minLength) {
     return length === 0 ? `${name} is empty.` : `${name} needs at least ${minLength} characters.`;
   }
   if (typeof maxLength === "number" && length > maxLength) {
     return `${name} has ${length} characters, and only ${maxLength} fit.`;
   }
-  return typeof pattern === "string" && !matches(value, pattern)
-    ? `${name} does not have the form the connector asks for (${pattern}).`
-    : undefined;
+  // A `pattern` is never run here: it comes from the connector and can keep this process busy for ever.
+  // The connector checks its own pattern and refuses.
+  return undefined;
 }
 
 function checkSize(value: unknown, schema: JsonObject, { name }: Spot): Problem {

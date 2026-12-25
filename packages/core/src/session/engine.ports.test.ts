@@ -40,6 +40,9 @@ test("[SPD-3.b] a picture store that never answers costs the remark nothing but 
     "The picture could not be stored in time. Your remark is kept and is drafted without the picture.",
   );
   await rig.approve(...rig.desk);
+  // "Logged" waits for the pictures to leave the disk, but not for ever.
+  expect(rig.desk[0]?.status).toBe("sending");
+  await rig.time.advance(10_000);
   expect(rig.desk[0]?.status).toBe("logged");
 });
 

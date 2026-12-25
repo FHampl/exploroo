@@ -1,5 +1,6 @@
 /** The session engine and what the hub hands it. */
 export { createEngine, type Engine } from "./engine.js";
+export { inTurn } from "./guard.js";
 export { KeptRemark } from "./kept-remark.js";
 export type {
   Couriers,

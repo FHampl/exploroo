@@ -1,7 +1,7 @@
 /** Proves that settings change only through the gate and the schema, and come back exactly. */
 import { type SettingChange, Settings } from "@exploroo/protocol";
 import { expect, test } from "vitest";
-import { countingClock } from "../delivery/sample-draft.js";
+import { countingClock } from "../delivery/testing/sample-draft.js";
 import { PolicyGate } from "../policy/index.js";
 import { defaultSettings, type Outcome, SettingsBook } from "./index.js";
 
@@ -133,7 +133,8 @@ test("[CUS-2.a] a removed entry comes back, a template goes away again, and 50 c
   expect(book.current.destinations.notes).toBeUndefined();
   book.undo(removed);
   expect(book.file).toEqual(file);
-  for (let index = 0; index < 60; index++) book.propose([change("issue.template", `Text ${index}`)], "ai");
+  for (let index = 0; index < 60; index++)
+    book.propose([change("issue.template", `Text ${index}`)], "person");
   expect(book.history).toHaveLength(50);
   expect(book.undo(removed).ok).toBe(false);
 });

@@ -7,6 +7,12 @@ import { SAYS } from "./words.js";
 type Choice<A extends Decision["action"]> = Extract<Decision, { action: A }>;
 type Refusal = Extract<Result<never>, { ok: false }>;
 
+function draftsOf(decision: Decision): string[] {
+  if (decision.action === "approve") return decision.drafts.map(({ id }) => id);
+  if (decision.action === "merge") return decision.draftIds;
+  return decision.action === "edit" ? [decision.draftId] : [];
+}
+
 export class Decisions {
   readonly #parts: Parts;
 
@@ -16,7 +22,24 @@ export class Decisions {
 
   /** Begins at once. What takes time goes on behind, and its failure stops nothing else. */
   take(decision: Decision): void {
-    this.#parts.shared.guard.run(`decision.${decision.action}`, () => this.#carryOut(decision));
+    const { shared } = this.#parts;
+    const isSafe =
+      shared.ports.settings.hasGood || decision.action === "dismiss" || decision.action === "forget";
+    if (isSafe) shared.guard.run(`decision.${decision.action}`, () => this.#carryOut(decision));
+    else this.#noSettings(decision);
+  }
+
+  /**
+   * Only the built-in settings are in force. Nothing is sent, drafted or changed on them as if they were the
+   * person's: the destination and the masks would be wrong. Throwing something away needs no settings.
+   */
+  #noSettings(decision: Decision): void {
+    const { shared, desk, state } = this.#parts;
+    // The panel waits for these before it lets the buttons be pressed again.
+    for (const draft of draftsOf(decision).flatMap((id) => desk.get(id) ?? []))
+      shared.send({ type: "draft", draft });
+    shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: SAYS.session.noSettings });
+    state.resend();
   }
 
   async #carryOut(decision: Decision): Promise<void> {

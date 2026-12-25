@@ -2,7 +2,7 @@
 import { type Settings, TOOL_NAMES } from "@exploroo/protocol";
 import { expect, test } from "vitest";
 import type { ApprovalRecord } from "../delivery/approvals.js";
-import { sampleConnector } from "../delivery/sample-draft.js";
+import { sampleConnector } from "../delivery/testing/sample-draft.js";
 import { defaultSettings } from "../settings/read.js";
 import { type GateRequest, PolicyGate } from "./index.js";
 

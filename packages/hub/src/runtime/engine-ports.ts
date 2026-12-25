@@ -45,7 +45,6 @@ export function enginePorts(parts: HubParts): EnginePorts {
     settings: () => current().speech,
     send,
     note: log.note,
-    ahead: true,
   });
   const delivered = deliveredBefore(join(paths.data, "delivered-before.json"));
   return {

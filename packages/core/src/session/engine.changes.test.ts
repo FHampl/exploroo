@@ -105,13 +105,15 @@ test("[CUS-2.a] the person's own change in the panel applies at once and offers 
   expect(rig.replies("exploroo").at(-1)?.undo).toBeUndefined();
 });
 
-test("[CUS-2.a] a standing wish reaches the AI with the next remark, not in the middle of this one", async () => {
+test("[CUS-2.b] a standing wish waits for the person's OK, and reaches the AI with the next remark, not in the middle of this one", async () => {
   const rig = new Rig();
   rig.ai.next = [proposes([{ path: ["issue", "habits"], value: ["Always name the browser."] }])];
   await rig.on();
   await rig.type("always name the browser");
   expect(rig.ai.started).toHaveLength(1);
-  expect(rig.said).toBe("Done.");
+  expect(rig.book.current.issue.habits).toEqual([]);
+  await rig.decide({ action: "answer", askId: rig.asks[0]?.id ?? "", allow: true });
+  expect(rig.ai.started).toHaveLength(1);
   await rig.type("the total is wrong");
   expect(rig.ai.started).toHaveLength(2);
   expect(rig.ai.started[1]?.instructions).toContain("Always name the browser.");

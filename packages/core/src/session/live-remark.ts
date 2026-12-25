@@ -32,3 +32,10 @@ export function samplesOf(base64: string): Int16Array {
 export const hasNoWords = (remark: Remark) => remark.words.text.replace(/\[\d+\]/g, "").trim() === "";
 export const echoId = (remarkId: string) => `said-${remarkId}`;
 export const noticeId = (remarkId: string) => `heard-${remarkId}`;
+
+/** Keeps the newest ids, so a message sent twice starts nothing twice, and the memory stays small. */
+export function remember(seen: Set<string>, id: string, most: number): void {
+  seen.add(id);
+  const [oldest] = seen;
+  if (seen.size > most && oldest !== undefined) seen.delete(oldest);
+}

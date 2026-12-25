@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FromHub } from "@exploroo/protocol";
 import {
+  isRunning,
   listFolder,
   makePrivateFolder,
   type RunningProcess,
@@ -75,6 +76,11 @@ export class FakeBrowser {
     this.#relay.input.write(bytes);
   }
 
+  /** The relay's process number. */
+  get pid(): number {
+    return this.#relay.pid;
+  }
+
   /** The worker stopped, or the browser closed. */
   leave(): Promise<number | null> {
     this.#relay.input.end();
@@ -127,7 +133,8 @@ export async function openBox(programs: string): Promise<Box> {
     files: () => filesIn(home),
     async remove() {
       const pid = await box.hub();
-      if (pid) process.kill(pid, "SIGKILL");
+      // The note on the door outlives a hub that a test killed.
+      if (pid && isRunning(pid)) process.kill(pid, "SIGKILL");
       await remove(home);
     },
   };

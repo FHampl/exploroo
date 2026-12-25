@@ -68,6 +68,27 @@ test.skipIf(process.platform === "win32")(
   40_000,
 );
 
+test.skipIf(process.platform === "win32")(
+  "SEC-8.a SPD-5.b: doctor reports another extension that may start Exploroo, and setup takes it off",
+  async () => {
+    await mkdir(profile());
+    await box.command("setup", "--yes", "--profile", profile());
+    const file = join(notes(), `${NATIVE_HOST}.json`);
+    const right = await readFile(file, "utf8");
+    const manifest = JSON.parse(right);
+    const other = `chrome-extension://${"a".repeat(32)}/`;
+    const wrong = { ...manifest, allowed_origins: [...manifest.allowed_origins, other] };
+    await writeFile(file, JSON.stringify(wrong));
+    const bad = await box.command("doctor", "--profile", profile());
+    expect(bad.code).toBe(1);
+    expect(bad.output).toMatch(/FIX +.*other extensions.*\n +Run exploroo setup/);
+    await box.command("setup", "--yes", "--profile", profile());
+    expect(await readFile(file, "utf8")).toBe(right);
+    expect((await box.command("doctor", "--profile", profile())).output).not.toContain("other extensions");
+  },
+  40_000,
+);
+
 test("CUS-1.a: settings names the line and the reason, never the value", async () => {
   expect((await box.command("settings")).output).toContain("not there yet");
   await box.settings('{\n  "ai": "codex",\n  "storage": { "capMegabytes": "SECRET" }\n}');

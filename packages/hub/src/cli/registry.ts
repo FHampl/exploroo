@@ -22,7 +22,7 @@ export const registryRemove = (key: string, env: Env): RegistryCommand => ({
   args: ["delete", key, "/f"],
 });
 
-export const registryQuery = (key: string, env: Env): RegistryCommand => ({
+const registryQuery = (key: string, env: Env): RegistryCommand => ({
   command: program(env),
   args: ["query", key, "/ve"],
 });
@@ -31,6 +31,19 @@ export async function runRegistry(
   command: RegistryCommand,
 ): Promise<{ code: number | null; output: string }> {
   return runCommand({ ...command, timeoutMs: 10_000 });
+}
+
+/** Programs answer in the code page of the console, so letters beyond ASCII cannot be compared. */
+const comparable = (text: string) => text.replace(/[^\x21-\x7e]/g, "").toLowerCase();
+
+/** Does the browser's entry lead to this manifest? */
+export async function leadsToManifest(
+  { key, manifest, env }: { key: string; manifest: string; env: Env },
+  run: typeof runRegistry = runRegistry,
+): Promise<boolean> {
+  const { code, output } = await run(registryQuery(key, env));
+  const value = /REG_SZ\s+(.+)/.exec(output)?.[1];
+  return code === 0 && value !== undefined && comparable(value) === comparable(manifest);
 }
 
 export async function changeRegistry(command: RegistryCommand): Promise<void> {

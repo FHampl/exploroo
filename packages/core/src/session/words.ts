@@ -11,6 +11,8 @@ export const SAYS = {
     notAllowed: (site: string) =>
       `Exploroo may not see ${short(site)}, so no session started. Add it under Sites in the settings, then start again.`,
     off: "No session is on, so the remark was not taken. Start a session, then say it again.",
+    noSettings:
+      "Your settings file has a mistake, and no earlier settings of yours are kept. Without them your sites, masks and destination are not known, so nothing starts and nothing is sent. Correct the file and save it again.",
     elsewhere: (site: string) =>
       `${short(site)} is not one of your sites, so the remark was not taken. Nothing from that page was kept.`,
     siteRemoved:
@@ -120,6 +122,10 @@ export const TELLS = {
     `Remark ${idOf(remarkId)}: the speech engine stopped before the end, so the person's last words may be missing. If the remark reads cut off, ask with ask_user what is missing.`,
   wordsLost: (remarkId: string) =>
     `Remark ${idOf(remarkId)}: the person spoke, but the words could not be written down. Do not guess them. Ask with ask_user what they said.`,
+  notYours:
+    "That draft belongs to another remark, and the person is not correcting it now. It stays as it is. Call submit_issue_draft without replaces to submit a new draft.",
+  codeUnseen: (code: string, line: number) =>
+    `The code has the character ${code} in line ${line}. A person cannot check code they cannot read whole. Use ASCII only, and write other characters in strings as \\u escapes. Nothing was held.`,
   noTurn: "No remark is open for you now. Wait for the next card.",
   noRemark: "No remark has this id. Use the id from the card.",
   noTool: "There is no such tool. Use one of the nine you were given.",

@@ -1,7 +1,7 @@
 /** Makes sure that one hub serves a data folder, also after a crash, and keeps the door through which relays enter. */
 import { setTimeout as pause } from "node:timers/promises";
-import { codeOf, joinLocalSocket, remove, writeNew, writeWhole } from "../platform/index.js";
-import { type Door, doorFile, type FoundDoor, findDoors, isRunning, readDoor } from "../relay/door.js";
+import { codeOf, isRunning, joinLocalSocket, remove, writeNew, writeWhole } from "../platform/index.js";
+import { type Door, doorFile, type FoundDoor, findDoors, readDoor } from "../relay/door.js";
 
 export interface Claim {
   /** Puts the token for the next relay on the door. */

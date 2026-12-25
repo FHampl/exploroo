@@ -15,6 +15,7 @@ import { fitForSurface } from "./fit.js";
 import { createGuard, quietLog } from "./guard.js";
 import { HealthWatch } from "./health.js";
 import { Journey } from "./journey.js";
+import { knownRemark } from "./known-remark.js";
 import { type Late, late } from "./late.js";
 import { Needs } from "./needs.js";
 import { overviewOf } from "./overview.js";
@@ -95,9 +96,7 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
   const changed = (draft: Draft) => {
     shared.send({ type: "draft", draft });
     if (draft.status === "dismissed" || draft.status === "logged") drafts.left(draft);
-    // Before the pictures go: a plug-in that was granted them reads them now.
-    if (draft.status === "logged") calls.logged(draft);
-    if (draft.status === "logged" || draft.status === "dismissed") pictures.release(draft.remarkIds);
+    if (draft.status === "dismissed") pictures.release(draft.remarkIds);
     if (draft.status === "logged") {
       guard.run("delivered.note", () =>
         dresser.noteDelivered(draft.destination.id).then(() => drafts.refresh()),
@@ -114,6 +113,16 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
     prepare: (draft) => dresser.prepare(draft),
     needsApproval: (id) => entry(shared.settings().destinations, id)?.approval !== false,
     changed: (draft) => void guard.attempt("draft.changed", () => changed(draft)),
+    beforeCall: (draft) => lates.remarks.get().notes.leave(draft.remarkIds),
+    beforeLogged: async (draft) => {
+      // Before the pictures go: a plug-in that was granted them reads them now.
+      await calls.logged(draft);
+      // A remark the AI still works on may give another draft, and one more draft may hold the same picture.
+      const others = desk.drafts.filter((other) => other.id !== draft.id && other.status !== "logged");
+      const isHeld = (id: string) =>
+        threads.isOpen(id) || others.some((other) => other.remarkIds.includes(id));
+      await pictures.drop(draft.remarkIds.filter((id) => !isHeld(id)));
+    },
   });
   const drafts = new Drafts(shared, { desk, dresser, thread: (id) => threads.get(id) });
   const holdsOpen = (id: string) =>
@@ -168,6 +177,7 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
     refusal: (begin) => remarks.refusal(begin),
     rootOf: (begin) => remarks.rootOf(begin),
     finished: (remark, root, endedAt, lost) => remarks.finished(remark, root, endedAt, lost),
+    known: (id) => knownRemark(threads, desk, id),
   });
   lates.tools.set(tools);
   lates.remarks.set(remarks);

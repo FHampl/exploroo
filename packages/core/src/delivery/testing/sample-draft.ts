@@ -1,6 +1,6 @@
 /** One complete draft and the outer edges as fakes, for the tests of the decisions. */
 import { type ConnectorSettings, Draft } from "@exploroo/protocol";
-import type { Clock } from "../ports.js";
+import type { Clock } from "../../ports.js";
 
 /** Readable on purpose: two different texts never share a fingerprint. */
 export const plainFingerprint = (text: string) => `fp:${text}`;

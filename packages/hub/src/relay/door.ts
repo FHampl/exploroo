@@ -43,13 +43,3 @@ export async function findDoors(folder: string): Promise<FoundDoor[]> {
     }),
   );
 }
-
-/** A process of another account cannot be asked, and is not our hub. */
-export function isRunning(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}

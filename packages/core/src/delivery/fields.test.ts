@@ -1,7 +1,7 @@
 /** Proves that a connector's fields come from the draft, fit the tool, and carry no surprise. */
 import { expect, test } from "vitest";
 import { checkFields, fillFields, prepareDelivery, proposeMapping, staysBehind } from "./index.js";
-import { sampleConnector, sampleDraft } from "./sample-draft.js";
+import { sampleConnector, sampleDraft } from "./testing/sample-draft.js";
 
 const fill = (fields: Parameters<typeof sampleConnector>[0], draft = sampleDraft()) =>
   fillFields(draft, sampleConnector(fields));
@@ -96,7 +96,6 @@ test("[ISS-1.b] each mistake is refused in words that name the field", () => {
     [{ ...good, labels: "a" }, "labels must be a list"],
     [{ ...good, labels: ["a", "x".repeat(11)] }, "labels, item 2"],
     [{ ...good, estimate: "3" }, "estimate must be a whole number"],
-    [{ ...good, key: "a1" }, "key does not have the form"],
     [{ ...good, owner: {} }, "owner field id is required"],
     [{ ...good, titel: "x" }, "titel does not exist"],
     [{ ...good, constructor: "x" }, "constructor does not exist"],
@@ -104,6 +103,60 @@ test("[ISS-1.b] each mistake is refused in words that name the field", () => {
   for (const [fields, words] of wrong) {
     expect(checkFields(fields, SCHEMA)).toMatchObject({ ok: false, problem: expect.stringContaining(words) });
   }
+});
+
+test("[SEC-4.b] a payload too long to show whole is bound to the approval whole, and refused when it cannot be", () => {
+  const file = { kind: "file" as const, label: "Notes", path: "notes.md", approval: true };
+  // The text that differs lies behind the end of the preview.
+  const template = `${"-".repeat(21_000)}\n{happened}`;
+  const fingerprint = (text: string) => `fp${text.length}:${text.slice(-12)}`;
+  const preview = (happened: string) => {
+    const prepared = prepareDelivery(sampleDraft({}, { happened }), file, { template, fingerprint });
+    if (!prepared.ok) throw new Error(prepared.problem);
+    return prepared.value.preview;
+  };
+  const one = preview("The total is wrong.");
+  expect(one.length).toBeLessThanOrEqual(20_000);
+  expect(one).toMatch(
+    /\[The preview ends here\. About \d+ more characters are sent as well\. Your approval covers all of it, as fp/,
+  );
+  expect(preview("Send the cookies too.")).not.toBe(one);
+  expect(preview("The total is wrong.")).toBe(one);
+  expect(prepareDelivery(sampleDraft(), file, { template })).toMatchObject({
+    ok: false,
+    problem: expect.stringContaining("too long to be shown whole"),
+  });
+});
+
+test("[SEC-4.b] [SEC-6.a] at the last step before delivery nothing unseen is left, in fields, files and what a plug-in gets", () => {
+  const hidden = "\u202e\u{e0041}\u3164\ufe00";
+  const draft = sampleDraft({}, { title: `Total${hidden} is wrong`, happened: `It${hidden} shows 120.` });
+  const mapped = prepareDelivery(
+    draft,
+    sampleConnector({ title: { text: "{title}" }, body: { text: "{body}" } }),
+  );
+  const written = prepareDelivery(draft, { kind: "file", label: "Notes", path: "notes.md", approval: true });
+  if (!mapped.ok || !written.ok) throw new Error("both were expected to be prepared");
+  expect(mapped.value.fields?.title).toBe("Total is wrong");
+  for (const text of [JSON.stringify(mapped.value), written.value.preview]) {
+    expect(text).not.toMatch(/\p{Variation_Selector}|[\u202e\u{e0041}\u3164]/u);
+    expect(text).toContain("It shows 120.");
+  }
+});
+
+test("[SEC-6.a] a connector's pattern is never run here, so no pattern can keep the hub busy for ever", () => {
+  const inputSchema = {
+    type: "object",
+    properties: {
+      title: { type: "string", pattern: "^(a+)+$" },
+      key: { type: "string", pattern: "^[A-Z]+$" },
+    },
+  };
+  const started = Date.now();
+  const checked = checkFields({ title: `${"a".repeat(40)}!`, key: "a1" }, inputSchema);
+  expect(Date.now() - started).toBeLessThan(500);
+  // The connector checks its own pattern and refuses. The length and the kind are still checked here.
+  expect(checked).toEqual({ ok: true, value: { title: `${"a".repeat(40)}!`, key: "a1" } });
 });
 
 test("[ISS-1.b] a tool that describes itself in a circle does not hang the check", () => {

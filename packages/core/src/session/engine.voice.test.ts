@@ -1,6 +1,6 @@
 /** Slow, silent and broken speech: nothing a person said is lost, and the order of remarks holds. */
 import { expect, test } from "vitest";
-import { mark, target } from "../context/samples.js";
+import { mark, target } from "../context/testing/samples.js";
 import { Rig } from "./testing/rig.js";
 
 const MARK = mark(1, 0, { target: target("30.00") });

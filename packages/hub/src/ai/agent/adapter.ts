@@ -9,10 +9,10 @@ import {
   type CallOutcome,
   type ConnectorCall,
   HUB_SERVER,
+  inTurn,
   type ToolHost,
 } from "@exploroo/core";
 import { makePrivateFolder } from "../../platform/index.js";
-import { inTurn } from "../../storage/in-turn.js";
 import { type AiDeps, type AiLimits, LIMITS } from "../deps.js";
 import { heardBy, Reply } from "../reply.js";
 import { textQueue } from "../text-queue.js";

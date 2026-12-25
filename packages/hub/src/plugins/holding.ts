@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { Result } from "@exploroo/core";
 import {
+  isLink,
   makePrivateFolder,
   Refusal,
   readText,
@@ -82,6 +83,12 @@ export function createPluginStore(folder: string): PluginStore {
       attempt("Reading the plug-in", async () => {
         const place = await realPlace(home(id));
         const file = join(place, "plugin.mjs");
+        if (await isLink(file)) {
+          throw new Refusal(
+            "The plug-in's file is a link, so it does not run.",
+            "Ask for the plug-in again.",
+          );
+        }
         await approvedCode(file, fingerprint);
         return { folder: place, file };
       }),

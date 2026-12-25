@@ -1,5 +1,6 @@
 /** Changes to the settings: free ones at once with an undo, guarded ones only after the person's OK (CUS-2). */
 import type { AskMessage, SettingChange, ToolInput } from "@exploroo/protocol";
+import { visibleOnly } from "../context/text.js";
 import type { Result, ToolAnswer } from "../ports.js";
 import type { Outcome } from "../settings/book.js";
 import type { ShownChange } from "../settings/history.js";
@@ -12,17 +13,15 @@ type Applied = Extract<Outcome, { status: "applied" }>;
 type Told = { remarkId?: string; words?: ChangeWords };
 
 const SAVE_WITHIN_MS = 10_000;
-const LONGEST_VALUE = 80;
-
-const clip = (text: string) => (text.length > LONGEST_VALUE ? `${text.slice(0, LONGEST_VALUE)}…` : text);
 const isPlain = (value: unknown) => ["string", "number", "boolean"].includes(typeof value);
 
 /** A plain value in words. A group of fields gives nothing: its content is long, and not for every reader. */
+/** Plain values are named whole: a person who can take a change back must be able to read all of it. */
 function shown(value: unknown): string | undefined {
-  if (typeof value === "string") return `"${clip(value)}"`;
+  if (typeof value === "string") return `"${visibleOnly(value)}"`;
   if (isPlain(value)) return String(value);
   if (!Array.isArray(value) || !value.every(isPlain)) return undefined;
-  return value.length === 0 ? "empty" : clip(value.join(", "));
+  return value.length === 0 ? "empty" : visibleOnly(value.join(", "));
 }
 
 function describe({ path, value, before }: ShownChange): string {

@@ -1,6 +1,6 @@
 /** Small, valid pieces of a session for the tests in this folder. */
 import type { Abilities, Mark, Step, Target, Trouble } from "@exploroo/protocol";
-import type { Remark } from "./remark-recorder.js";
+import type { Remark } from "../remark-recorder.js";
 
 export const place = {
   origin: "https://shop.test",

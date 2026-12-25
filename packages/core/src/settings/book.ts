@@ -36,6 +36,9 @@ function frozen<T>(value: T): T {
   return value;
 }
 
+const NONE_IN_USE =
+  "No settings of yours are in use, so your sites and masks are not known and no session starts until the file is right.";
+
 export class SettingsBook {
   readonly #options: BookOptions;
   readonly #history = new History();
@@ -45,6 +48,7 @@ export class SettingsBook {
   #current: Settings = frozen(defaultSettings());
   #project: { folder: string; file: ProjectFile } | undefined;
   #broken: string | undefined;
+  #hasGood = false;
 
   constructor(options: BookOptions) {
     this.#options = options;
@@ -64,15 +68,24 @@ export class SettingsBook {
     return this.#history.list();
   }
 
-  /** Text or parsed JSON. A broken file changes nothing: the last good settings stay in use. */
+  /**
+   * False until one `load` has succeeded. Until then the built-in settings are in force, without your sites and
+   * without your masks, so no session may start on them.
+   */
+  get hasGood(): boolean {
+    return this.#hasGood;
+  }
+
+  /** Text or parsed JSON. A broken file changes nothing: the last good settings stay in use, when there are any. */
   load(raw: unknown): Result<Settings> {
     const json = parseJson(raw);
     const read = json.ok ? readSettings(json.value) : json;
     if (!json.ok || !read.ok) {
-      const mistake = read.ok ? "" : read.problem;
-      this.#broken = `Your settings file has a mistake at ${mistake} The last good settings stay in use.`;
+      const mistake = `Your settings file has a mistake at ${read.ok ? "" : read.problem}`;
+      this.#broken = `${mistake} ${this.#hasGood ? "The last good settings stay in use." : NONE_IN_USE}`;
       return { ok: false, problem: this.#broken, fix: "Correct the file and save it again." };
     }
+    this.#hasGood = true;
     this.#broken = undefined;
     this.#use(json.value, read.value);
     return { ok: true, value: this.#current };

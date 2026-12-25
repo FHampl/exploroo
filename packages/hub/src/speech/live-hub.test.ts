@@ -1,4 +1,5 @@
 /** A recorded remark through the real relay, hub and speech process, up to the draft. Skipped where no pack is installed. */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, symlink } from "node:fs/promises";
 import { join } from "node:path";
@@ -33,10 +34,21 @@ describe.skipIf(!existsSync(join(FOLDER, "parakeet-v3", "pack.json")))("with a r
     await box.settings({ ai: "scripted", ais: { scripted }, sites: [{ origin }] });
     const browser = await box.relay();
     const { place, view } = SAMPLE;
-    browser.say(SAMPLE.hello);
-    browser.say({ type: "session", action: "start", place, view });
+    const { surface } = SAMPLE.hello;
+    const abilities = { ...surface.abilities, microphone: true };
+    browser.say({ ...SAMPLE.hello, surface: { ...surface, abilities } });
     const states = () => JSON.stringify(browser.heard.filter(({ type }) => type === "state"));
     await vi.waitFor(() => expect(states()).toContain("Voice is ready"), 20_000);
+    // The model takes up to 2 GB, so it waits for a session. A process started by now would show itself.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const hub = await box.hub();
+    const listeners = () =>
+      execFileSync("ps", ["-axo", "ppid=,command="], { encoding: "utf8" })
+        .split("\n")
+        .filter((line) => Number.parseInt(line, 10) === hub && line.includes("speech.js"));
+    expect(listeners()).toEqual([]);
+    browser.say({ type: "session", action: "start", place, view });
+    await vi.waitFor(() => expect(listeners()).toHaveLength(1), 10_000);
     const at = Date.now();
     const remark = { type: "remark", id: "r1" };
     browser.say({ ...remark, phase: "begin", mode: "voice", at, place, view });

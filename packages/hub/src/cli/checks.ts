@@ -3,9 +3,11 @@ import { existsSync } from "node:fs";
 import type { Health } from "@exploroo/core";
 import { EXTENSION_IDS } from "@exploroo/protocol";
 import { openAi } from "../ai/index.js";
-import { fileSize, folderSize, freeSpace, readText, runCommand } from "../platform/index.js";
+import { fileSize, folderSize, freeSpace, type Here, readText, runCommand } from "../platform/index.js";
 import { toolSchema } from "../runtime/couriers.js";
+import type { Browser } from "./browsers.js";
 import { type Launch, launcherFile, readLauncher } from "./launcher.js";
+import { leadsToManifest } from "./registry.js";
 import { allBrowsers } from "./setup-plan.js";
 import type { Around } from "./surroundings.js";
 
@@ -32,15 +34,24 @@ export async function checkSettings({ settings, paths }: Around): Promise<Health
 /** "Chrome, Edge and Chromium". */
 export const inOneLine = (names: string[]) => names.join(", ").replace(/, ([^,]*)$/, " and $1");
 
-async function isAllowed(manifest: string, launcher: string): Promise<boolean> {
+type Allowed = "right" | "missing" | "others";
+
+/** Whom the browser lets start Exploroo. Any extension beside our own is one too many. */
+async function whoIsAllowed(manifest: string, launcher: string): Promise<Allowed> {
   try {
     const { path, allowed_origins: allowed } = JSON.parse((await readText(manifest, 100_000)) ?? "{}");
     const wanted = EXTENSION_IDS.map((id) => `chrome-extension://${id}/`);
-    return path === launcher && Array.isArray(allowed) && wanted.every((one) => allowed.includes(one));
+    if (!Array.isArray(allowed)) return "missing";
+    if (!allowed.every((one) => wanted.includes(one))) return "others";
+    return path === launcher && wanted.every((one) => allowed.includes(one)) ? "right" : "missing";
   } catch {
-    return false;
+    return "missing";
   }
 }
+
+/** Windows leads a browser to its manifest through the registry, which a try-out leaves alone. */
+const isRegistered = async ({ registryKey: key, manifest }: Browser, { env }: Here) =>
+  !key || env.EXPLOROO_HOME !== undefined || leadsToManifest({ key, manifest, env });
 
 export async function checkBrowsers(around: Around, profile?: string): Promise<Health> {
   const { paths, where } = around;
@@ -51,12 +62,21 @@ export async function checkBrowsers(around: Around, profile?: string): Promise<H
     return { ready: false, says: "No browser was found that Exploroo works with.", fix };
   }
   const states = await Promise.all(
-    installed.map(async ({ name, manifest }) => ({ name, isReady: await isAllowed(manifest, launcher) })),
+    installed.map(async (browser) => ({
+      name: browser.name,
+      allowed: (await isRegistered(browser, where))
+        ? await whoIsAllowed(browser.manifest, launcher)
+        : "missing",
+    })),
   );
-  const names = (isReady: boolean) =>
-    inOneLine(states.filter((one) => one.isReady === isReady).map(({ name }) => name));
-  if (names(false)) return { ready: false, says: `Not set up for ${names(false)}.`, fix: SETUP };
-  return { ready: true, says: `Set up for ${names(true)}.` };
+  const names = (allowed: Allowed) =>
+    inOneLine(states.filter((one) => one.allowed === allowed).map(({ name }) => name));
+  if (names("others")) {
+    const says = `In ${names("others")}, other extensions may start Exploroo too.`;
+    return { ready: false, says, fix: "Run exploroo setup. After that only Exploroo's own extension may." };
+  }
+  if (names("missing")) return { ready: false, says: `Not set up for ${names("missing")}.`, fix: SETUP };
+  return { ready: true, says: `Set up for ${names("right")}.` };
 }
 
 /** Starts the relay the way the browser does, and with it the hub. */

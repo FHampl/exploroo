@@ -105,6 +105,11 @@ export interface AiAdapter {
 /** Turns sound into text on this device. */
 export interface SpeechEngine {
   listen(onWords: (heard: Heard) => void): SpeechStream;
+  /**
+   * A session started on a surface with a microphone. The engine may load its model now, so the first spoken
+   * remark does not wait for it. Nothing is loaded before this: not at the hub's start, not when health is asked.
+   */
+  prepare?(): Promise<void>;
 }
 
 export interface SpeechStream {

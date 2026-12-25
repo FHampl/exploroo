@@ -1,7 +1,7 @@
 /** The settings file on disk: saved whole or not at all, watched for edits by hand. The core reads and checks it. */
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import type { Result } from "@exploroo/core";
+import { inTurn, type Result } from "@exploroo/core";
 import {
   makePrivateFolder,
   pathInside,
@@ -12,7 +12,6 @@ import {
   watchFile,
   writeWhole,
 } from "../platform/index.js";
-import { inTurn } from "./in-turn.js";
 
 const MAX_BYTES = 2_000_000;
 const SCHEMA_NAME = "settings.schema.json";
@@ -32,6 +31,7 @@ const pretty = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 export function openSettingsFile(file: string, schema: Record<string, unknown>): SettingsFile {
   const next = inTurn();
   let seen: string | undefined;
+  let onEdit: ((loaded: Result<string>) => void) | undefined;
 
   const load = async (): Promise<Result<string>> => {
     try {
@@ -41,9 +41,17 @@ export function openSettingsFile(file: string, schema: Record<string, unknown>):
       return toProblem(error, "Reading the settings");
     }
   };
+  const look = async () => {
+    const before = seen;
+    const loaded = await load();
+    // A file that cannot be read now is told too, because `seen` cannot say it.
+    if (seen !== before || !loaded.ok) onEdit?.(loaded);
+  };
   const save = async (content: Record<string, unknown>): Promise<Result<undefined>> => {
     try {
       if ((await readText(file, MAX_BYTES)) !== seen) {
+        // The watch can miss an edit. Read after this answer, so the change is taken back on what it was made on.
+        if (onEdit) void next(look);
         throw new Refusal("The settings file was edited meanwhile, so nothing was changed.", "Try again.");
       }
       const text = pretty({ $schema: `./${SCHEMA_NAME}`, ...content });
@@ -61,13 +69,8 @@ export function openSettingsFile(file: string, schema: Record<string, unknown>):
     save: (content) => next(() => save(content)),
     async watch(onChange) {
       await makePrivateFolder(dirname(file));
-      return watchFile(file, () => {
-        void next(async () => {
-          const before = seen;
-          const loaded = await load();
-          if (seen !== before) onChange(loaded);
-        });
-      });
+      onEdit = onChange;
+      return watchFile(file, () => void next(look));
     },
   };
 }

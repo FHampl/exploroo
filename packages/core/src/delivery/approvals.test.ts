@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { Approvals } from "./approvals.js";
 import { fingerprintDraft, sealDraft } from "./fingerprint.js";
-import { countingClock, plainFingerprint, sampleDraft } from "./sample-draft.js";
+import { countingClock, plainFingerprint, sampleDraft } from "./testing/sample-draft.js";
 
 const setup = () => new Approvals({ fingerprint: plainFingerprint, clock: countingClock() });
 const seal = (draft = sampleDraft()) => sealDraft(draft, plainFingerprint);

@@ -2,7 +2,7 @@
 import { Trouble } from "@exploroo/protocol";
 import { expect, test } from "vitest";
 import { JourneyLog } from "./journey-log.js";
-import { step, trouble } from "./samples.js";
+import { step, trouble } from "./testing/samples.js";
 
 test("[CTX-2.c] a long session keeps the newest 200 steps, not the first 200", () => {
   const log = new JourneyLog();

@@ -13,3 +13,4 @@ export * from "./processes.js";
 export * from "./refusal.js";
 export * from "./safe-path.js";
 export * from "./stdio-transport.js";
+export * from "./watch-file.js";

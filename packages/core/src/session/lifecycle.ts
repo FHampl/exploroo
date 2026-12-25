@@ -29,9 +29,12 @@ export class Lifecycle {
 
   /** Only on a site the person allowed (SEC-1). The AI starts now, so the first remark does not wait for it. */
   start({ place }: Start): void {
-    const { shared, journey, courier, health, ai, remarks, state } = this.#parts;
+    const { shared, journey, courier, health, ai, remarks, state, surface } = this.#parts;
     const { clock } = shared.ports;
-    if (!journey.allows(place.origin)) {
+    if (!shared.ports.settings.hasGood) {
+      // The built-in settings would be in force as if they were the person's: no masks, no sites.
+      shared.talk.exploroo({ id: clock.id("reply"), text: SAYS.session.noSettings });
+    } else if (!journey.allows(place.origin)) {
       shared.talk.exploroo({ id: clock.id("reply"), text: SAYS.session.notAllowed(place.origin) });
     } else if (journey.on) {
       journey.moveTo(place.origin);
@@ -40,6 +43,9 @@ export class Lifecycle {
       courier.sessionStarted(place.origin, clock.now());
       shared.log.note("session.started");
       health.check();
+      // Nothing of the voice is loaded before a session. Now it may get ready, so the first remark does not wait.
+      if (surface.abilities?.microphone)
+        shared.guard.run("speech.prepare", async () => shared.ports.speech.prepare?.());
       void ai.ensure(true);
       remarks.retryKept();
     }
@@ -102,13 +108,17 @@ export class Lifecycle {
     if (!journey.on && queue.size === 0 && !isSending) void ai.stop();
   }
 
-  /** What an earlier run left: drafts that were not sent, and remarks that were not drafted (SPD-3.c). */
-  async restore(): Promise<void> {
+  /**
+   * What an earlier run left: drafts that were not sent, and remarks that were not drafted (SPD-3.c).
+   * `read` is called when both lists are known. What the person decides waits for that, and for nothing after it.
+   */
+  async restore(read: () => void): Promise<void> {
     const { shared, desk, remarks, threads, pictures, drafts, health } = this.#parts;
     const { guard, ports } = shared;
     const restored = await guard.within("drafts.restore", RESTORE_WITHIN_MS, () => desk.restore(), FAILED);
     const kept = await guard.within("remarks.restore", RESTORE_WITHIN_MS, () => ports.remarks.all(), FAILED);
     if (kept !== FAILED) remarks.restore(kept);
+    read();
     if (restored !== FAILED && kept !== FAILED) {
       // Only when both lists are whole is it certain which pictures nothing needs.
       const needed = [
@@ -122,9 +132,13 @@ export class Lifecycle {
     shared.touch();
   }
 
+  /** Returns when nothing is on its way to the disk any more, so the process may end. */
   async close(): Promise<void> {
+    const { ai, remarks, desk, shared } = this.#parts;
     this.stop();
-    await this.#parts.ai.stop();
+    await ai.stop();
+    const written = () => Promise.all([remarks.notes.idle(), desk.idle()]);
+    await shared.guard.within("journals.idle", RESTORE_WITHIN_MS, written, undefined);
   }
 
   /** Nobody is there to answer. A change that waited is not made, and held code is thrown away. */

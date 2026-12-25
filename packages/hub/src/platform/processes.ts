@@ -52,6 +52,15 @@ function endTree(pid: number, signal: "SIGTERM" | "SIGKILL"): void {
   }
 }
 
+/** A process of another account cannot be asked, and is not ours. */
+export function isRunning(pid: number): boolean {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+}
+
 /** Ends every child now. For the moment the hub itself ends. */
 export function stopAllProcesses(): void {
   for (const pid of running) endTree(pid, "SIGKILL");

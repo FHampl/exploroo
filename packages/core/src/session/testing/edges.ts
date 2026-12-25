@@ -28,10 +28,16 @@ export class FakeSpeech implements SpeechEngine {
   streams = 0;
   canceled = 0;
   isBroken = false;
+  /** How often a session asked for the model to be loaded ahead. */
+  prepared = 0;
   /** With `held`, the last words of a remark come only when a test calls `release`, or never. */
   ending: "at once" | "held" = "at once";
   readonly #held: { resolve(text?: string): void; reject(error: Error): void }[] = [];
   #understand: ((text: string) => void) | undefined;
+
+  async prepare(): Promise<void> {
+    this.prepared += 1;
+  }
 
   listen(onWords: (heard: Heard) => void): SpeechStream {
     if (this.isBroken) throw new Error("no voice pack");

@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { asData } from "./as-data.js";
 import { buildCard, type CardInput } from "./card.js";
-import { abilities, mark, place, remark, seeded, step, target, trouble } from "./samples.js";
+import { abilities, mark, place, remark, seeded, step, target, trouble } from "./testing/samples.js";
 import { estimateTokens } from "./text.js";
 
 function input(more: Partial<CardInput> = {}): CardInput {
@@ -96,8 +96,9 @@ test("[ISS-4.a] [ISS-5.a] a correction and an answer carry what they refer to", 
     input({ draft, question: "Which one?", waiting: [{ id: "d1", title: "Wrong label" }] }),
   ).text;
   expect(card).toContain(
-    "Corrects waiting draft d1: bug, priority high, title «Wrong label», happened «Cut off»",
+    "May be about waiting draft d1, which was open when the person spoke: bug, priority high, title «Wrong label», happened «Cut off». Replace that draft only if the words clearly correct it. If they are about something else, submit a new draft without replaces.",
   );
+  expect(card).not.toContain("Corrects");
   expect(card).toContain("Answers your question «Which one?»");
   expect(card).not.toContain("Other drafts");
 });
@@ -118,7 +119,8 @@ test("[SEC-6.b] a page cannot close the data mark, start a new line or hide text
   expect(text.replace(/«[^«»]*»/g, "")).not.toMatch(/ignore|[«»]/);
 });
 
-test("the card stays within 800 tokens for every size and kind of hostile text", () => {
+// 150 extreme cards take seconds on a busy computer. The speed of one card has its own budget.
+test("the card stays within 800 tokens for every size and kind of hostile text", { timeout: 60_000 }, () => {
   const random = seeded(3);
   const parts = ["a", "word ", "»", "1", "\u202e", "漢", "\u{1f600}", "#a>b ", "[1]", "\ud800", "a1-"];
   const junk = (length: number) => parts[random(parts.length)]?.repeat(length).slice(0, length) ?? "";

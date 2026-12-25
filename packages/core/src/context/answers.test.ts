@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { answerRead, type ReadContext } from "./answers.js";
 import { JourneyLog } from "./journey-log.js";
-import { abilities, mark, remark, step, target, trouble } from "./samples.js";
+import { abilities, mark, remark, step, target, trouble } from "./testing/samples.js";
 import { estimateTokens } from "./text.js";
 
 function context(more: Partial<ReadContext> = {}): ReadContext {

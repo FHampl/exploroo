@@ -37,6 +37,10 @@ export interface DeskOptions {
   fingerprint: Fingerprint;
   /** Usually `prepareDelivery` with the settings in force and the tool's schema. */
   prepare(draft: Draft): Result<Prepared> | Promise<Result<Prepared>>;
+  /** Before the call leaves: what the draft holds now and is written elsewhere too, such as its remarks, goes from there. */
+  beforeCall?(draft: Draft): Promise<void>;
+  /** Before "logged" is said: what else the issue left on disk goes, such as its pictures. */
+  beforeLogged?(draft: Draft): Promise<void>;
   /** The approval switch of a destination. */
   needsApproval(destinationId: string): boolean;
   /** Called after every change of a draft, for the panel. Must not throw. */

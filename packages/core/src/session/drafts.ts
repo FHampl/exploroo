@@ -166,6 +166,9 @@ export class Drafts {
     const waiting = this.#parts.desk.drafts.filter(isOpen).map(({ id }) => id);
     if (!before) return { ok: false, problem: TELLS.noSuchDraft(waiting) };
     if (!isOpen(before)) return { ok: false, problem: TELLS.draftBusy };
+    // Only a draft of this remark, or the one the person is correcting. Any other waits for an approval as it is.
+    const isOwn = before.remarkIds.includes(thread.id) || thread.corrects === before.id;
+    if (!isOwn) return { ok: false, problem: TELLS.notYours };
     const text = textFor(input, raw, settings, before);
     return { ok: true, value: correctedDraft(before, thread, text, input.marks) };
   }

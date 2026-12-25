@@ -38,24 +38,32 @@ export class DeliveryDesk {
     return this.#entries.get(id)?.draft;
   }
 
-  /** Reads what an earlier run left. A draft that was on its way is never sent again by itself (ISS-5.d). */
+  /**
+   * Reads what an earlier run left. A draft that was on its way is never sent again by itself (ISS-5.d).
+   * Every draft is known before the first is written again, so an approval that comes early finds its draft.
+   */
   async restore(): Promise<Draft[]> {
-    for (const { draft, attempts } of await this.#options.journal.all()) {
-      if (this.#entries.has(draft.id)) continue;
-      if (draft.status === "logged" || draft.status === "dismissed") {
-        await this.#forget(draft.id);
-        continue;
-      }
+    const isOver = ({ draft }: JournalEntry) => draft.status === "logged" || draft.status === "dismissed";
+    const left = (await this.#options.journal.all()).filter(({ draft }) => !this.#entries.has(draft.id));
+    const kept = left.filter((entry) => !isOver(entry));
+    for (const { draft, attempts } of kept) {
       this.#entries.set(draft.id, { draft, attempts });
       if (draft.status === "sending") this.#tell(draft.id, { status: "unknown", problem: NO_ANSWER });
       else this.#store(sealDraft(draft, this.#options.fingerprint));
-      await this.#trySave(draft.id);
     }
+    for (const { draft } of left.filter(isOver)) await this.#forget(draft.id).catch(() => undefined);
+    for (const { draft } of kept) await this.#trySave(draft.id);
     return this.drafts;
+  }
+
+  /** Resolves when nothing is on its way to the disk any more. */
+  async idle(): Promise<void> {
+    await Promise.allSettled([...this.#writes.values()]);
   }
 
   /**
    * Adds a draft, or puts an edited one in its place. What an earlier attempt ended with stays on it.
+   * It is shown only when the disk has it: a draft a crash would take must not be there to approve (SPD-3.c).
    * The draft is in the desk even when the disk refuses it. The problem then says so.
    */
   async put(draft: Draft): Promise<Result<Draft>> {
@@ -67,8 +75,10 @@ export class DeliveryDesk {
     const problem = before?.problem === undefined ? {} : { problem: before.problem };
     const next: Draft = { ...content, ...problem, status: before?.status ?? "waiting" };
     if (!known) this.#entries.set(draft.id, { draft: next, attempts: 0 });
-    const sealed = this.#store(sealDraft(next, this.#options.fingerprint));
+    const sealed = this.#hold(sealDraft(next, this.#options.fingerprint));
     const saved = await this.#trySave(draft.id);
+    const shown = this.#entries.get(draft.id)?.draft;
+    if (shown) this.#options.changed?.(shown);
     return saved
       ? { ok: true, value: sealed }
       : refuse("The draft could not be stored. It is lost if you close now.");
@@ -138,6 +148,8 @@ export class DeliveryDesk {
       const problem = "Nothing was sent, because the disk refused to note it. The draft is safe here.";
       return this.#end(id, { status: "failed", problem });
     }
+    // The draft is on disk as `sending` and holds its remarks, so their own notes go before the call does.
+    await this.#quietly(this.#options.beforeCall, approved);
     return this.#end(id, this.#news(id, await this.#call(approved, fields, approval)));
   }
 
@@ -174,13 +186,16 @@ export class DeliveryDesk {
     return { status: outcome.status === "refused" ? "failed" : "unknown", problem };
   }
 
+  /** "Logged" is said last: when the person reads it, nothing of the issue is on this disk any more (SPD-3.a). */
   async #end(id: string, news: News): Promise<Result<Draft>> {
-    const draft = this.#tell(id, news);
     if (news.status === "logged") {
       // An entry that cannot be removed says `sending`, so a restart asks instead of sending again.
       await this.#forget(id).catch(() => undefined);
-      return { ok: true, value: draft };
+      const known = this.#entries.get(id)?.draft;
+      if (known) await this.#quietly(this.#options.beforeLogged, { ...known, ...news });
+      return { ok: true, value: this.#tell(id, news) };
     }
+    this.#tell(id, news);
     await this.#trySave(id);
     return refuse(news.problem ?? NO_ANSWER);
   }
@@ -193,10 +208,19 @@ export class DeliveryDesk {
   }
 
   #store(draft: Draft): Draft {
+    this.#options.changed?.(this.#hold(draft));
+    return draft;
+  }
+
+  #hold(draft: Draft): Draft {
     const known = this.#entries.get(draft.id);
     this.#entries.set(draft.id, { draft, attempts: known?.attempts ?? 0 });
-    this.#options.changed?.(draft);
     return draft;
+  }
+
+  /** A hook has its own time limit. One that fails holds nothing up. */
+  async #quietly(hook: ((draft: Draft) => Promise<void>) | undefined, draft: Draft): Promise<void> {
+    await hook?.(draft).catch(() => undefined);
   }
 
   #save(id: string): Promise<void> {

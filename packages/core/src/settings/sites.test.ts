@@ -1,7 +1,7 @@
 /** Proves that a site is named by its origin in a change, whatever place it has in the list. */
 import type { SettingChange } from "@exploroo/protocol";
 import { expect, test } from "vitest";
-import { countingClock } from "../delivery/sample-draft.js";
+import { countingClock } from "../delivery/testing/sample-draft.js";
 import { PolicyGate } from "../policy/index.js";
 import { jsonSchema, type Outcome, SettingsBook, zoneOf } from "./index.js";
 

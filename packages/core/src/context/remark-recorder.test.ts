@@ -2,7 +2,7 @@
 import { type Mark, Words } from "@exploroo/protocol";
 import { expect, test } from "vitest";
 import { RemarkRecorder } from "./remark-recorder.js";
-import { mark, place, seeded, target, view } from "./samples.js";
+import { mark, place, seeded, target, view } from "./testing/samples.js";
 
 /** Words of 200 ms with 100 ms between them: word n is spoken from n * 300 to n * 300 + 200. */
 function heard(text: string) {

@@ -48,7 +48,7 @@ export async function serve({ paths, socket, porter, claim, grace = {} }: Servin
   await makePrivateFolder(paths.data);
   const log = createLog(paths.logs);
   const [settings, pending] = await Promise.all([
-    settingsInForce(paths.settingsFile, systemClock),
+    settingsInForce(paths, systemClock, { keepsLastGood: true }),
     openPending(paths.journal),
   ]);
   const tellProblems = tellOnce(

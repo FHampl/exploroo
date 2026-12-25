@@ -67,6 +67,14 @@ export class Pictures {
     void guard.within("evidence.drop", DROP_WITHIN_MS, drop, undefined).then(() => this.count());
   }
 
+  /** The same, waited for: an issue is called logged only when its pictures are off the disk (SPD-3.a). */
+  async drop(remarkIds: readonly string[]): Promise<void> {
+    if (remarkIds.length === 0) return;
+    const { guard, ports } = this.#shared;
+    await guard.within("evidence.drop", DROP_WITHIN_MS, () => ports.evidence.drop([...remarkIds]), undefined);
+    this.count();
+  }
+
   /** What a crash left behind goes, except for remarks that still wait. */
   async tidy(openRemarkIds: readonly string[]): Promise<void> {
     const { guard, ports } = this.#shared;

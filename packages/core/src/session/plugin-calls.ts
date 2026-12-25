@@ -85,8 +85,11 @@ export class PluginCalls {
     thread.soon = Promise.all([picture, noted]).then(() => undefined);
   }
 
-  /** `runs.logged`: tells the plug-ins that an issue was logged. Nobody waits for them. */
-  logged(draft: Draft): void {
+  /**
+   * `runs.logged`: tells the plug-ins that an issue was logged. Nobody waits for them.
+   * Resolves when the pictures they were granted are read, so these can go from the disk.
+   */
+  async logged(draft: Draft): Promise<void> {
     const told = this.#running("logged");
     if (told.length === 0) return;
     // Read now, because the pictures of a logged issue are deleted right after this.
@@ -95,6 +98,7 @@ export class PluginCalls {
     for (const installed of told) {
       this.#shared.guard.run("plugin.logged", () => this.#afterLogged(draft, installed, pictures));
     }
+    await pictures;
   }
 
   #running(moment: "remark" | "logged"): Installed[] {

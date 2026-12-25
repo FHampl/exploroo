@@ -124,19 +124,23 @@ function troubleRow(input: CardInput, facts: Facts, limits: Limits): string {
   return `Trouble since the last remark, ${total}: ${rows.join("; ")}${more}`;
 }
 
+/** An open draft is no proof. Two remarks in a row are usually two things, and the second must not eat the first. */
+const ONLY_IF_CLEAR =
+  "Replace that draft only if the words clearly correct it. If they are about something else, submit a new draft without replaces.";
+
 function draftRow({ draft }: CardInput, facts: Facts, limits: Limits): string {
   if (!draft) return "";
   const { text } = draft;
   const half = Math.ceil(limits.draft / 2);
   const parts = [
-    `Corrects waiting draft ${asWords(clip(draft.id, LONGEST_ID))}: ${text.kind}, priority ${text.priority}`,
+    `May be about waiting draft ${asWords(clip(draft.id, LONGEST_ID))}, which was open when the person spoke: ${text.kind}, priority ${text.priority}`,
     facts.data("title", text.title, half),
     facts.data("happened", text.happened, limits.draft),
     text.expected ? facts.data("expected", text.expected, half) : "",
     text.steps.length > 0 ? facts.data("steps", text.steps.join("; "), half) : "",
     text.labels.length > 0 ? facts.data("labels", text.labels.join(", "), Math.min(half, 20)) : "",
   ];
-  return parts.filter(Boolean).join(", ");
+  return `${parts.filter(Boolean).join(", ")}. ${ONLY_IF_CLEAR}`;
 }
 
 function waitingRow({ waiting, draft }: CardInput, facts: Facts, limits: Limits): string {

@@ -12,6 +12,8 @@ export interface Line {
   /** Offers to try the remark again. */
   problem?: boolean;
   undo?: { changeId: string; what: string };
+  /** The person's own words, typed and not spoken. */
+  typed?: boolean;
 }
 
 const LONGEST = 8000;
@@ -54,6 +56,37 @@ export class Conversation {
     this.#send({ type: "reply", from, id, ...about, ...empty });
   }
 
+  /**
+   * The person's words under this id are over and nothing of them is kept. Said also when none were shown,
+   * because the surface holds a remark until it hears its end, and would send it again.
+   */
+  settled(id: string): void {
+    if (this.#said.has(id)) this.gone(id);
+    else
+      this.#send({
+        type: "reply",
+        from: "you",
+        id,
+        text: "",
+        final: true,
+        aloud: false,
+        problem: false,
+        gone: true,
+      });
+  }
+
+  /** True while a reply under this id is on the panel. */
+  shows(id: string): boolean {
+    return this.#said.has(id);
+  }
+
+  /** Sends a finished reply once more. False when there is none under this id. */
+  again(id: string): boolean {
+    const reply = this.#said.get(id);
+    if (reply?.final) this.#send(reply);
+    return reply?.final === true;
+  }
+
   /** The same for everything said about one remark. A change that can still be undone stays. */
   goneAbout(remarkId: string): void {
     const about = [...this.#said.values()].filter((reply) => reply.remarkId === remarkId && !reply.undo);
@@ -81,6 +114,7 @@ export class Conversation {
       problem: line.problem ?? false,
       ...(line.remarkId === undefined ? {} : { remarkId: line.remarkId }),
       ...(line.undo ? { undo: line.undo } : {}),
+      ...(line.typed ? { typed: true } : {}),
     };
     this.#said.delete(message.id);
     this.#said.set(message.id, message);

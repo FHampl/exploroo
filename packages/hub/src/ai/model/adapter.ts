@@ -1,9 +1,15 @@
 /** A model over an API as Exploroo's AI. It has the nine tools and nothing else. */
 import { setTimeout as pause } from "node:timers/promises";
-import type { AiAdapter, AiEvent, AiHealth, AiPrompt, ToolHost } from "@exploroo/core";
+import {
+  type AiAdapter,
+  type AiEvent,
+  type AiHealth,
+  type AiPrompt,
+  inTurn,
+  type ToolHost,
+} from "@exploroo/core";
 import type { AiSettings } from "@exploroo/protocol";
 import { createOutbound } from "../../platform/index.js";
-import { inTurn } from "../../storage/in-turn.js";
 import { type AiDeps, type AiLimits, LIMITS, type Problem, type Provider } from "../deps.js";
 import { heardBy, Reply } from "../reply.js";
 import { textQueue } from "../text-queue.js";

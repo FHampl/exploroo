@@ -52,7 +52,7 @@ export interface Card {
 export function readCard(text: string): Card {
   const [, remarkId = ""] = /^Remark ([^\s,:]+)/m.exec(text) ?? [];
   const [, said = ""] = /^The person: (.*)$/m.exec(text) ?? [];
-  const [, corrects] = /^Corrects waiting draft ([^\s:]+)/m.exec(text) ?? [];
+  const [, corrects] = /^May be about waiting draft ([^\s,:]+)/m.exec(text) ?? [];
   return { remarkId, said, ...(corrects ? { corrects } : {}) };
 }
 

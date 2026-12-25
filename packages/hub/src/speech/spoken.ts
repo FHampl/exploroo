@@ -10,8 +10,8 @@ export interface SpokenParts {
   onClosed(isStuck: boolean): void;
 }
 
-/** The core stops waiting after five seconds. An engine that is silent for this long does not work any more. */
-const STUCK_MS = 4000;
+/** The core stops waiting for the last words after a minute. A slow engine that is cancelled earlier still works. */
+const STUCK_MS = 55_000;
 const NOTHING: Heard = { text: "", words: [], final: true };
 
 export class Spoken implements SpeechStream {

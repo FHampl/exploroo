@@ -75,6 +75,15 @@ test("[SPD-3.a] the journal leaves no file when nothing is open", async () => {
   expect(await readdir(folder)).toEqual([]);
 });
 
+test("[SPD-3.a] a write that a crash cut off leaves no words behind once the journal is opened again", async () => {
+  const id = "73269ef0-b00b-46b2-92ec-bcdcec78c1c5";
+  await writeFile(join(folder, `.j.jsonl.${id}.tmp`), "MARKED words");
+  await writeFile(join(folder, `.j.jsonl.damaged.${id}.tmp`), "MARKED words");
+  await writeFile(join(folder, `.other.jsonl.${id}.tmp`), "somebody else's");
+  await openJournal(join(folder, "j.jsonl"), z.string());
+  expect(await readdir(folder)).toEqual([`.other.jsonl.${id}.tmp`]);
+});
+
 test("a damaged line is counted and set aside, and the others are kept", async () => {
   const good = JSON.stringify({ id: "a", value: { text: "a" } });
   await writeFile(join(folder, "journal.jsonl"), `rubbish\n${good}\n{"id":"b","value":{"no":1}}\n`);
@@ -130,6 +139,42 @@ test("an edit by hand is told once, and never overwritten", async () => {
   expect(seen).toHaveBeenCalledTimes(1);
   stop();
 });
+
+test.runIf(process.platform !== "win32")(
+  "CUS-1.a: an edit of the file behind a link is told, also when the link comes to lead elsewhere",
+  async () => {
+    await mkdir(join(folder, "config"));
+    await mkdir(join(folder, "dotfiles"));
+    const [one, two] = ["one", "two"].map((name) => join(folder, "dotfiles", `${name}.json`)) as [
+      string,
+      string,
+    ];
+    await writeFile(one, "{}");
+    await writeFile(two, '{"destination":"two"}');
+    await symlink(one, file());
+    const settings = openSettingsFile(file(), {});
+    await settings.load();
+    const seen = vi.fn();
+    const stop = await settings.watch(seen);
+    await writeFile(one, '{"destination":"mine"}');
+    await vi.waitFor(
+      () => expect(seen).toHaveBeenLastCalledWith({ ok: true, value: '{"destination":"mine"}' }),
+      3000,
+    );
+    await rm(file());
+    await symlink(two, file());
+    await vi.waitFor(
+      () => expect(seen).toHaveBeenLastCalledWith({ ok: true, value: '{"destination":"two"}' }),
+      3000,
+    );
+    await writeFile(two, '{"destination":"three"}');
+    await vi.waitFor(
+      () => expect(seen).toHaveBeenLastCalledWith({ ok: true, value: '{"destination":"three"}' }),
+      3000,
+    );
+    stop();
+  },
+);
 
 test("[CUS-1.b] project settings are found from a folder inside, not beyond the repository", async () => {
   await mkdir(join(folder, ".exploroo"));

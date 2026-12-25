@@ -34,7 +34,7 @@ const notHere = () => new Refusal("Only a running hub does this.");
 export async function lookAround(terminal: Terminal): Promise<Around> {
   const where = here();
   const paths = explorooPaths(where);
-  const settings = await settingsInForce(paths.settingsFile, systemClock);
+  const settings = await settingsInForce(paths, systemClock);
   const keychain = createKeychain();
   const aiDeps: AiDeps = {
     gate: settings.gate,
@@ -66,7 +66,6 @@ export async function lookAround(terminal: Terminal): Promise<Around> {
       settings: () => settings.book.current.speech,
       send() {},
       note() {},
-      ahead: false,
     }),
   };
 }

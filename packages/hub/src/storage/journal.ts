@@ -1,7 +1,7 @@
 /** Undelivered remarks and drafts, one line for each change, so a crash loses nothing. Empty means no file. */
+import { inTurn } from "@exploroo/core";
 import { z } from "zod";
-import { appendTo, readText, remove, writeWhole } from "../platform/index.js";
-import { inTurn } from "./in-turn.js";
+import { appendTo, readText, remove, removeCutOff, writeWhole } from "../platform/index.js";
 
 export interface Journal<T> {
   /** What is open, in the order it was first written. Right after opening, what the last run left. */
@@ -51,6 +51,7 @@ const lineOf = (id: string, value: unknown) => `${JSON.stringify({ id, value })}
 
 /** One hub at a time may use a journal file. */
 export async function openJournal<T>(file: string, shape: z.ZodType<T>): Promise<Journal<T>> {
+  await Promise.all([removeCutOff(file), removeCutOff(`${file}.damaged`)]);
   const text = (await readText(file, MAX_FILE)) ?? "";
   const { open, damaged } = replay(text, shape);
   const lines = new Map([...open].map(([id, value]) => [id, lineOf(id, value)]));

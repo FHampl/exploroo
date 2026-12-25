@@ -1,8 +1,9 @@
 /** Remembers which destinations an issue has gone to, as fingerprints, so only a first issue shows its exact call. */
+
 import { createHash } from "node:crypto";
+import { inTurn } from "@exploroo/core";
 import { z } from "zod";
 import { readText, writeWhole } from "../platform/index.js";
-import { inTurn } from "../storage/in-turn.js";
 
 const Known = z.array(z.string().regex(/^[0-9a-f]{64}$/));
 const MOST = 500;

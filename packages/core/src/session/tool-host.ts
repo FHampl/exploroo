@@ -1,6 +1,8 @@
 /** The nine tools as the AI calls them. Input is checked here, and every refusal says what to do instead. */
 import { TOOLS, type ToolInput, type ToolName } from "@exploroo/protocol";
 import type { z } from "zod";
+import { visibleOnlyIn } from "../context/text.js";
+import { isRecord } from "../policy/same-json.js";
 import type { ToolAnswer, ToolHost } from "../ports.js";
 import { valueAt } from "../settings/edit.js";
 import type { Asks } from "./asks.js";
@@ -50,6 +52,13 @@ function explain(error: z.ZodError, raw: unknown): string {
   return `Refused, nothing was taken: ${lines.join(". ")}. Correct it and call the tool again.`;
 }
 
+/** What the AI writes is shown to a person somewhere. Text that draws nothing is taken out of all of it, but code is judged as it is. */
+function seen(input: unknown): unknown {
+  if (!isRecord(input) || typeof input.code !== "string") return visibleOnlyIn(input);
+  const { code, ...rest } = input;
+  return { ...visibleOnlyIn(rest), code };
+}
+
 export class SessionTools implements ToolHost {
   readonly #shared: Shared;
   readonly #parts: ToolParts;
@@ -89,7 +98,7 @@ export class SessionTools implements ToolHost {
     if (!parsed.success) return refuse(explain(parsed.error, raw));
     const handle = this.#handlers[name] as (input: unknown, raw: unknown) => ToolAnswer | Promise<ToolAnswer>;
     try {
-      return await handle(parsed.data, raw);
+      return await handle(seen(parsed.data), raw);
     } catch (error) {
       this.#shared.log.problem("tool.failed", error);
       return refuse(TELLS.failed);

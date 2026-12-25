@@ -9,7 +9,7 @@ import {
   type Mark,
   type NeedMessage,
 } from "@exploroo/protocol";
-import { plainFingerprint } from "../../delivery/sample-draft.js";
+import { plainFingerprint } from "../../delivery/testing/sample-draft.js";
 import { PolicyGate } from "../../policy/gate.js";
 import { SettingsBook } from "../../settings/book.js";
 import { createEngine, type Engine } from "../engine.js";

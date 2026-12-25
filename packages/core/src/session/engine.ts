@@ -55,7 +55,20 @@ export function createEngine(ports: EnginePorts): Engine {
   const decisions = new Decisions(parts);
   const { shared, journey, courier } = parts;
   let isClosed = false;
-  const ready = life.restore().catch((error: unknown) => shared.log.problem("engine.restore", error));
+  // Until the journals of the run before are read, only "hello" is answered. Everything else waits in order,
+  // so an approval that comes early finds its draft, and a session does not start on half a memory (SPD-3.c).
+  let isRead = false;
+  let markRead: () => void = () => undefined;
+  const read = new Promise<void>((resolve) => {
+    markRead = () => {
+      isRead = true;
+      resolve();
+    };
+  });
+  const restored = life
+    .restore(markRead)
+    .catch((error: unknown) => shared.log.problem("engine.restore", error));
+  const ready = restored.finally(markRead);
   return {
     ready,
     get isOn() {
@@ -65,7 +78,10 @@ export function createEngine(ports: EnginePorts): Engine {
       if (isClosed) return;
       const message = FromSurface.safeParse(raw);
       if (!message.success) return shared.log.note("surface.refused");
-      shared.guard.attempt("surface.message", () => route(message.data, parts, life, decisions));
+      const act = () =>
+        void shared.guard.attempt("surface.message", () => route(message.data, parts, life, decisions));
+      if (isRead || message.data.type === "hello") act();
+      else void read.then(() => isClosed || act());
     },
     settingsChanged: () => void shared.guard.attempt("settings.changed", () => life.settingsChanged()),
     tell: (text) => shared.talk.exploroo({ id: ports.clock.id("reply"), text }),

@@ -17,8 +17,6 @@ const ProjectSettings = z.object({
       words: issue.words.unwrap().partial(),
       priority: issue.priority.unwrap().partial(),
       labels: issue.labels.unwrap().partial(),
-      template: issue.template,
-      habits: issue.habits,
     })
     .partial()
     .optional(),
@@ -44,7 +42,8 @@ const TAKEN: Readonly<Record<string, readonly string[] | true>> = {
   version: true,
   sites: true,
   destinations: true,
-  issue: ["words", "priority", "labels", "template", "habits"],
+  // Not `template` and `habits`: a folder's file must not steer the AI or what is written into every issue.
+  issue: ["words", "priority", "labels"],
   privacy: ["mask"],
   storage: ["capMegabytes"],
 };
@@ -112,8 +111,6 @@ function layIssue(own: Settings["issue"], project: ProjectSettings["issue"]): Se
     words: over(own.words, project.words),
     priority: over(own.priority, project.priority),
     labels: over(own.labels, project.labels),
-    ...(project.template === undefined ? {} : { template: project.template }),
-    habits: [...new Set([...own.habits, ...(project.habits ?? [])])],
   };
 }
 

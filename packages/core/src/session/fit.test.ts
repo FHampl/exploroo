@@ -1,7 +1,7 @@
 /** No message may be larger than a browser takes, and a draft never loses its text to fit. */
 import { type FromHub, LARGEST_TO_BROWSER } from "@exploroo/protocol";
 import { expect, test } from "vitest";
-import { sampleDraft } from "../delivery/sample-draft.js";
+import { sampleDraft } from "../delivery/testing/sample-draft.js";
 import { fitForSurface } from "./fit.js";
 
 const bytes = (message: FromHub | undefined) => new TextEncoder().encode(JSON.stringify(message)).length;

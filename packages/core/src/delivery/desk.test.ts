@@ -3,7 +3,7 @@ import type { Draft } from "@exploroo/protocol";
 import { expect, test } from "vitest";
 import type { CallOutcome } from "../ports.js";
 import { Approvals, DeliveryDesk, type DeskOptions, type JournalEntry } from "./index.js";
-import { countingClock, plainFingerprint, sampleDraft } from "./sample-draft.js";
+import { countingClock, plainFingerprint, sampleDraft } from "./testing/sample-draft.js";
 
 function setup(changes: Partial<DeskOptions> = {}, disk = new Map<string, JournalEntry>()) {
   const sent: string[] = [];

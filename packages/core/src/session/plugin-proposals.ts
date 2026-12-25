@@ -9,6 +9,11 @@ import { SAYS, TELLS } from "./words.js";
 
 type Held = Extract<OpenAsk, { kind: "plugin" }>;
 
+/**
+ * Code is approved by reading it. A letter from another script that looks like a Latin one, a filler that is a
+ * valid name and draws nothing, or a mark that turns the line around makes the reading worthless.
+ */
+const NOT_PLAIN = /[^\t\n\r\x20-\x7e]/u;
 const HOLD_WITHIN_MS = 10_000;
 const LATE: Result<never> = { ok: false, problem: "The disk did not answer." };
 
@@ -58,7 +63,12 @@ export class PluginProposals {
   }
 
   /** CUS-3.b: what runs by itself must be a granted tool, and the tool that delivers issues does nothing else. */
-  #unfit({ id, tools, runs }: ToolInput<"propose_plugin">): string | undefined {
+  #unfit({ id, tools, runs, code }: ToolInput<"propose_plugin">): string | undefined {
+    const odd = NOT_PLAIN.exec(code);
+    if (odd) {
+      const point = (odd[0].codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0");
+      return TELLS.codeUnseen(`U+${point}`, code.slice(0, odd.index).split("\n").length);
+    }
     const named = [runs.remark, runs.issue, runs.logged].flatMap((tool) => tool ?? []);
     const unknown = named.find((tool) => !tools.includes(tool));
     if (unknown !== undefined) return TELLS.runsUnknown(unknown);

@@ -1,7 +1,7 @@
 /** Proves that secrets are hidden and that what a bug report needs is not. */
 import { expect, test } from "vitest";
 import { mask } from "./mask.js";
-import { seeded } from "./samples.js";
+import { seeded } from "./testing/samples.js";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const random = seeded(42);

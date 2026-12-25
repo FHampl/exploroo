@@ -13,6 +13,8 @@ type Mapping = z.infer<typeof FieldMapping>;
 /** With the tool's schema, text such as "3" becomes the number a field asks for. */
 export interface FillOptions extends Layout, WithPlugin {
   inputSchema?: unknown;
+  /** Binds a payload that is too long to show whole to the approval. Without it such a payload is refused. */
+  fingerprint?: (text: string) => string;
 }
 
 const KNOWN = [...PLACEHOLDERS, "body"];

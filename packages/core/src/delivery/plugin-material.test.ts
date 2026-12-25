@@ -2,7 +2,7 @@
 import type { PluginSettings } from "@exploroo/protocol";
 import { expect, test } from "vitest";
 import { prepareDelivery, staysBehind } from "./index.js";
-import { sampleDraft } from "./sample-draft.js";
+import { sampleDraft } from "./testing/sample-draft.js";
 
 const SEND = {
   kind: "plugin" as const,

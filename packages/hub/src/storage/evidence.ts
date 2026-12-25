@@ -1,7 +1,7 @@
 /** Pictures of open remarks, under a hard cap, gone as soon as their issue is delivered or dismissed. */
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
-import type { Picture, Result } from "@exploroo/core";
+import { inTurn, type Picture, type Result } from "@exploroo/core";
 import {
   folderSize,
   listFolder,
@@ -11,7 +11,6 @@ import {
   toProblem,
   writeWhole,
 } from "../platform/index.js";
-import { inTurn } from "./in-turn.js";
 
 export interface EvidenceStore {
   /** Gives the picture's id. Refuses past the cap and keeps nothing then. */

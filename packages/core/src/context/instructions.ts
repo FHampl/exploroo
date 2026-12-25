@@ -52,7 +52,7 @@ function draft({ words }: InstructionsInput): string {
 
 const TALK = `# Asking and changing
 - Call ask_user, with one question and no draft, only when nobody could act on the draft without the answer. Otherwise draft it with the doubt in it.
-- When a remark corrects a waiting draft, hand in the whole draft again with replaces set to its id. Keep the rest.
+- Only when a remark clearly corrects a waiting draft, hand in the whole draft again with replaces set to its id. Keep the rest.
 - When the person asks you something, answer it without a draft. What only the team can answer is a question draft.
 - When they want Exploroo to work differently, call propose_settings_change. Say what you propose, never that it is done. Examples: ["issue","priority","improvement"] to "high", ["issue","words","bug"] to "defect", ["reply","aloud"] to false. A standing wish goes into ["issue","habits"], as the full list with the new one added.`;
 

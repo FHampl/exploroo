@@ -14,8 +14,6 @@ export interface SpeechParts {
   settings(): Settings["speech"];
   send(message: FromHub): void;
   note: Log["note"];
-  /** Load the model as soon as voice is found ready, which is when a session starts. */
-  ahead: boolean;
 }
 
 export interface Speech {
@@ -25,7 +23,7 @@ export interface Speech {
   speaker: Speaker;
 }
 
-export function createSpeech({ packs: folder, settings, send, note, ahead }: SpeechParts): Speech {
+export function createSpeech({ packs: folder, settings, send, note }: SpeechParts): Speech {
   const packs = new PackStore({
     folder,
     packs: PACKS,
@@ -33,15 +31,10 @@ export function createSpeech({ packs: folder, settings, send, note, ahead }: Spe
     release: () => engine.rest(),
   });
   const engine: LocalSpeech = new LocalSpeech({ packs, note });
-  const health = async (language: string) => {
-    const found = await packs.health(language);
-    if (ahead && found.ready) void engine.prepare();
-    return found;
-  };
   return {
     engine,
     packs: {
-      health,
+      health: (language) => packs.health(language),
       install: (language, onProgress) => packs.install(language, onProgress),
       offer: (language) => packs.offer(language),
       remove: (language) => packs.remove(language),

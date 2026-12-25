@@ -5,15 +5,15 @@ import type { DeliveryDesk } from "../delivery/desk.js";
 import type { Asks } from "./asks.js";
 import { joinTrouble } from "./draft-parts.js";
 import { isOpen } from "./drafts.js";
-import { inTurn } from "./guard.js";
 import type { Journey } from "./journey.js";
 import { KeptRemark } from "./kept-remark.js";
 import type { Needs } from "./needs.js";
 import type { Pictures } from "./pictures.js";
 import type { PluginCalls } from "./plugin-calls.js";
 import type { PromptQueue } from "./prompt-queue.js";
+import { RemarkNotes } from "./remark-notes.js";
 import type { Shared } from "./shared.js";
-import { joinSaid, type Thread, type Threads, toKept } from "./threads.js";
+import { joinSaid, type Thread, type Threads } from "./threads.js";
 import { SAYS, TELLS } from "./words.js";
 
 type Begin = Extract<RemarkMessage, { phase: "begin" }>;
@@ -22,7 +22,6 @@ type Begin = Extract<RemarkMessage, { phase: "begin" }>;
 const PICTURE_SOON_MS = 700;
 /** CTX-3.c: at most this many pixels on the long side when a picture goes to an AI. */
 const PICTURE_LONG_SIDE = 1000;
-const NOTE_WITHIN_MS = 5000;
 const MOST_SAID = 20;
 
 export interface RemarkParts {
@@ -38,16 +37,21 @@ export interface RemarkParts {
   abilities(): Abilities;
 }
 
+/** The remark some words became part of, and the moment they are on disk, or could not be put there. */
+export interface Finished {
+  joined: string;
+  written: Promise<unknown>;
+}
+
 export class Remarks {
   readonly #shared: Shared;
   readonly #parts: RemarkParts;
-  /** One journal write after the other, so a late note never brings back a remark that is drafted. */
-  readonly #inTurn = inTurn();
-  readonly #unnoted = new Set<string>();
+  readonly notes: RemarkNotes;
 
   constructor(shared: Shared, parts: RemarkParts) {
     this.#shared = shared;
     this.#parts = parts;
+    this.notes = new RemarkNotes(shared);
   }
 
   /** Why a remark may not begin here and now, in words for the person (SEC-1). */
@@ -64,36 +68,30 @@ export class Remarks {
     return ask?.kind === "question" && this.#parts.threads.isOpen(ask.remarkId) ? ask.remarkId : id;
   }
 
-  /** Gives the id of the remark these words became part of. `lost` says what the speech engine did not write down. */
-  finished(remark: Remark, root: string, endedAt: number, lost?: "all" | "end"): string {
+  /**
+   * Gives the id of the remark these words became part of, and when they are written down.
+   * `lost` says what the speech engine did not write down.
+   */
+  finished(remark: Remark, root: string, endedAt: number, lost?: "all" | "end"): Finished {
     const answered = root === remark.id ? undefined : this.#answered(root);
     const thread = answered ? this.#join(answered, remark, endedAt) : this.#open(remark, endedAt);
-    this.note(thread);
+    const written = this.note(thread);
     this.#look(thread, remark.id);
     this.#parts.calls.note(thread);
     const tell = lost === "all" ? TELLS.wordsLost : TELLS.wordsCut;
     this.#parts.queue.add({ remarkId: thread.id, ...(lost ? { note: tell(thread.id) } : {}) });
-    return thread.id;
+    return { joined: thread.id, written };
   }
 
   /** Writes the remark where a crash cannot take it (SPD-3.c). */
-  note(thread: Thread): void {
-    if (thread.stage === "done") return;
-    const { guard, ports, talk } = this.#shared;
-    const put = () => ports.remarks.put(toKept(thread)).then(() => true);
-    void this.#inTurn(() => guard.within("remarks.put", NOTE_WITHIN_MS, put, false)).then((isNoted) => {
-      if (isNoted || this.#unnoted.has(thread.id)) return;
-      this.#unnoted.add(thread.id);
-      talk.exploroo({ id: ports.clock.id("reply"), remarkId: thread.id, text: SAYS.remark.notNoted });
-    });
+  note(thread: Thread): Promise<boolean> {
+    return this.notes.put(thread);
   }
 
   /** The remark is drafted or answered: it leaves the journal, and its pictures go when no draft holds them. */
   settled(thread: Thread): void {
-    const { guard, ports } = this.#shared;
     thread.fresh = undefined;
-    const remove = () => ports.remarks.remove(thread.id);
-    void this.#inTurn(() => guard.within("remarks.remove", NOTE_WITHIN_MS, remove, undefined));
+    void this.notes.remove(thread.id);
     this.#parts.pictures.release([thread.id]);
   }
 
@@ -175,7 +173,8 @@ export class Remarks {
     thread.replyId = ports.clock.id("reply");
     this.#parts.threads.add(thread);
     for (const { surfaceId, remark } of thread.said) {
-      talk.you({ id: `said-${surfaceId}`, remarkId: thread.id, text: remark.words.text });
+      const typed = remark.words.spoken ? {} : { typed: true };
+      talk.you({ id: `said-${surfaceId}`, remarkId: thread.id, text: remark.words.text, ...typed });
     }
     this.#offer(thread, SAYS.session.closed);
   }

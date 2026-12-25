@@ -110,7 +110,7 @@ test("an engine that hangs is replaced when the core stops waiting", async () =>
     await vi.waitFor(() => expect(live).toHaveLength(1), 3000);
     const pid = live.map(processOf)[0] ?? 0;
     void stream.finish();
-    vi.setSystemTime(Date.now() + 5000);
+    vi.setSystemTime(Date.now() + 60_000);
     stream.cancel();
     await vi.waitFor(() => expect(isAlive(pid)).toBe(false));
     const next = hung.listen(() => {});

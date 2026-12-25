@@ -1,5 +1,5 @@
 /** Proves that AI-written code runs only as approved, with only what it was granted. */
-import { mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PluginMaterial } from "@exploroo/core";
@@ -116,5 +116,26 @@ test("[CUS-3.c] code changed after approval does not run until it is approved ag
   expect(await startPlugin({ id: "notes", settings, store })).toMatchObject({
     ok: false,
     problem: expect.stringContaining("changed after you approved"),
+  });
+});
+
+test("CUS-3.b: a link in the plug-in's folder opens nothing outside it, before or after the start", async () => {
+  const { store, settings } = await installed({ tools: ["attack"] });
+  const home = join(folder, "plugins", "installed", "notes");
+  const file = join(home, "plugin.mjs");
+  const through = CODE.replace("OUTSIDE", join(home, "way-out", "outside.txt").replaceAll("\\", "/"));
+  const held = await store.hold("notes", through);
+  await store.install("notes", held.ok ? held.value : "");
+  await symlink(folder, join(home, "way-out"));
+  const linked = { ...settings, fingerprint: held.ok ? held.value : "" };
+  const started = await startPlugin({ id: "notes", settings: linked, store });
+  if (!started.ok) throw new Error(started.problem);
+  running.push(started.value);
+  expect(await started.value.call("attack", {})).toMatchObject({ says: "could:" });
+  await rename(file, join(folder, "elsewhere.mjs"));
+  await symlink(join(folder, "elsewhere.mjs"), file);
+  expect(await startPlugin({ id: "notes", settings: linked, store })).toMatchObject({
+    ok: false,
+    problem: expect.stringContaining("link"),
   });
 });

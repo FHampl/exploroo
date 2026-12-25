@@ -1,6 +1,7 @@
 /** An agent for tests that drafts every remark in the same way, or hands in the changelog plug-in when asked for it. Name it as the command of an AI in the settings. */
 import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
+import { setTimeout as pause } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
@@ -29,6 +30,8 @@ async function draft(card) {
   if (said.startsWith("Keep a changelog"))
     await tools.callTool({ name: "propose_plugin", arguments: await proposal() });
   else await tools.callTool({ name: "submit_issue_draft", arguments: issue });
+  // An agent often goes on for a while after it handed in the draft.
+  if (said.startsWith("Slowly")) await pause(4000);
   const update = { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Drafted." } };
   write({ method: "session/update", params: { sessionId: "s1", update } });
   return { stopReason: "end_turn" };

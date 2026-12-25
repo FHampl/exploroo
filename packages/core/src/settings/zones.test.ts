@@ -20,7 +20,7 @@ function paths(schema: unknown, at: string[] = []): string[][] {
   ];
 }
 
-const FREE_ROOTS = /^(issue\.(words|priority|labels|template|habits)|reply|speech\.voice)(\.|$)/;
+const FREE_ROOTS = /^(issue\.(words|priority|labels)|reply|speech\.voice)(\.|$)/;
 
 test("[CUS-4.a] every path of the schema has a zone, and only the listed ones are free", () => {
   const all = [...new Set(paths(jsonSchema()).map((path) => path.join(".")))].filter(

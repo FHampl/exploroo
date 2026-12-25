@@ -1,8 +1,9 @@
 /** Finds the hub and gets in, starting it first when none runs. */
 import { setTimeout as pause } from "node:timers/promises";
 import { joinLocalSocket, type LocalLine } from "../platform/local-socket.js";
+import { isRunning } from "../platform/processes.js";
 import { Refusal } from "../platform/refusal.js";
-import { findDoors, isRunning } from "./door.js";
+import { findDoors } from "./door.js";
 
 export interface Search {
   /** Where the hub puts its door. */

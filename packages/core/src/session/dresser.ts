@@ -1,8 +1,8 @@
 /** Puts on a draft what depends on the settings: where it goes, what stays behind, the exact text, and if it is the first there. */
 import type { ConnectorSettings, DestinationSettings, Draft, Settings } from "@exploroo/protocol";
-import type { WithPlugin } from "../delivery/plugin-material.js";
+import { visibleOnlyIn } from "../context/text.js";
+import type { FillOptions } from "../delivery/fill-fields.js";
 import { type Prepared, prepareDelivery } from "../delivery/prepare.js";
-import type { Layout } from "../delivery/render.js";
 import { staysBehind } from "../delivery/stays-behind.js";
 import { entry } from "../policy/same-json.js";
 import type { Result } from "../ports.js";
@@ -21,7 +21,7 @@ interface KnownSchema {
   at: number;
 }
 
-type Options = Layout & WithPlugin & { inputSchema?: unknown };
+type Options = FillOptions;
 
 export class Dresser {
   readonly #shared: Shared;
@@ -35,7 +35,9 @@ export class Dresser {
 
   /** Also takes a whole draft. What it wore before is taken off first. */
   async dress(worn: Undressed & Partial<Pick<Draft, "preview" | "firstHere">>): Promise<Draft> {
-    const { preview: _preview, firstHere: _firstHere, ...bare } = worn;
+    const { preview: _preview, firstHere: _firstHere, ...unclean } = worn;
+    // Whoever wrote it, the AI or the person: what the draft holds is what a person can see.
+    const bare = { ...unclean, text: visibleOnlyIn(unclean.text) };
     const settings = this.#shared.settings();
     const id = settings.destination;
     const destination = entry(settings.destinations, id);
@@ -77,7 +79,8 @@ export class Dresser {
   }
 
   async #options(settings: Settings, id: string, destination: DestinationSettings): Promise<Options> {
-    const layout: Options = { template: settings.issue.template, words: settings.issue.words };
+    const { fingerprint } = this.#shared.ports;
+    const layout: Options = { template: settings.issue.template, words: settings.issue.words, fingerprint };
     if (destination.kind === "plugin")
       return { ...layout, plugin: entry(settings.plugins, destination.plugin) };
     if (destination.kind !== "connector") return layout;

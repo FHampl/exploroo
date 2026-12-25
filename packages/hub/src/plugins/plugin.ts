@@ -24,15 +24,11 @@ export interface Plugin {
 }
 
 /**
- * Node's own permission model: the plug-in reads its folder and nothing else, writes nothing and starts nothing.
+ * Node's own permission model: the plug-in reads its own file and nothing else, writes nothing and starts nothing.
+ * Not its folder, because Node follows a link in there to wherever it leads.
  * It is a seat belt, not a sandbox. Node 24 and older do not limit the network.
  */
-const locked = (folder: string, file: string) => [
-  "--permission",
-  `--allow-fs-read=${folder}`,
-  "--no-warnings",
-  file,
-];
+const locked = (file: string) => ["--permission", `--allow-fs-read=${file}`, "--no-warnings", file];
 
 /** The gate looked at this already. What was not granted is left out here all the same. */
 const grantedPart = (material: PluginMaterial, receives: PluginSettings["receives"]) =>
@@ -46,7 +42,7 @@ export async function startPlugin(request: PluginRequest): Promise<Result<Plugin
   if (!approved.ok) return approved;
   const { folder, file } = approved.value;
   try {
-    const args = locked(folder, file);
+    const args = locked(file);
     const transport = new StdioTransport({ command: process.execPath, args, folder, bare: true });
     const client = await connectClient(transport, startWithinMs);
     const granted = new Set(settings.tools);

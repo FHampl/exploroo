@@ -1,5 +1,8 @@
 /** Holds the settings in force: your file, a trusted project on top, and every edit made by hand. */
+
+import { join } from "node:path";
 import { type Clock, jsonSchema, PolicyGate, type Result, SettingsBook } from "@exploroo/core";
+import { type Paths, readText, toProblem, writeWhole } from "../platform/index.js";
 import { findProjectSettings, openSettingsFile, type SettingsFile } from "../storage/index.js";
 import { linkedFolder } from "./project-folder.js";
 
@@ -19,15 +22,40 @@ const wordsOf = (result: Result<unknown>) =>
 const notTrusted = (folder: string) =>
   `The project in ${folder} has its own settings. They are not used until you add this folder to trustedFolders in your settings.`;
 
-export async function settingsInForce(settingsFile: string, clock: Clock): Promise<SettingsInForce> {
+const MAX_BYTES = 2_000_000;
+
+/** Only the hub keeps them. A command reads them and writes nothing nobody asked for. */
+export interface HowToHold {
+  keepsLastGood: boolean;
+}
+
+export async function settingsInForce(
+  { settingsFile, data }: Pick<Paths, "settingsFile" | "data">,
+  clock: Clock,
+  { keepsLastGood }: HowToHold = { keepsLastGood: false },
+): Promise<SettingsInForce> {
+  const lastGood = join(data, "last-good-settings.json");
   const gate = new PolicyGate({ settings: () => book.current });
   const book: SettingsBook = new SettingsBook({ gate, clock });
   const file = openSettingsFile(settingsFile, jsonSchema());
   let own: string | undefined;
   let project: string | undefined;
+  let unkept: string | undefined;
 
-  const take = (loaded: Result<string>) => {
-    own = wordsOf(loaded.ok ? book.load(loaded.value) : loaded);
+  /** For the next start, when the file may have a mistake. Without it that start knows no masks and no sites. */
+  const keep = async () => {
+    if (!keepsLastGood) return;
+    try {
+      await writeWhole(lastGood, JSON.stringify(book.file));
+      unkept = undefined;
+    } catch (error) {
+      unkept = wordsOf(toProblem(error, "Keeping a copy of your settings"));
+    }
+  };
+  const take = async (loaded: Result<string>) => {
+    const taken = loaded.ok ? book.load(loaded.value) : loaded;
+    own = wordsOf(taken);
+    if (taken.ok) await keep();
   };
   const lookForProject = async () => {
     const folder = linkedFolder(book.current);
@@ -42,16 +70,22 @@ export async function settingsInForce(settingsFile: string, clock: Clock): Promi
     project = loaded.ok && !loaded.value.trusted ? notTrusted(found.value.folder) : wordsOf(loaded);
   };
 
-  take(await file.load());
+  const before = await readText(lastGood, MAX_BYTES).catch(() => undefined);
+  if (before !== undefined) book.load(before);
+  await take(await file.load());
   await lookForProject();
   return {
     book,
     gate,
-    save: file.save,
-    problems: () => [own, project].filter((one) => one !== undefined),
+    async save(content) {
+      const saved = await file.save(content);
+      if (saved.ok) await keep();
+      return saved;
+    },
+    problems: () => [own, project, unkept].filter((one) => one !== undefined),
     watch: (onChange) =>
       file.watch(async (loaded) => {
-        take(loaded);
+        await take(loaded);
         await lookForProject();
         onChange();
       }),

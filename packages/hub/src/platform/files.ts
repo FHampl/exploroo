@@ -1,6 +1,6 @@
 /** The only door to the disk: private and atomic writes, limited reads, appends that never lose what was there. */
 import { randomUUID } from "node:crypto";
-import { constants, watch } from "node:fs";
+import { constants } from "node:fs";
 import { type FileHandle, lstat, mkdir, open, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
@@ -57,6 +57,15 @@ export async function writeWhole(
     await rm(draft, { force: true });
     throw error;
   }
+}
+
+/** Removes what a crash left of `writeWhole`. Only for a file that nobody else is writing now. */
+export async function removeCutOff(path: string): Promise<void> {
+  const start = `.${basename(path)}.`;
+  const isCutOff = (name: string) =>
+    name.startsWith(start) && /^[0-9a-f-]{36}\.tmp$/.test(name.slice(start.length));
+  for (const { name } of await listFolder(dirname(path)))
+    if (isCutOff(name)) await remove(join(dirname(path), name));
 }
 
 /** Fails when the file exists already. */
@@ -156,20 +165,4 @@ export async function remove(path: string): Promise<void> {
 
 export async function moveFile(from: string, to: string): Promise<void> {
   await moveOver(from, to);
-}
-
-/** Tells when a file may have changed. Watches its folder, because editors replace files. Returns a stop. */
-export function watchFile(path: string, onChange: () => void): () => void {
-  let waiting: NodeJS.Timeout | undefined;
-  const watcher = watch(dirname(path), { persistent: false }, (_event, name) => {
-    if (name !== null && name !== basename(path)) return;
-    clearTimeout(waiting);
-    waiting = setTimeout(onChange, 80);
-  });
-  const stop = () => {
-    clearTimeout(waiting);
-    watcher.close();
-  };
-  watcher.on("error", stop);
-  return stop;
 }

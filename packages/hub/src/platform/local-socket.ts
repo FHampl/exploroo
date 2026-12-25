@@ -8,6 +8,7 @@ import { z } from "zod";
 import { listFolder, makePrivateFolder, remove } from "./files.js";
 import { lineReader, writeLine } from "./lines.js";
 import { SYSTEM } from "./paths.js";
+import { isRunning } from "./processes.js";
 import { Refusal } from "./refusal.js";
 
 const MAX_MESSAGE = 30_000_000;
@@ -78,22 +79,13 @@ function converse(socket: Socket, greet: (first: unknown, line: LocalLine) => bo
   socket.once("close", () => clearTimeout(late));
 }
 
-function isAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 async function newAddress(folder: string): Promise<string> {
   const name = `hub-${process.pid}-${randomBytes(4).toString("hex")}.sock`;
   if (SYSTEM === "windows") return `\\\\.\\pipe\\exploroo-${randomBytes(16).toString("hex")}`;
   await makePrivateFolder(folder);
   for (const entry of await listFolder(folder)) {
     const owner = /^hub-(\d+)-/.exec(entry.name)?.[1];
-    if (owner && !isAlive(Number(owner))) await remove(join(folder, entry.name));
+    if (owner && !isRunning(Number(owner))) await remove(join(folder, entry.name));
   }
   const address = join(folder, name);
   if (Buffer.byteLength(address) <= MAX_ADDRESS) return address;
