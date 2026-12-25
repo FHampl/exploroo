@@ -23,8 +23,7 @@ export class Decisions {
   /** Begins at once. What takes time goes on behind, and its failure stops nothing else. */
   take(decision: Decision): void {
     const { shared } = this.#parts;
-    const isSafe =
-      shared.ports.settings.hasGood || decision.action === "dismiss" || decision.action === "forget";
+    const isSafe = shared.ports.settings.hasGood || ["dismiss", "forget", "open"].includes(decision.action);
     if (isSafe) shared.guard.run(`decision.${decision.action}`, () => this.#carryOut(decision));
     else this.#noSettings(decision);
   }
@@ -66,6 +65,8 @@ export class Decisions {
         return remarks.retry(decision.remarkId);
       case "forget":
         return remarks.forget(decision.remarkId);
+      case "open":
+        return this.#open(decision);
       case "install-voice":
         health.installVoice();
         // The panel waits for a state before it lets the button be pressed again.
@@ -119,6 +120,17 @@ export class Decisions {
     const { shared } = this.#parts;
     const changed = await this.#parts.changes.byPerson(changes);
     if (!changed.ok) shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: changed.problem });
+  }
+
+  /** Only a logged draft's own file opens. A web address is the browser's to open. */
+  async #open({ draftId }: Choice<"open">): Promise<void> {
+    const { shared, desk } = this.#parts;
+    const draft = desk.get(draftId);
+    if (draft?.status !== "logged" || !draft.link || /^https?:/i.test(draft.link)) return;
+    const opened = await shared.ports.openFile(draft.link);
+    if (opened.ok) return;
+    const text = [opened.problem, opened.fix].filter(Boolean).join(" ");
+    shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text });
   }
 
   /**

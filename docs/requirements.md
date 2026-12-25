@@ -89,7 +89,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 
 **ISS-5. You fix, merge, drop and send drafts.** `live`
 - a. A draft can be edited by hand, changed by talking ("no, I meant the label"), merged with another, or dismissed.
-- b. One, several or all drafts can be approved. Each shows its link or file after delivery.
+- b. One, several or all drafts can be approved. Each shows its link or file after delivery, and one click opens it.
 - c. A failed delivery keeps the draft and shows the reason in plain words.
 - d. One approval never makes two issues, also after a crash between the call and the answer.
 

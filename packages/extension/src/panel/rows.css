@@ -75,6 +75,7 @@ button.row:hover .row-title {
 .logged-where {
   margin: 4px 0;
   font-size: 14.5px;
+  overflow-wrap: anywhere;
 }
 
 .changed {

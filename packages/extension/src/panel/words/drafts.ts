@@ -105,6 +105,8 @@ export const DRAFT_WORDS = {
     more: (amount: number) => `${amount} more`,
     open: "Open it there",
     opens: (title: string, where: string) => `Open it there: ${title}, at ${where}`,
+    openFile: "Open the file",
+    opensFile: (title: string, path: string) => `Open the file: ${title}, in ${path}`,
     handedOver: "Evidence handed over, then deleted from this computer.",
   },
 

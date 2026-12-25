@@ -140,6 +140,11 @@ export function approveAll(store: Store): void {
   );
 }
 
+/** The hub opens the file it wrote. A browser cannot open one from this disk. */
+export function openFile(store: Store, draftId: string): void {
+  decide(store, { action: "open", draftId }, []);
+}
+
 export function installVoice(store: Store): void {
   decide(store, { action: "install-voice" }, [VOICE_INSTALL]);
 }

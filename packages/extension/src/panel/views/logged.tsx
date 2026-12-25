@@ -1,11 +1,36 @@
 /** Issues that reached their destination, newest first, each with its link or file. */
 import type { Draft } from "@exploroo/protocol";
 import { Drawing } from "../../design/icons.js";
+import { openFile } from "../actions.js";
+import { useStore } from "../parts/context.js";
 import { OutsideLink } from "../parts/outside-link.js";
+import { safeLink, visible } from "../safe.js";
 import { WORDS } from "../words.js";
 
 const SHOWN = 3;
 const { logged } = WORDS;
+
+/** A path on this computer, as the hub gives it for a file or a report. */
+const LOCAL = /^(\/|[A-Za-z]:\\)/;
+
+function Way({ draft, link }: { draft: Draft; link: string }) {
+  const store = useStore();
+  if (safeLink(link) || !LOCAL.test(link)) return <OutsideLink address={link} title={draft.text.title} />;
+  const path = visible(link);
+  return (
+    <>
+      <button
+        type="button"
+        class="link"
+        aria-label={logged.opensFile(draft.text.title, path)}
+        onClick={() => openFile(store, draft.id)}
+      >
+        {logged.openFile}
+      </button>{" "}
+      <span class="fact">{path}</span>
+    </>
+  );
+}
 
 function LoggedIssue({ draft }: { draft: Draft }) {
   return (
@@ -18,7 +43,7 @@ function LoggedIssue({ draft }: { draft: Draft }) {
           {draft.link && (
             <>
               {" · "}
-              <OutsideLink address={draft.link} title={draft.text.title} />
+              <Way draft={draft} link={draft.link} />
             </>
           )}
         </p>

@@ -137,6 +137,8 @@ export interface EnginePorts {
   voicePacks: VoicePacks;
   speaker: Speaker;
   couriers: Couriers;
+  /** Shows a file an issue went to, in the person's text editor. */
+  openFile(path: string): Promise<Result<undefined>>;
   plugins: PluginHolder;
   probes: HealthProbes;
   /** Has an issue gone to this destination before? The key changes with the destination's tool and mapping. */

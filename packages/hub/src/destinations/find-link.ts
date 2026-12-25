@@ -35,6 +35,21 @@ function objectsIn(answer: unknown): Record<string, unknown>[] {
   return found;
 }
 
+const ISSUE_KEY = /^[A-Z][A-Z0-9_]{0,30}-[0-9]{1,10}$/;
+
+/**
+ * Some trackers answer a new issue with its key and the address of their programming interface, not of its page.
+ * The page is `/browse/KEY` on the site. That is the site the call named as `cloudId`, or the address's own host,
+ * unless it is a shared `api.` host, which says nothing about the site.
+ */
+function browsePage({ key, self }: Record<string, unknown>, cloud: unknown): string | undefined {
+  if (typeof key !== "string" || !ISSUE_KEY.test(key)) return undefined;
+  const api = URL.parse(plainLink(self) ?? "");
+  if (!api?.pathname.includes("/rest/api/")) return undefined;
+  const site = URL.parse(plainLink(cloud) ?? "") ?? (api.hostname.startsWith("api.") ? null : api);
+  return site ? plainLink(`${site.origin}/browse/${key}`) : undefined;
+}
+
 function linkInData(answer: unknown, sent: string): string | undefined {
   for (const object of objectsIn(answer)) {
     const byKey = new Map(Object.entries(object).map(([key, value]) => [key.toLowerCase(), value]));
@@ -72,7 +87,10 @@ export function findLink(
   const sent = JSON.stringify(fields);
   const data = [structured, ...texts.map(asJson)].filter((one) => typeof one === "object" && one !== null);
   for (const answer of data) {
-    const link = linkInData(answer, sent);
+    const page = objectsIn(answer)
+      .map((object) => browsePage(object, fields.cloudId))
+      .find(Boolean);
+    const link = linkInData(answer, sent) ?? page;
     if (link) return link;
   }
   for (const text of texts) {

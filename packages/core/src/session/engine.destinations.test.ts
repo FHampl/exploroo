@@ -259,3 +259,18 @@ test("[CHO-2.c] a connector on an agent cannot be used with a model over an API,
   expect(rig.desk[0]).toMatchObject({ status: "failed" });
   expect(rig.desk[0]?.problem).toContain("nothing was sent");
 });
+
+test("[ISS-5.b] a click opens the file an issue went to, and nothing else", async () => {
+  const rig = new Rig();
+  await rig.on();
+  await rig.type("the total is wrong");
+  const [draft] = rig.desk;
+  if (!draft) throw new Error("no draft");
+  await rig.decide({ action: "open", draftId: draft.id });
+  expect(rig.opened).toEqual([]);
+  rig.couriers.outcomes = [{ status: "done", link: "/home/me/Exploroo/exploroo-issues.md", says: "ok" }];
+  await rig.approve(draft);
+  await rig.decide({ action: "open", draftId: draft.id });
+  await rig.decide({ action: "open", draftId: "no-such-draft" });
+  expect(rig.opened).toEqual(["/home/me/Exploroo/exploroo-issues.md"]);
+});

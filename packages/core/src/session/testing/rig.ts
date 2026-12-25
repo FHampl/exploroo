@@ -31,6 +31,8 @@ export class Rig extends Seen {
   readonly speech = new FakeSpeech();
   readonly speaker = new FakeSpeaker();
   readonly couriers = new FakeCouriers();
+  /** Files the person asked to see. */
+  readonly opened: string[] = [];
   readonly plugins = new FakePlugins();
   readonly health = new FakeHealth();
   readonly log = new FakeLog();
@@ -105,6 +107,10 @@ export class Rig extends Seen {
       voicePacks: this.health,
       speaker: this.speaker,
       couriers: this.couriers,
+      openFile: async (path) => {
+        this.opened.push(path);
+        return { ok: true, value: undefined };
+      },
       plugins: this.plugins,
       probes: this.health,
       deliveredBefore: this.#alive(delivered.before),

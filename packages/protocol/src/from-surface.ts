@@ -98,6 +98,8 @@ export const Decision = z.discriminatedUnion("action", [
   decision("forget", { remarkId: Id }),
   /** The one download that needs the person's click. */
   decision("install-voice", {}),
+  /** Shows the file a logged draft went to. The hub takes the path from its own record, never from here. */
+  decision("open", { draftId: Id }),
 ]);
 export type Decision = z.infer<typeof Decision>;
 

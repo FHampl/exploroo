@@ -44,6 +44,12 @@ known faults. The computer was busy with other work all night, so the times are 
 | SEC-3.a SEC-3.b | E for a destination, H for the rest, `pnpm standards` |
 | DSN-1.a DSN-1.b DSN-1.c DSN-1.d | B, `pnpm standards` |
 
+## Seen later on 25 December
+
+The **Open the file** button on a logged issue was pressed once in the real extension on a Mac and TextEdit came to the front. The Windows and Linux openers never ran. The page a tracker's key and API address lead to is tested against made-up answers only.
+
+`[TLK-4.b]` failed once in a full run on a busy computer, then passed 16 of 16.
+
 ## Open
 
 | What | Why |

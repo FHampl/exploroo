@@ -4,7 +4,14 @@ import { join } from "node:path";
 import type { ConnectorCall, EnginePorts, Hook, Result } from "@exploroo/core";
 import type { FromHub, Settings } from "@exploroo/protocol";
 import { type AiDeps, openAi } from "../ai/index.js";
-import type { Keychain, LocalSocket, Log, Paths } from "../platform/index.js";
+import {
+  type Keychain,
+  type LocalSocket,
+  type Log,
+  openTextFile,
+  type Paths,
+  toProblem,
+} from "../platform/index.js";
 import type { PluginRunner, PluginStore } from "../plugins/index.js";
 import { createSpeech } from "../speech/index.js";
 import { createEvidenceStore } from "../storage/index.js";
@@ -69,6 +76,11 @@ export function enginePorts(parts: HubParts): EnginePorts {
     voicePacks: speech.packs,
     speaker: speech.speaker,
     couriers: createCouriers({ settings: current, keychain, plugins: plugins.runner }),
+    openFile: (path) =>
+      openTextFile(path).then(
+        () => ({ ok: true, value: undefined }),
+        (error) => toProblem(error, "Opening the file"),
+      ),
     plugins: plugins.store,
     probes: createProbes({ settings: current, keychain, aiDeps, plugins: plugins.store }),
     deliveredBefore: delivered.has,

@@ -107,6 +107,19 @@ test("[SEC-6.a] text from a page is shown as text, never as markup", async ({ pa
   await expect(page).toHaveTitle("Exploroo");
 });
 
+test("[ISS-5.b] a logged issue opens with one click, its file through the hub", async ({ page }) => {
+  await openState(page, "draft");
+  await page.evaluate(() => {
+    const draft = window.store.drafts.value[0];
+    if (!draft) return;
+    const link = "/Users/sam/Exploroo/exploroo-issues.md";
+    window.panel.say({ type: "draft", draft: { ...draft, id: "x", status: "logged", link } });
+  });
+  await expect(page.locator(".logged")).toContainText("/Users/sam/Exploroo/exploroo-issues.md");
+  await page.getByRole("button", { name: "Open the file" }).click();
+  expect(await sentBy(page)).toEqual([{ type: "decision", action: "open", draftId: "x" }]);
+});
+
 test("[CUS-2.b] a guarded change is applied only by the person's own press", async ({ page }) => {
   await openState(page, "approval");
   expect(await sentBy(page)).toEqual([]);

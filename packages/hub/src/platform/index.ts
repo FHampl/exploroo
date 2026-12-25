@@ -6,6 +6,7 @@ export * from "./large-files.js";
 export * from "./local-socket.js";
 export * from "./log.js";
 export * from "./open-address.js";
+export * from "./open-file.js";
 export * from "./outbound.js";
 export * from "./outbound-sign-in.js";
 export * from "./paths.js";
