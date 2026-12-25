@@ -3,10 +3,12 @@ import type { Draft } from "@exploroo/protocol";
 import type { CallOutcome, Result } from "../ports.js";
 import type { ApprovalRecord } from "./approvals.js";
 import type { DeskOptions, JournalEntry } from "./desk-ports.js";
+import { DraftWrites } from "./desk-writes.js";
 import { sealDraft } from "./fingerprint.js";
 import type { Prepared } from "./prepare.js";
 
 const NO_ANSWER = "The call left, but no answer came back. Check your tracker before sending again.";
+const LEFT_UNANSWERED: CallOutcome = { status: "unknown", problem: NO_ANSWER };
 const MAX_PROBLEM = 1000;
 const MAX_LINK = 2000;
 
@@ -23,11 +25,11 @@ const BUSY: Partial<Record<Draft["status"], string>> = {
 export class DeliveryDesk {
   readonly #options: DeskOptions;
   readonly #entries = new Map<string, JournalEntry>();
-  /** The last disk write of each draft, so an older state never lands on top of a newer one. */
-  readonly #writes = new Map<string, Promise<void>>();
+  readonly #writes: DraftWrites;
 
   constructor(options: DeskOptions) {
     this.#options = options;
+    this.#writes = new DraftWrites(options.journal);
   }
 
   get drafts(): Draft[] {
@@ -48,8 +50,9 @@ export class DeliveryDesk {
     const kept = left.filter((entry) => !isOver(entry));
     for (const { draft, attempts } of kept) {
       this.#entries.set(draft.id, { draft, attempts });
-      if (draft.status === "sending") this.#tell(draft.id, { status: "unknown", problem: NO_ANSWER });
-      else this.#store(sealDraft(draft, this.#options.fingerprint));
+      // Sealed anew with its count of attempts, so a click from before the crash fits only if nothing has left since.
+      if (draft.status === "sending") this.#tell(draft.id, this.#news(draft.id, LEFT_UNANSWERED));
+      else this.#store(this.#seal(draft));
     }
     for (const { draft } of left.filter(isOver)) await this.#forget(draft.id).catch(() => undefined);
     for (const { draft } of kept) await this.#trySave(draft.id);
@@ -57,8 +60,8 @@ export class DeliveryDesk {
   }
 
   /** Resolves when nothing is on its way to the disk any more. */
-  async idle(): Promise<void> {
-    await Promise.allSettled([...this.#writes.values()]);
+  idle(): Promise<void> {
+    return this.#writes.idle();
   }
 
   /**
@@ -75,7 +78,7 @@ export class DeliveryDesk {
     const problem = before?.problem === undefined ? {} : { problem: before.problem };
     const next: Draft = { ...content, ...problem, status: before?.status ?? "waiting" };
     if (!known) this.#entries.set(draft.id, { draft: next, attempts: 0 });
-    const sealed = this.#hold(sealDraft(next, this.#options.fingerprint));
+    const sealed = this.#hold(this.#seal(next));
     const saved = await this.#trySave(draft.id);
     const shown = this.#entries.get(draft.id)?.draft;
     if (shown) this.#options.changed?.(shown);
@@ -104,7 +107,7 @@ export class DeliveryDesk {
     const draft = this.#ready(id);
     if (!draft.ok) return draft;
     this.#options.approvals.grant(id, fingerprint);
-    const approval = this.#options.approvals.take(draft.value);
+    const approval = this.#options.approvals.take(draft.value, this.#attempts(id));
     return approval.ok ? this.#deliver(draft.value, approval.value) : approval;
   }
 
@@ -120,7 +123,7 @@ export class DeliveryDesk {
     if (this.#options.needsApproval(draft.value.destination.id) || draft.value.status !== "waiting") {
       return refuse("This draft needs your approval.");
     }
-    return this.#deliver(draft.value, this.#options.approvals.standing(draft.value));
+    return this.#deliver(draft.value, this.#options.approvals.standing(draft.value, this.#attempts(id)));
   }
 
   #ready(id: string): Result<Draft> {
@@ -179,8 +182,7 @@ export class DeliveryDesk {
       const link = outcome.link && outcome.link.length <= MAX_LINK ? { link: outcome.link } : {};
       return { status: "logged", ...link };
     }
-    // Numbered, so a late second click on an earlier attempt does not fit this one.
-    const attempts = this.#entries.get(id)?.attempts ?? 1;
+    const attempts = this.#attempts(id);
     const count = attempts > 1 ? ` This was attempt ${attempts}.` : "";
     const problem = outcome.problem.slice(0, MAX_PROBLEM - count.length) + count;
     return { status: outcome.status === "refused" ? "failed" : "unknown", problem };
@@ -204,11 +206,21 @@ export class DeliveryDesk {
     const known = this.#entries.get(id);
     if (!known) throw new Error("A draft left the desk while it was being delivered.");
     const { problem: _old, ...rest } = known.draft;
-    return this.#store(sealDraft({ ...rest, ...news }, this.#options.fingerprint));
+    return this.#store(this.#seal({ ...rest, ...news }));
+  }
+
+  #attempts(id: string): number {
+    return this.#entries.get(id)?.attempts ?? 0;
+  }
+
+  /** Every attempt has its own fingerprint, so a click counts only for the card it was made on (ISS-5.d). */
+  #seal(draft: Draft): Draft {
+    return sealDraft(draft, this.#options.fingerprint, this.#attempts(draft.id));
   }
 
   #store(draft: Draft): Draft {
-    this.#options.changed?.(this.#hold(draft));
+    this.#hold(draft);
+    this.#options.changed?.(draft);
     return draft;
   }
 
@@ -223,26 +235,11 @@ export class DeliveryDesk {
     await hook?.(draft).catch(() => undefined);
   }
 
-  #save(id: string): Promise<void> {
-    const entry = this.#entries.get(id);
-    return entry ? this.#write(id, () => this.#options.journal.put({ ...entry })) : Promise.resolve();
-  }
-
-  async #trySave(id: string): Promise<boolean> {
-    return this.#save(id).then(
-      () => true,
-      () => false,
-    );
+  #trySave(id: string): Promise<boolean> {
+    return this.#writes.save(id, this.#entries.get(id));
   }
 
   #forget(id: string): Promise<void> {
-    return this.#write(id, () => this.#options.journal.remove(id));
-  }
-
-  #write(id: string, write: () => Promise<void>): Promise<void> {
-    const last = this.#writes.get(id) ?? Promise.resolve();
-    const next = last.catch(() => undefined).then(write);
-    this.#writes.set(id, next);
-    return next;
+    return this.#writes.forget(id);
   }
 }

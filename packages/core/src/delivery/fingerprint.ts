@@ -1,4 +1,4 @@
-/** Fingerprints everything a person sees before approving, so a changed draft needs a new approval. */
+/** Fingerprints everything a person sees before approving, so a changed draft or a new attempt needs a new approval. */
 import type { Draft } from "@exploroo/protocol";
 import { isRecord } from "../policy/same-json.js";
 
@@ -19,13 +19,18 @@ function stable(value: unknown): string {
   return `{${pairs.join(",")}}`;
 }
 
-export function fingerprintDraft(parts: DraftParts, fingerprint: Fingerprint): string {
+/**
+ * `attempts` is how often the draft has left. It is part of the fingerprint, so an approval fits only the card
+ * it was clicked on: once a call has left under it, no later card has that fingerprint, in this run or the next.
+ */
+export function fingerprintDraft(parts: DraftParts, fingerprint: Fingerprint, attempts = 0): string {
   const { text, words, place, trouble, preview, problem } = parts;
   const pictures = parts.pictures.map(({ id, width, height }) => ({ id, width, height }));
   const covered = { text, words, place, trouble, pictures, destination: parts.destination.id };
-  return fingerprint(stable({ ...covered, preview, problem }));
+  const attempt = attempts > 0 ? attempts : undefined;
+  return fingerprint(stable({ ...covered, preview, problem, attempt }));
 }
 
-export function sealDraft(draft: Draft, fingerprint: Fingerprint): Draft {
-  return { ...draft, fingerprint: fingerprintDraft(draft, fingerprint) };
+export function sealDraft(draft: Draft, fingerprint: Fingerprint, attempts = 0): Draft {
+  return { ...draft, fingerprint: fingerprintDraft(draft, fingerprint, attempts) };
 }

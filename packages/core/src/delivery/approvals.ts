@@ -28,8 +28,8 @@ export class Approvals {
     this.#granted.set(draftId, fingerprint);
   }
 
-  /** Uses the approval up, also when it is refused. */
-  take(draft: Draft): Result<ApprovalRecord> {
+  /** Uses the approval up, also when it is refused. `attempts` is how often the draft has left already. */
+  take(draft: Draft, attempts = 0): Result<ApprovalRecord> {
     const granted = this.#granted.get(draft.id);
     this.#granted.delete(draft.id);
     if (granted === undefined) {
@@ -39,23 +39,23 @@ export class Approvals {
         fix: "Approve it first.",
       };
     }
-    if (granted !== fingerprintDraft(draft, this.#fingerprint)) {
+    if (granted !== fingerprintDraft(draft, this.#fingerprint, attempts)) {
       const problem = "The draft changed after you approved it. Nothing was sent.";
       return { ok: false, problem, fix: "Look at it again and approve it as it is now." };
     }
-    return { ok: true, value: this.#record(draft, "person") };
+    return { ok: true, value: this.#record(draft, "person", attempts) };
   }
 
   /** For a destination whose approval the person switched off. The gate checks that again. */
-  standing(draft: Draft): ApprovalRecord {
-    return this.#record(draft, "settings");
+  standing(draft: Draft, attempts = 0): ApprovalRecord {
+    return this.#record(draft, "settings", attempts);
   }
 
-  #record(draft: Draft, by: ApprovalRecord["by"]): ApprovalRecord {
+  #record(draft: Draft, by: ApprovalRecord["by"], attempts: number): ApprovalRecord {
     return {
       id: this.#clock.id("approval"),
       draftId: draft.id,
-      fingerprint: fingerprintDraft(draft, this.#fingerprint),
+      fingerprint: fingerprintDraft(draft, this.#fingerprint, attempts),
       destinationId: draft.destination.id,
       at: this.#clock.now(),
       by,

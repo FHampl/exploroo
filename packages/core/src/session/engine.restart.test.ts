@@ -1,7 +1,7 @@
 /** A crash or a closed browser loses nothing: drafts and unfinished remarks come back, and nothing is sent twice. */
 import { expect, test } from "vitest";
 import { SCRIPTS } from "./testing/fake-ai.js";
-import { ALL, Disk, pictureFor, Rig } from "./testing/rig.js";
+import { ALL, Disk, NO_PICTURES, pictureFor, Rig } from "./testing/rig.js";
 import { settle } from "./testing/time.js";
 
 /** One draft that waits and one remark the AI never finished, then the hub is gone. */
@@ -112,4 +112,41 @@ test("[SPD-3.c] a disk that does not answer at the start delays nothing for ever
   expect(disk.evidence.kept.size).toBe(2);
   expect(rig.replies("exploroo").filter(({ problem }) => problem)).toHaveLength(1);
   expect(rig.state.state).toBe("off");
+});
+
+test("[ISS-5.d] after a crash during a second attempt, the click on the earlier card arrives again and sends nothing", async () => {
+  const disk = new Disk();
+  const first = new Rig(disk);
+  first.couriers.outcomes = ["hang"];
+  await first.on();
+  await first.type("the total is wrong");
+  await first.approve(...first.desk);
+  first.kill();
+  // The card asks, the person sends again, and the hub dies during that call too.
+  const second = new Rig(disk);
+  second.couriers.outcomes = ["hang"];
+  await second.hello();
+  const [asked] = second.desk;
+  if (!asked) throw new Error("the draft did not come back");
+  expect(asked.status).toBe("unknown");
+  await second.approve(asked);
+  expect(second.couriers.sent).toBe(1);
+  second.kill();
+  // The surface never heard how its click ended, so it sends it once more while the new hub starts.
+  const rig = new Rig(disk);
+  await rig.receive({
+    type: "hello",
+    version: 1,
+    surface: { kind: "test", name: "Test", abilities: NO_PICTURES },
+  });
+  await rig.decide({ action: "approve", drafts: [{ id: asked.id, fingerprint: asked.fingerprint }] });
+  await rig.engine.ready;
+  await settle();
+  expect(rig.couriers.sent).toBe(0);
+  expect(rig.desk).toMatchObject([{ status: "unknown" }]);
+  expect(rig.desk[0]?.fingerprint).not.toBe(asked.fingerprint);
+  expect(rig.desk[0]?.problem).toContain("This was attempt 2.");
+  // On the card as it is now, the person can still send.
+  await rig.approve(...rig.desk);
+  expect(rig.couriers.sent).toBe(1);
 });
