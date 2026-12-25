@@ -219,6 +219,7 @@ test("CHO-2.c: a connector's refusal is a refusal, and a call without an answer 
   expect(await deliver(failing.adapter)).toEqual({
     status: "refused",
     problem: "Priority high is not allowed.",
+    answer: "Priority high is not allowed.",
   });
   await failing.adapter.stop();
   asked = [];

@@ -75,6 +75,7 @@ test("a refusal keeps the connector's reason, and a stopped call is not sent", a
   expect(await connector.call("refuse", FIELDS)).toEqual({
     status: "refused",
     problem: "The title is not allowed.",
+    answer: "The title is not allowed.",
   });
   expect(await connector.call("create_issue", FIELDS, AbortSignal.abort())).toMatchObject({
     status: "refused",

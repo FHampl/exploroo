@@ -152,6 +152,20 @@ what a tracker wants to know. See decision 0010.
 | ISS-5.a | `engine.rewrites.test.ts`: an edit by hand is not lost when the AI changes the draft later |
 | SEC-4.b | `engine.security.test.ts`: a click made on the card as it was sends nothing after a change, and undo brings the old text back |
 
+## A refused issue that can be put right
+
+25 December 2026. A tracker refused the person's issue over a field that their team had added, and there was no way to
+give it. See decision 0012.
+
+| Criteria | Shown by |
+|---|---|
+| ISS-6.a ISS-6.b CHO-2.g | `scripts/live-refused.mjs` with the real extension, hub and Claude Code, and a stand-in tracker that insists on such a field: picked in 8.5 s, the test issue refused 3 s later with the field and its values, one chosen, sent again and arrived. The next, real issue had the value without asking |
+| ISS-6.c | `refused.spec.ts` in the real panel, and `mapping.test.ts`. The settings were looked at with every field open at 400 and 320 px |
+| CHO-2.c | The same live run found that an approved call was cut off when a remark came right after it and the AI had to start anew. Now the call ends first: `engine.refusals.test.ts` |
+
+A refused draft also said "Changed just now" although nothing had changed. It no longer does. No hosted tracker was
+asked with a real issue.
+
 ## Open
 
 | What | Why |
