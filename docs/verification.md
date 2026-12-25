@@ -92,6 +92,9 @@ Found on the way: silence was heard as "Yeah" and split the next remark in 5 of 
 "Approuve it" in 2 of 4. Sound below the level of a voice and those spellings are handled now, and both listening tests
 passed 4 of 4 together.
 
+Noise and clicks, measured with the engine itself: faint noise gave a made-up "Yeah" or "No" in 4 of 36 stretches, and a
+quiet stretch with one click in it 4 of 12. Only sound that lasts as long as a word counts now, so both are dropped.
+
 **It fell silent on a real Mac.** The person heard nothing with this version. The check for interruptions had learnt the
 quiet before the first sound, took Exploroo's own voice from the speaker for a person, and stopped it after 0.3 s. The
 muted tests could not show that. `echo.spec.ts` now plays a tone back into the microphone of the real extension while

@@ -19,8 +19,10 @@ export interface Live {
   /** Set when the remark has ended. Its last words may still be on their way. */
   end?: Phase<"end">;
   isShownWriting?: boolean;
-  /** The microphone has picked up more than the quiet of a room. */
+  /** The microphone has picked up something as long as a word, and not only the quiet of a room or a click. */
   hasSound?: boolean;
+  /** How many stretches of sound in a row the last piece ended with. */
+  loudRun?: number;
   /** The speech engine has heard a first word. */
   hasWords?: boolean;
   stopWaiting(): void;
@@ -56,7 +58,7 @@ export function hear({ guard }: Shared, live: Live, { sequence, samples }: Phase
   if (!stream || sequence <= live.sequence) return;
   live.sequence = sequence;
   const sound = samplesOf(samples);
-  live.hasSound ||= isSound(sound);
+  noteSound(live, sound);
   guard.attempt("speech.hear", () => stream.hear(sound));
 }
 
@@ -70,12 +72,23 @@ const isOnlyFiller = ({ root, begin }: Live, { words }: Remark) =>
   words.marks.length === 0 &&
   words.text.split(/[^\p{L}\p{N}]+/u).every((word) => !word || FILLER.test(word));
 
-/** Of 32,768. Quiet rooms stay below it, and a voice at a microphone is many times louder. */
-const SOUND_FROM = 400;
+/** 20 ms. */
+const STRETCH = 320;
+/** Of 32,768. A quiet room stays below it, and a voice at a microphone is about 20 times louder. */
+const SOUND_FROM = 160;
+/** A tenth of a second. A mouse click or a key is shorter, the vowel of a short word is not. */
+const WORD_STRETCHES = 5;
 
-const isSound = (samples: Int16Array) => samples.some((sample) => Math.abs(sample) >= SOUND_FROM);
+function noteSound(live: Live, samples: Int16Array): void {
+  for (let from = 0; from < samples.length && !live.hasSound; from += STRETCH) {
+    const stretch = samples.subarray(from, from + STRETCH);
+    const strength = Math.sqrt(stretch.reduce((sum, sample) => sum + sample * sample, 0) / stretch.length);
+    live.loudRun = strength >= SOUND_FROM ? (live.loudRun ?? 0) + 1 : 0;
+    live.hasSound = live.loudRun >= WORD_STRETCHES;
+  }
+}
 
-/** The speech engine makes up a "yeah" or an "oh" in silence, and an open microphone gives it a lot of that. */
+/** The speech engine makes up a "yeah" or an "oh" in silence and after a click, and an open microphone gives it a lot of that. */
 export const isImagined = ({ listening, hasSound }: Live) => listening !== undefined && !hasSound;
 
 /** While listening, this leaves nothing behind (TLK-7.d). */

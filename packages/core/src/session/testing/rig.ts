@@ -22,8 +22,10 @@ import { FakeTime, settle } from "./time.js";
 
 export { ALL, Disk, NO_PICTURES, pictureFor, SETTINGS, SHOP } from "./fixtures.js";
 
-/** Loud samples, as a voice gives them. */
-export const SOUND = "/3//f/9/";
+/** Loud samples for 0.3 s, as a voice gives them. */
+export const SOUND = "/3//f/9/".repeat(1600);
+/** A mouse click: 20 ms of sound in a tenth of a second of quiet. */
+export const CLICK = "AAAA".repeat(400) + "/3//f/9/".repeat(107) + "AAAA".repeat(456);
 
 type Said = { id?: string; about?: { kind: "ask" | "draft"; id: string }; marks?: Mark[]; origin?: string };
 type PlainDecision = Decision extends infer D ? (D extends Decision ? Omit<D, "type"> : never) : never;

@@ -1,6 +1,6 @@
 /** Listening that stays on: where one remark ends, what is not said aloud, and what leaves nothing behind. */
 import { expect, test } from "vitest";
-import { Rig, SOUND } from "./testing/rig.js";
+import { CLICK, Rig, SOUND } from "./testing/rig.js";
 
 async function listening(rig: Rig): Promise<string> {
   const id = await rig.begin("voice");
@@ -116,14 +116,17 @@ test.each([
   expect(rig.ai.prompts).toHaveLength(asked);
 });
 
-test("[TLK-7.d] words made up in silence are nothing, and do not split what is said next", async () => {
+test.each([
+  ["in silence", "AAAAAAAA"],
+  ["after a click", CLICK],
+])("[TLK-7.d] words made up %s are nothing, and do not split what is said next", async (_, quiet) => {
   const rig = new Rig();
   await rig.on();
   const id = await rig.begin("voice");
   const hear = (sequence: number, samples: string) =>
     rig.receive({ type: "remark", id, phase: "audio", sequence, samples });
   await rig.receive({ type: "remark", id, phase: "listen" });
-  await hear(0, "AAAAAAAA");
+  await hear(0, quiet);
   rig.speech.understand("Yeah.");
   await rig.time.advance(3000);
   expect(cuts(rig)).toEqual([]);
@@ -132,9 +135,9 @@ test("[TLK-7.d] words made up in silence are nothing, and do not split what is s
   await rig.time.advance(2000);
   expect(cuts(rig)).toEqual([id]);
   await end(rig, id);
-  const quiet = await rig.begin("voice");
-  await rig.receive({ type: "remark", id: quiet, phase: "listen" });
+  const next = await rig.begin("voice");
+  await rig.receive({ type: "remark", id: next, phase: "listen" });
   rig.speech.understand("Yeah.");
-  await end(rig, quiet);
+  await end(rig, next);
   expect(rig.ai.prompts).toHaveLength(1);
 });
