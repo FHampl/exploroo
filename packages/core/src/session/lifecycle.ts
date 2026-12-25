@@ -48,7 +48,7 @@ export class Lifecycle {
 
   /** Throws away what is half said, keeps what is not drafted yet, and empties the memory of the session. */
   stop(): void {
-    const { shared, journey, intake, turns, queue, needs, voice, courier, threads, remarks, state } =
+    const { shared, journey, intake, turns, queue, needs, voice, courier, threads, remarks, state, drafts } =
       this.#parts;
     if (!journey.on) {
       state.resend();
@@ -73,6 +73,7 @@ export class Lifecycle {
     shared.talk.replay();
     remarks.keepOpen(drafted);
     threads.forgetDone();
+    drafts.forgetLeft();
     shared.log.note("session.stopped");
     this.rest();
   }

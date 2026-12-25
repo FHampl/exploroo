@@ -195,7 +195,13 @@ test("[SEC-7.a] the AI changes wording at once, and one guarded path makes the w
 });
 
 test("[CUS-3.b] [CUS-3.c] a plug-in is called within its grants and only with the approved code", () => {
-  const plugin = { label: "Notes", fingerprint: "good", receives: ["draft" as const], tools: ["note"] };
+  const plugin = {
+    label: "Notes",
+    fingerprint: "good",
+    receives: ["draft" as const],
+    tools: ["note"],
+    runs: {},
+  };
   const { gate } = setup({ plugins: { notes: plugin } });
   const call = {
     kind: "plugin-call",
@@ -209,6 +215,44 @@ test("[CUS-3.b] [CUS-3.c] a plug-in is called within its grants and only with th
   expect(gate.decide({ ...call, tool: "delete" }).verdict).toBe("deny");
   expect(gate.decide({ ...call, hands: ["draft", "pictures"] }).verdict).toBe("deny");
   expect(gate.decide({ ...call, pluginId: "toString" }).verdict).toBe("deny");
+});
+
+test("[CUS-3.b] [SEC-4.a] the tool that delivers issues runs only for an approved issue, once", () => {
+  const plugin = {
+    label: "Notes",
+    fingerprint: "good",
+    receives: ["draft" as const],
+    tools: ["send", "look", "other"],
+    runs: { issue: "send", remark: "look" },
+  };
+  const own = { kind: "plugin" as const, label: "Notes", plugin: "notes", tool: "send", approval: true };
+  const byHand = { ...own, tool: "other" };
+  const { gate } = setup({ plugins: { notes: plugin }, destinations: { notes: own, hand: byHand } });
+  const call = { kind: "plugin-call", pluginId: "notes", fingerprint: "good", hands: ["draft"] } as const;
+  expect(gate.decide({ ...call, tool: "look" }).verdict).toBe("allow");
+  // Without an approval the delivering tools stay shut, also one that only a destination names.
+  expect(gate.decide({ ...call, tool: "send" })).toMatchObject({ verdict: "deny" });
+  expect(gate.decide({ ...call, tool: "other" })).toMatchObject({ verdict: "deny" });
+  const approved = approval("notes");
+  expect(gate.decide({ ...call, tool: "look", approval: approval("notes") }).verdict).toBe("deny");
+  expect(gate.decide({ ...call, tool: "send", approval: approval("hand") }).verdict).toBe("deny");
+  expect(gate.decide({ ...call, tool: "send", approval: approval("held") }).verdict).toBe("deny");
+  expect(gate.decide({ ...call, tool: "send", approval: approval("notes", "settings") }).verdict).toBe(
+    "deny",
+  );
+  expect(gate.decide({ ...call, tool: "send", hands: ["pictures"], approval: approved }).verdict).toBe(
+    "deny",
+  );
+  expect(gate.decide({ ...call, tool: "send", approval: approved }).verdict).toBe("allow");
+  expect(gate.decide({ ...call, tool: "send", approval: approved })).toEqual({
+    verdict: "deny",
+    why: "This approval was already used.",
+  });
+  expect(gate.decide({ ...call, tool: "other", approval: approval("hand") }).verdict).toBe("allow");
+  // A path of a plug-in's destination is no file of anyone's.
+  expect(gate.decide({ kind: "file-write", approval: approval("notes"), paths: ["notes.md"] }).verdict).toBe(
+    "deny",
+  );
 });
 
 test("[CUS-3.a] a plug-in from the AI is asked about, never installed by itself", () => {

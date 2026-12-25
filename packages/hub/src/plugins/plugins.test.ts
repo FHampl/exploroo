@@ -2,6 +2,7 @@
 import { mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { PluginMaterial } from "@exploroo/core";
 import type { PluginSettings } from "@exploroo/protocol";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createPluginStore, type Plugin, startPlugin } from "./index.js";
@@ -52,7 +53,14 @@ async function installed(grants: Partial<PluginSettings> = {}) {
   const held = await store.hold("notes", code());
   if (!held.ok) throw new Error(held.problem);
   expect((await store.install("notes", held.value)).ok).toBe(true);
-  const settings = { label: "Notes", fingerprint: held.value, receives: [], tools: ["echo"], ...grants };
+  const settings = {
+    label: "Notes",
+    fingerprint: held.value,
+    receives: [],
+    tools: ["echo"],
+    runs: {},
+    ...grants,
+  };
   return { store, settings };
 }
 
@@ -68,7 +76,7 @@ test("[CUS-3.a] held code does not run, and leaves when you say no", async () =>
   const store = createPluginStore(join(folder, "plugins"));
   const held = await store.hold("notes", code());
   const fingerprint = held.ok ? held.value : "";
-  const settings = { label: "Notes", fingerprint, receives: [], tools: ["echo"] };
+  const settings = { label: "Notes", fingerprint, receives: [], tools: ["echo"], runs: {} };
   expect(await startPlugin({ id: "notes", settings, store })).toMatchObject({ ok: false });
   await store.discard("notes", fingerprint);
   expect(await store.install("notes", fingerprint)).toMatchObject({ ok: false });
@@ -80,7 +88,11 @@ test("[CUS-3.b] only granted tools are listed and called, with only granted mate
   const plugin = await start({ receives: ["draft"], tools: ["echo"] });
   const tools = await plugin.tools();
   expect(tools.ok && tools.value.map(({ name }) => name)).toEqual(["echo"]);
-  const material = { draft: { title: "a" }, journey: ["secret path"], pictures: ["x"] };
+  const material = {
+    draft: { title: "a" },
+    journey: ["secret path"],
+    pictures: ["x"],
+  } as unknown as PluginMaterial;
   expect(await plugin.call("echo", material)).toEqual({ status: "done", says: '{"draft":{"title":"a"}}' });
   expect(await plugin.call("extra", material)).toMatchObject({
     status: "refused",

@@ -9,11 +9,13 @@ import {
   type Report,
 } from "../destinations/index.js";
 import type { Keychain } from "../platform/index.js";
+import type { PluginRunner } from "../plugins/index.js";
 import { issuesFolder } from "./project-folder.js";
 
 export interface CourierParts {
   settings(): Settings;
   keychain: Keychain;
+  plugins: Pick<PluginRunner, "call">;
 }
 
 const LIMITS = { startWithinMs: 30_000, answerWithinMs: 90_000 };
@@ -36,7 +38,28 @@ export async function withConnector<T>(
   }
 }
 
-export function createCouriers({ settings, keychain }: CourierParts): Couriers {
+/** The JSON Schema of the fields of the connector's tool. */
+export async function toolSchema(
+  id: string,
+  connector: ConnectorSettings,
+  keychain: Keychain,
+): Promise<Result<unknown>> {
+  if (connector.heldBy === "agent") {
+    return {
+      ok: false,
+      problem: "Your agent holds this connector, so Exploroo cannot look at its fields.",
+    };
+  }
+  const asked = await withConnector(id, connector, keychain, (open) => open.tools());
+  const tools = asked.ok ? asked.value : asked;
+  if (!tools.ok) return tools;
+  const found = tools.value.find(({ name }) => name === connector.tool);
+  return found
+    ? { ok: true, value: found.inputSchema }
+    : { ok: false, problem: `The connector has no tool named ${connector.tool}.` };
+}
+
+export function createCouriers({ settings, keychain, plugins }: CourierParts): Couriers {
   /** One report file for each session and destination. */
   const reports = new Map<string, Report>();
   return {
@@ -52,6 +75,7 @@ export function createCouriers({ settings, keychain }: CourierParts): Couriers {
       );
       return called.ok ? called.value : { status: "refused", problem: called.problem };
     },
+    callPlugin: (call, signal) => plugins.call(call, signal),
     writeFile: ({ settings: { path }, text, pictures }) =>
       deliverToFile({ path, folder: issuesFolder(settings()), text, pictures }),
     writeReport({ destinationId, settings: { folder: into }, name, text, pictures }) {
@@ -61,20 +85,6 @@ export function createCouriers({ settings, keychain }: CourierParts): Couriers {
       reports.set(key, report);
       return report.write(text, pictures);
     },
-    async toolSchema(destinationId, connector) {
-      if (connector.heldBy === "agent") {
-        return {
-          ok: false,
-          problem: "Your agent holds this connector, so Exploroo cannot look at its fields.",
-        };
-      }
-      const asked = await withConnector(destinationId, connector, keychain, (open) => open.tools());
-      const tools = asked.ok ? asked.value : asked;
-      if (!tools.ok) return tools;
-      const found = tools.value.find(({ name }) => name === connector.tool);
-      return found
-        ? { ok: true, value: found.inputSchema }
-        : { ok: false, problem: `The connector has no tool named ${connector.tool}.` };
-    },
+    toolSchema: (id, connector) => toolSchema(id, connector, keychain),
   };
 }

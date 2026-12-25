@@ -3,7 +3,9 @@ import { COLOUR, EMOJI, FONT, IMPORTS, LIMITS, ONLY_HERE, TOKENS, TRACKER_NAMES 
 
 const IMPORT = /^\s*(?:import|export)\s+(type\s+)?(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']/gm;
 const isTest = (path) => /\.(test|spec)\.tsx?$/.test(path);
-const isShipped = (path) => /^packages\/(?!testkit)[^/]+\/src\//.test(path) && !isTest(path);
+/** Files in a `testing` folder run beside the product, never in it. */
+const isShipped = (path) =>
+  /^packages\/(?!testkit)[^/]+\/src\//.test(path) && !isTest(path) && !path.includes("/testing/");
 
 function lineOf(text, index) {
   return text.slice(0, index).split("\n").length;

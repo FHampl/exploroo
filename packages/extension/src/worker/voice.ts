@@ -20,9 +20,9 @@ const JOKES =
 /** Real languages, but voices that sound like an old machine. Better than none. */
 const MACHINES = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
 
-/** A browser that has just started knows no voices for a moment. */
+/** A browser that has just started knows no voices for a second, and on a busy computer for much longer. */
 const LOOK_AGAIN_MS = 100;
-const MOST_LOOKS = 30;
+const MOST_LOOKS = 200;
 
 const primary = (language: string) => language.toLowerCase().split(/[-_]/)[0];
 

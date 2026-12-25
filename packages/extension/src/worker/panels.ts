@@ -1,7 +1,7 @@
 /** The open panels, one for each window. Decisions, approvals and the session's start are taken from here only. */
 import type { FromHub } from "@exploroo/protocol";
 import type { AnswerTo, StartResult, TalkResult } from "../panel/link.js";
-import type { FromPanel, PanelPage, ToPanel } from "./panel-line.js";
+import type { FromPanel, PanelTab, ToPanel } from "./panel-line.js";
 
 /** What a panel says that needs no answer. */
 export type OtherFromPanel = Exclude<FromPanel, { type: "open" | "start" | "talk" | "stop-talking" }>;
@@ -14,7 +14,7 @@ export interface PanelWork {
   /** A panel has come or gone. */
   changed(count: number): void;
   opened(): void;
-  pageIn(windowId: number): Promise<PanelPage | undefined>;
+  pageIn(windowId: number): Promise<PanelTab>;
   /** What every panel must know now, apart from its page. */
   present(): ToPanel[];
 }
@@ -62,8 +62,7 @@ export class Panels {
   async #refresh(panel: Panel): Promise<void> {
     if (panel.windowId === undefined) return;
     for (const message of this.#work.present()) this.#tell(panel, message);
-    const page = await this.#work.pageIn(panel.windowId);
-    this.#tell(panel, { type: "page", ...(page && { page }) });
+    this.#tell(panel, { type: "page", ...(await this.#work.pageIn(panel.windowId)) });
   }
 
   #tell(panel: Panel, message: ToPanel): void {

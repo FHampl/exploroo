@@ -1,6 +1,15 @@
 /** A link and a host in memory, for tests and the gallery. It records what the panel does and says what it is told to. */
 import type { FromHub, FromSurface } from "@exploroo/protocol";
-import type { Capture, HubLink, LinkStatus, PageInfo, PanelHost, StartResult, TalkResult } from "./link.js";
+import type {
+  Capture,
+  HubLink,
+  LinkStatus,
+  PageInfo,
+  PageReach,
+  PanelHost,
+  StartResult,
+  TalkResult,
+} from "./link.js";
 
 /** Holds a value and tells it to each new listener at once, as the real host does. */
 function teller<T>(first: T) {
@@ -20,6 +29,20 @@ function teller<T>(first: T) {
   };
 }
 
+/** The tab in front. Its reach is told first, as the real host does. */
+function tabTeller() {
+  const reach = teller<PageReach>("inside");
+  const page = teller<PageInfo | undefined>(undefined);
+  return {
+    onReach: reach.on,
+    onPage: page.on,
+    tell(value: PageInfo | undefined, reached: PageReach = value ? "inside" : "nothing") {
+      reach.tell(reached);
+      page.tell(value);
+    },
+  };
+}
+
 export interface FakeAnswers {
   start: StartResult;
   talk: TalkResult;
@@ -32,7 +55,8 @@ export interface FakePanel {
   calls: string[];
   say(...messages: FromHub[]): void;
   status(value: LinkStatus): void;
-  page(value: PageInfo | undefined): void;
+  /** Left out, the reach is "inside" for a page and "nothing" without one. */
+  page(value: PageInfo | undefined, reach?: PageReach): void;
   capture(value: Capture | undefined): void;
 }
 
@@ -40,7 +64,7 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
   const sent: FromSurface[] = [];
   const calls: string[] = [];
   const status = teller<LinkStatus>("connecting");
-  const page = teller<PageInfo | undefined>(undefined);
+  const tab = tabTeller();
   const pointing = teller(false);
   const capture = teller<Capture | undefined>(undefined);
   const hearers = new Set<(message: FromHub) => void>();
@@ -92,7 +116,8 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
     openLink: note("open"),
     openShortcuts: () => note("shortcuts")(),
     reconnect: () => note("reconnect")(),
-    onPage: page.on,
+    onReach: tab.onReach,
+    onPage: tab.onPage,
     onPointing: pointing.on,
     onCapture: capture.on,
   };
@@ -106,7 +131,7 @@ export function createFakePanel(answers: FakeAnswers = { start: "started", talk:
       for (const message of messages) for (const hear of hearers) hear(message);
     },
     status: status.tell,
-    page: page.tell,
+    page: tab.tell,
     capture: capture.tell,
   };
 }

@@ -1,4 +1,4 @@
-/** Which pages the session covers. On any other page nothing is captured, and the panel says so. */
+/** Which sites the settings and the session cover. Whether a tab is captured is for the host to say. */
 import type { Overview, StateMessage } from "@exploroo/protocol";
 import type { PageInfo } from "./link.js";
 
@@ -10,9 +10,3 @@ export const isAllowed = (overview: Overview, origin: string): boolean =>
 
 export const covers = ({ overview }: StateMessage, page: PageInfo): boolean =>
   page.place.origin === overview.origin || isAllowed(overview, page.place.origin);
-
-/** A session is on, and the tab in front shows something that is not in it. */
-export function isElsewhere(state: StateMessage | undefined, page: PageInfo | undefined): boolean {
-  if (!state || state.state === "off") return false;
-  return !page || !covers(state, page);
-}

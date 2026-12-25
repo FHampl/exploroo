@@ -47,6 +47,7 @@ export const SESSION_WORDS = {
     issues: "Issues",
     voice: "Voice",
     noPage: "Open the app you want to test in this tab.",
+    icon: "Press the Exploroo icon in the browser's toolbar, so it can see which site this is.",
     issuesGo: {
       enforced: "after your OK",
       "not-enforced": "approval is not enforced",
@@ -70,12 +71,16 @@ export const SESSION_WORDS = {
   },
 
   outside: {
-    title: "This site is not part of the session",
+    site: "This site is not part of the session",
+    tab: "This tab is not part of the session",
     nothing: "Nothing is captured here, so talking and pointing are off. Your drafts still work.",
-    news: "This site is not part of the session. Nothing is captured here.",
-    add: "Add this site",
+    news: "This tab is not part of the session. Nothing is captured here.",
+    addSite: "Add this site",
+    addTab: "Add this tab",
+    icon: "To add this page, press the Exploroo icon in the browser's toolbar first.",
+    cannot: "A session cannot run on this page. Go back to the app you test.",
     refused:
-      "Chrome did not get your permission for this site, so it was not added. Press Add this site to be asked again.",
+      "Chrome did not get your permission for this site, so it was not added. Add it again to be asked again.",
     notHere: "This page cannot be added. Open the app you want to test in this tab.",
   },
 

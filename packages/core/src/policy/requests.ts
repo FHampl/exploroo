@@ -13,7 +13,15 @@ export type GateRequest =
   | { kind: "file-write"; approval: ApprovalRecord; paths: readonly string[] }
   /** "person" only for a click or a key press in the panel, or the answer to an approval card. */
   | { kind: "settings-change"; by: Author; changes: readonly SettingChange[] }
-  | { kind: "plugin-call"; pluginId: string; fingerprint: string; tool: string; hands: readonly string[] }
+  /** `approval` is for the tool that delivers an issue. Without one, that tool does not run. */
+  | {
+      kind: "plugin-call";
+      pluginId: string;
+      fingerprint: string;
+      tool: string;
+      hands: readonly string[];
+      approval?: ApprovalRecord;
+    }
   | { kind: "plugin-install"; by: Author; pluginId: string }
   /** `origin` as in `new URL(address).origin`. */
   | { kind: "outbound"; origin: string }

@@ -2,14 +2,22 @@
 import { Settings } from "@exploroo/protocol";
 import { z } from "zod";
 import { isRecord, type JsonObject } from "../policy/same-json.js";
+import { isIndex } from "./by-origin.js";
 
 const own = z.toJSONSchema(Settings, { io: "input" }) as JsonObject;
+
+const SITES =
+  'The sites Exploroo may see. In a change, name a site by its origin, not by its place in the list: the path ["sites", "https://shop.example"] with { "origin": "https://shop.example", "readValues": false } adds it or fills it in, ["sites", "https://shop.example", "readValues"] sets that one field, and null in place of the value takes the site out.';
 
 /** For editors. `$schema` in the file is allowed, so an editor can find this. */
 export function jsonSchema(): JsonObject {
   const copy = JSON.parse(JSON.stringify(own)) as JsonObject;
   const properties = isRecord(copy.properties) ? copy.properties : {};
-  return { ...copy, title: "Exploroo settings", properties: { $schema: { type: "string" }, ...properties } };
+  const sites = isRecord(properties.sites)
+    ? { ...properties.sites, description: SITES }
+    : { description: SITES };
+  const all = { $schema: { type: "string" }, ...properties, sites };
+  return { ...copy, title: "Exploroo settings", properties: all };
 }
 
 const POLLUTING = new Set(["__proto__", "constructor", "prototype"]);
@@ -29,10 +37,19 @@ function takesName(schema: JsonObject, name: string): boolean {
   return typeof pattern !== "string" || new RegExp(pattern).test(name);
 }
 
+const hasOrigin = (schema: JsonObject) =>
+  isRecord(schema.properties) && Object.hasOwn(schema.properties, "origin");
+
+/** A list takes a number. A list of things with an origin, the sites, takes the origin as well. */
+function inList(items: unknown, name: string): unknown[] {
+  if (!isRecord(items)) return [];
+  return isIndex(name) || variants(items).some(hasOrigin) ? [items] : [];
+}
+
 function step(schema: JsonObject, name: string): unknown[] {
   if (isRecord(schema.properties) && Object.hasOwn(schema.properties, name)) return [schema.properties[name]];
   if (isRecord(schema.additionalProperties) && takesName(schema, name)) return [schema.additionalProperties];
-  return isRecord(schema.items) && /^(0|[1-9]\d{0,3})$/.test(name) ? [schema.items] : [];
+  return inList(schema.items, name);
 }
 
 /** True when the settings can hold something at this path. */

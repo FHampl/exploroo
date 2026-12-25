@@ -8,12 +8,14 @@ import { tokenAccount } from "../destinations/index.js";
 import { placeFor } from "../destinations/place.js";
 import { readSignIn } from "../destinations/sign-in.js";
 import { appendTo, fileSize, findTool, type Keychain, toProblem } from "../platform/index.js";
+import type { PluginStore } from "../plugins/index.js";
 import { issuesFolder } from "./project-folder.js";
 
 export interface ProbeParts {
   settings(): Settings;
   keychain: Keychain;
   aiDeps: AiDeps;
+  plugins: Pick<PluginStore, "approvedFile">;
 }
 
 /** Finding an agent starts it twice, for its version and its sign-in. */
@@ -80,9 +82,31 @@ async function lookAtFile(path: string, settings: Settings): Promise<Health> {
   return { ready: true, says: `Issues go to ${place}` };
 }
 
+/** Nothing starts here. The code, its approval and its grant are what a delivery needs. */
+async function lookAtPlugin(
+  { label, plugin: id, tool }: Extract<DestinationSettings, { kind: "plugin" }>,
+  { settings, plugins }: ProbeParts,
+): Promise<Health> {
+  const installed = settings().plugins;
+  const plugin = Object.hasOwn(installed, id) ? installed[id] : undefined;
+  if (!plugin) {
+    return notReady(
+      `The plug-in for ${label} is not installed.`,
+      "Ask for the plug-in again, or choose another destination.",
+    );
+  }
+  if (!plugin.tools.includes(tool)) {
+    return notReady(`You did not grant the tool ${tool} to ${plugin.label}.`, "Ask for the plug-in again.");
+  }
+  const approved = await plugins.approvedFile(id, plugin.fingerprint);
+  if (!approved.ok) return notReady(approved.problem, approved.fix ?? "Ask for the plug-in again.");
+  return { ready: true, says: `${plugin.label} is installed, with the code you approved.` };
+}
+
 async function lookAtDestination(id: string, one: DestinationSettings, parts: ProbeParts): Promise<Health> {
   if (one.kind === "connector") return lookAtConnector(id, one, parts.keychain);
   if (one.kind === "file") return lookAtFile(one.path, parts.settings());
+  if (one.kind === "plugin") return lookAtPlugin(one, parts);
   return {
     ready: true,
     says: `Reports go to ${await placeFor(one.folder, issuesFolder(parts.settings()))}`,

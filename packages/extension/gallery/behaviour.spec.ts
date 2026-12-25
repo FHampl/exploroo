@@ -164,3 +164,28 @@ test("[CHO-1.d] a remark kept by a problem can be thrown away", async ({ page })
   expect(await sentBy(page)).toEqual([{ type: "decision", action: "forget", remarkId: "r9" }]);
   await expect(page.getByRole("button", { name: "Try again" })).toBeDisabled();
 });
+
+test("[CUS-3.a] a plug-in says what runs by itself, and that it becomes a place for issues", async ({
+  page,
+}) => {
+  await openState(page, "plugin");
+  const card = page.getByRole("article");
+  await expect(card).toContainText("with every remark: find_related");
+  await expect(card).toContainText("when you approve an issue for it: send_issue");
+  await expect(card).toContainText("after every logged issue: append_entry");
+  await expect(card).toContainText("Approving also adds it as a place for issues.");
+  await page.evaluate(() => {
+    const ask = window.store.model.value.asks[0];
+    if (ask?.kind === "plugin") window.panel.say({ ...ask, runs: {} });
+  });
+  await expect(card).toContainText("only when your AI calls it");
+  await expect(card).not.toContainText("place for issues");
+});
+
+test("a plug-in that takes issues is chosen in settings like any other place", async ({ page }) => {
+  await openState(page, "settings");
+  await page.getByRole("button", { name: "Use Changelog writer" }).click();
+  expect(await sentBy(page)).toMatchObject([
+    { action: "change", changes: [{ path: ["destination"], value: "changelog" }] },
+  ]);
+});

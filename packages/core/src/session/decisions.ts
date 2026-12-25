@@ -38,6 +38,8 @@ export class Decisions {
         return changes.undo(decision.changeId);
       case "retry":
         return remarks.retry(decision.remarkId);
+      case "forget":
+        return remarks.forget(decision.remarkId);
       case "install-voice":
         health.installVoice();
         // The panel waits for a state before it lets the button be pressed again.
@@ -93,10 +95,13 @@ export class Decisions {
     if (!changed.ok) shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: changed.problem });
   }
 
-  /** Says why nothing happened, and shows the draft again so the panel stops waiting for it. */
+  /**
+   * Says why nothing happened, and shows the draft again so the panel stops waiting for it.
+   * A draft that left is shown as dismissed, for a panel that did not hear of it.
+   */
   #refused(draftId: string, { problem, fix }: Refusal): void {
-    const { shared, desk } = this.#parts;
-    const draft = desk.get(draftId);
+    const { shared, desk, drafts } = this.#parts;
+    const draft = desk.get(draftId) ?? drafts.lastKnown(draftId);
     // A delivery that failed is told on the draft itself.
     if (draft?.problem === problem) return;
     if (draft) shared.send({ type: "draft", draft });

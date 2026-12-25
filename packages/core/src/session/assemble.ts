@@ -19,6 +19,7 @@ import { type Late, late } from "./late.js";
 import { Needs } from "./needs.js";
 import { overviewOf } from "./overview.js";
 import { Pictures } from "./pictures.js";
+import { PluginCalls } from "./plugin-calls.js";
 import { PluginProposals } from "./plugin-proposals.js";
 import type { EnginePorts } from "./ports.js";
 import { PromptQueue } from "./prompt-queue.js";
@@ -89,9 +90,13 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
   const { shared, threads, dresser, surface } = base;
   const { ports, guard } = shared;
   const ai = new AiRunner(shared, { tools: () => lates.tools.get(), abilities: () => surface.abilities });
-  const courier = new SessionCourier(shared, ai);
+  const calls = new PluginCalls(shared);
+  const courier = new SessionCourier(shared, ai, calls);
   const changed = (draft: Draft) => {
     shared.send({ type: "draft", draft });
+    if (draft.status === "dismissed") drafts.left(draft);
+    // Before the pictures go: a plug-in that was granted them reads them now.
+    if (draft.status === "logged") calls.logged(draft);
     if (draft.status === "logged" || draft.status === "dismissed") pictures.release(draft.remarkIds);
     if (draft.status === "logged") {
       guard.run("delivered.note", () =>
@@ -120,12 +125,12 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
       await drafts.attach(thread.id, picture);
     },
   });
-  return { ai, courier, desk, drafts, pictures };
+  return { ai, courier, desk, drafts, pictures, calls };
 }
 
 function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
   const { shared, threads, journey, needs, voice, asks, surface } = base;
-  const { ai, desk, drafts, pictures } = desks;
+  const { ai, desk, drafts, pictures, calls } = desks;
   const thread = (id: string) => threads.get(id);
   const abilities = () => surface.abilities;
   const queue = new PromptQueue(
@@ -135,7 +140,8 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
       whole.rest();
     },
   );
-  const remarks = new Remarks(shared, { threads, journey, asks, queue, needs, pictures, desk, abilities });
+  const held = { threads, journey, asks, queue, needs, pictures, desk, calls };
+  const remarks = new Remarks(shared, { ...held, abilities });
   const turns = new Turns(shared, {
     ai,
     voice,
@@ -147,7 +153,11 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
     hasQuestion: (id) => asks.question?.remarkId === id,
     settled: (one) => remarks.settled(one),
   });
-  const changes = new Changes(shared, { asks, changed: () => whole.settingsChanged() });
+  const changes = new Changes(shared, {
+    asks,
+    changed: () => whole.settingsChanged(),
+    same: () => lates.state.get().resend(),
+  });
   const plugins = new PluginProposals(shared, asks, changes);
   const reading = new ReadingTools(shared, { journey, eye: needs, abilities, thread });
   const turn = () => turns.live;
@@ -156,7 +166,7 @@ function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {
     voice,
     refusal: (begin) => remarks.refusal(begin),
     rootOf: (begin) => remarks.rootOf(begin),
-    finished: (remark, root, endedAt) => remarks.finished(remark, root, endedAt),
+    finished: (remark, root, endedAt, lost) => remarks.finished(remark, root, endedAt, lost),
   });
   lates.tools.set(tools);
   lates.remarks.set(remarks);

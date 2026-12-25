@@ -8,6 +8,7 @@ import {
   type Paths,
   stopAllProcesses,
 } from "../platform/index.js";
+import { createPluginRunner, createPluginStore } from "../plugins/index.js";
 import type { Claim } from "./claim.js";
 import { systemClock } from "./clock.js";
 import { enginePorts } from "./engine-ports.js";
@@ -59,6 +60,12 @@ export async function serve({ paths, socket, porter, claim, grace = {} }: Servin
     onCount: (open) => lifetime.connections(open),
     onHello: tellProblems,
   });
+  const store = createPluginStore(paths.plugins);
+  const runner = createPluginRunner({
+    store,
+    settings: () => settings.book.current,
+    isSessionOn: () => engine.isOn,
+  });
   const engine: Engine = createEngine(
     enginePorts({
       paths,
@@ -67,7 +74,12 @@ export async function serve({ paths, socket, porter, claim, grace = {} }: Servin
       pending,
       log,
       keychain: createKeychain(),
-      send: (message) => surfaces.send(message),
+      plugins: { store, runner },
+      send(message) {
+        surfaces.send(message);
+        // A session that ended and settings that changed both show in the state.
+        if (message.type === "state") runner.tidy();
+      },
       openHook: (call) => engine.openHook(call),
     }),
   );

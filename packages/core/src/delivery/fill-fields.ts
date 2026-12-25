@@ -3,6 +3,7 @@ import type { ConnectorSettings, Draft, FieldMapping } from "@exploroo/protocol"
 import type { z } from "zod";
 import { entry } from "../policy/same-json.js";
 import type { Result } from "../ports.js";
+import type { WithPlugin } from "./plugin-material.js";
 import { type Layout, renderBody, templateProblem } from "./render.js";
 import { accepts, fieldsOf } from "./tool-schema.js";
 import { fillText, PLACEHOLDERS, plainValues, unknownPlaceholder } from "./values.js";
@@ -10,7 +11,7 @@ import { fillText, PLACEHOLDERS, plainValues, unknownPlaceholder } from "./value
 type Mapping = z.infer<typeof FieldMapping>;
 
 /** With the tool's schema, text such as "3" becomes the number a field asks for. */
-export interface FillOptions extends Layout {
+export interface FillOptions extends Layout, WithPlugin {
   inputSchema?: unknown;
 }
 

@@ -4,8 +4,8 @@ import type { Capture } from "../panel/link.js";
 import type { PageState, RunningState } from "../wire/to-page.js";
 import type { Kept, KeptCapture } from "./memory.js";
 import { tellTab } from "./pages.js";
-import type { PanelPage, ToPanel } from "./panel-line.js";
-import { placeOfTab, viewOfTab } from "./place.js";
+import type { PanelTab, ToPanel } from "./panel-line.js";
+import { isWebPage, placeOfTab, viewOfTab } from "./place.js";
 
 type Told = Pick<StateMessage, "state" | "waiting"> | undefined;
 
@@ -48,18 +48,24 @@ export function presentFor(kept: Readonly<Kept>): ToPanel[] {
   ];
 }
 
-/** The page a panel may speak about: during a session only one of the session, before it any the browser names. */
-export async function pageIn(windowId: number, kept: () => Readonly<Kept>): Promise<PanelPage | undefined> {
+/**
+ * What a panel can do with the tab in front of it. During a session only its own tabs are inside: another tab on an
+ * allowed site is not captured either, until it is added.
+ */
+export async function pageIn(windowId: number, kept: () => Readonly<Kept>): Promise<PanelTab> {
   const [tab] = await chrome.tabs.query({ active: true, windowId }).catch(() => []);
-  if (tab?.id === undefined) return undefined;
+  if (tab?.id === undefined) return { reach: "nothing" };
+  const isHidden = tab.url === undefined && (await isWebPage(tab.id));
   const { session, mask } = kept();
-  if (session) {
-    const known = session.tabs.find(({ id }) => id === tab.id);
-    if (!known?.place || !known.view) return undefined;
-    return { tabId: tab.id, info: { place: known.place, view: known.view } };
-  }
+  const known = session?.tabs.find(({ id }) => id === tab.id);
+  if (known?.place && known.view)
+    return { reach: "inside", page: { tabId: tab.id, info: { place: known.place, view: known.view } } };
   const place = placeOfTab(tab, mask);
-  return place && { tabId: tab.id, info: { place, view: viewOfTab(tab) } };
+  if (!place) return { reach: isHidden ? "needs-icon" : "nothing" };
+  return {
+    reach: session ? "addable" : "inside",
+    page: { tabId: tab.id, info: { place, view: viewOfTab(tab) } },
+  };
 }
 
 export class PageTeller {

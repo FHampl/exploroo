@@ -144,6 +144,37 @@ test("[CUS-3.a] a plug-in the AI wrote is held and shown with its code and grant
     receives: ["draft"],
     tools: ["export_csv"],
   });
+  // The person reads what happened in words, never the entry that went into the file.
+  const told = rig.replies("exploroo").at(-1);
+  expect(told).toMatchObject({
+    text: "The plug-in CSV export is installed.",
+    undo: { what: "the plug-in CSV export" },
+  });
+  await rig.decide({ action: "undo", changeId: told?.undo?.changeId ?? "" });
+  expect(rig.said).toBe("Taken back: the plug-in CSV export.");
+  expect(rig.book.current.plugins).toEqual({});
+});
+
+test("[CUS-2.a] a change of a whole group of fields is named, and its content is not written into the reply", async () => {
+  const rig = new Rig();
+  await rig.hello();
+  const team = { kind: "file", label: "Team notes", path: "team/issues.md" };
+  await rig.decide({ action: "change", changes: [{ path: ["destinations", "team"], value: team }] });
+  expect(rig.replies("exploroo").at(-1)).toMatchObject({
+    text: "Changed: destinations › team is added.",
+    undo: { what: "destinations › team is added" },
+  });
+  const both = [
+    { path: ["destinations", "team"], value: { ...team, label: "The team" } },
+    { path: ["issue", "labels", "bug"], value: ["ui", "checkout"] },
+    { path: ["issue", "labels", "question"], value: [] },
+  ];
+  await rig.decide({ action: "change", changes: both });
+  expect(rig.said).toBe(
+    "Changed: destinations › team is changed, issue › labels › bug is now ui, checkout, issue › labels › question is now empty.",
+  );
+  const read = rig.replies("exploroo").flatMap(({ text, undo }) => [text, undo?.what ?? ""]);
+  expect(read.join(" ")).not.toMatch(/[{}]|issues\.md/);
 });
 
 test("[CUS-3.a] a plug-in the person declines is thrown away, and one left unanswered goes with the session", async () => {

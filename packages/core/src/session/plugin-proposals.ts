@@ -1,5 +1,6 @@
 /** Plug-ins the AI wrote: held apart, shown with their code and grants, and installed only by the person (CUS-3.a). */
-import type { PluginSettings, ToolInput } from "@exploroo/protocol";
+import type { PluginSettings, SettingChange, ToolInput } from "@exploroo/protocol";
+import { entry } from "../policy/same-json.js";
 import type { Result, ToolAnswer } from "../ports.js";
 import type { Asks, OpenAsk } from "./asks.js";
 import type { Changes } from "./settings-changes.js";
@@ -25,12 +26,14 @@ export class PluginProposals {
   /** `propose_plugin`. Nothing runs here: the code is put aside and the person is asked. */
   async propose(input: ToolInput<"propose_plugin">): Promise<ToolAnswer> {
     const { guard, ports } = this.#shared;
-    const { id, label, why, code, receives, tools } = input;
+    const { id, label, why, code, receives, tools, runs } = input;
+    const unfit = this.#unfit(input);
+    if (unfit !== undefined) return { ok: false, text: unfit };
     const verdict = ports.gate.decide({ kind: "plugin-install", by: "ai", pluginId: id });
     if (verdict.verdict === "deny") return { ok: false, text: verdict.why };
     const held = await guard.within("plugin.hold", HOLD_WITHIN_MS, () => ports.plugins.hold(id, code), LATE);
     if (!held.ok) return { ok: false, text: held.problem };
-    const settings: PluginSettings = { label, fingerprint: held.value, receives, tools };
+    const settings: PluginSettings = { label, fingerprint: held.value, receives, tools, runs };
     const askId = ports.clock.id("ask");
     this.#asks.open({
       kind: "plugin",
@@ -47,10 +50,27 @@ export class PluginProposals {
         code,
         receives,
         tools,
+        runs,
         warning: SAYS.plugin.warning,
       },
     });
     return { ok: true, text: TELLS.held };
+  }
+
+  /** CUS-3.b: what runs by itself must be a granted tool, and the tool that delivers issues does nothing else. */
+  #unfit({ id, tools, runs }: ToolInput<"propose_plugin">): string | undefined {
+    const named = [runs.remark, runs.issue, runs.logged].flatMap((tool) => tool ?? []);
+    const unknown = named.find((tool) => !tools.includes(tool));
+    if (unknown !== undefined) return TELLS.runsUnknown(unknown);
+    if (runs.issue === undefined) return undefined;
+    if (runs.issue === runs.remark || runs.issue === runs.logged) return TELLS.issueToolShared(runs.issue);
+    return this.#isTaken(id) ? TELLS.destinationTaken(id) : undefined;
+  }
+
+  /** A destination of that name which is not this plug-in's own. */
+  #isTaken(pluginId: string): boolean {
+    const known = entry(this.#shared.settings().destinations, pluginId);
+    return known !== undefined && !(known.kind === "plugin" && known.plugin === pluginId);
   }
 
   /** The person's click on the card. A no throws the code away. */
@@ -74,14 +94,31 @@ export class PluginProposals {
     }
   }
 
-  /** The gate is asked again in the person's name, the code is installed, and its grants go into the settings. */
+  /**
+   * The gate is asked again in the person's name, the code is installed, and its grants go into the settings.
+   * A plug-in that delivers issues becomes a destination by the same yes, with approval on.
+   */
   async #install({ pluginId, fingerprint, settings }: Held): Promise<Result<undefined>> {
     const { guard, ports } = this.#shared;
+    const { label, runs } = settings;
     const verdict = ports.gate.decide({ kind: "plugin-install", by: "person", pluginId });
     if (verdict.verdict !== "allow") return { ok: false, problem: verdict.why };
+    if (runs.issue !== undefined && this.#isTaken(pluginId)) {
+      return { ok: false, problem: SAYS.plugin.taken(pluginId) };
+    }
     const install = () => ports.plugins.install(pluginId, fingerprint);
     const installed = await guard.within("plugin.install", HOLD_WITHIN_MS, install, LATE);
     if (!installed.ok) return installed;
-    return this.#changes.byPerson([{ path: ["plugins", pluginId], value: settings }]);
+    const moments = Object.entries(runs).flatMap(([moment, tool]) =>
+      tool === undefined ? [] : [[moment, tool]],
+    );
+    const entered = { ...settings, runs: Object.fromEntries(moments) as Record<string, string> };
+    const changes: SettingChange[] = [{ path: ["plugins", pluginId], value: entered }];
+    if (runs.issue !== undefined) {
+      const destination = { kind: "plugin", label, plugin: pluginId, tool: runs.issue, approval: true };
+      changes.push({ path: ["destinations", pluginId], value: destination });
+    }
+    const words = { said: SAYS.plugin.installed(label), what: SAYS.plugin.what(label) };
+    return this.#changes.byPerson(changes, words);
   }
 }

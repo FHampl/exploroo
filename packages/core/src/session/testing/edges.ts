@@ -3,6 +3,7 @@ import type {
   CallOutcome,
   ConnectorCall,
   Heard,
+  PluginCall,
   Result,
   Speaker,
   SpeechEngine,
@@ -27,20 +28,28 @@ export class FakeSpeech implements SpeechEngine {
   streams = 0;
   canceled = 0;
   isBroken = false;
-  /** What the open stream has understood so far. */
-  #text = "";
-  #tell: ((heard: Heard) => void) | undefined;
+  /** With `held`, the last words of a remark come only when a test calls `release`, or never. */
+  ending: "at once" | "held" = "at once";
+  readonly #held: { resolve(text?: string): void; reject(error: Error): void }[] = [];
+  #understand: ((text: string) => void) | undefined;
 
   listen(onWords: (heard: Heard) => void): SpeechStream {
     if (this.isBroken) throw new Error("no voice pack");
     this.streams += 1;
-    this.#text = "";
-    this.#tell = onWords;
+    let said = "";
+    this.#understand = (text) => {
+      said = text;
+      onWords(heard(text, false));
+    };
+    const later = () =>
+      new Promise<Heard>((resolve, reject) => {
+        this.#held.push({ resolve: (text = said) => resolve(heard(text, true)), reject });
+      });
     return {
       hear: (samples) => {
         this.samples += samples.length;
       },
-      finish: async () => heard(this.#text, true),
+      finish: () => (this.ending === "held" ? later() : Promise.resolve(heard(said, true))),
       cancel: () => {
         this.canceled += 1;
       },
@@ -49,8 +58,17 @@ export class FakeSpeech implements SpeechEngine {
 
   /** The person has said this much by now. */
   understand(text: string): void {
-    this.#text = text;
-    this.#tell?.(heard(text, false));
+    this.#understand?.(text);
+  }
+
+  /** The last words of the oldest remark that waits for them arrive. */
+  release(text?: string): void {
+    this.#held.shift()?.resolve(text);
+  }
+
+  /** The speech process dies under the oldest remark that waits for its last words. */
+  crash(): void {
+    this.#held.shift()?.reject(new Error("the speech process ended"));
   }
 }
 
@@ -76,6 +94,10 @@ export class FakeCouriers implements Couriers {
   /** One outcome per delivery, first in first out. Without one a delivery succeeds. */
   outcomes: (CallOutcome | "hang")[] = [];
   schema: Result<unknown> = { ok: true, value: { type: "object", properties: {} } };
+  /** Every call of a plug-in's tool, and how the plug-in answers. Without `plugin` each one says "ok". */
+  readonly pluginCalls: PluginCall[] = [];
+  readonly pluginStops: AbortSignal[] = [];
+  plugin: ((call: PluginCall) => CallOutcome | "hang") | undefined;
 
   #outcome(): Promise<CallOutcome> {
     const outcome = this.outcomes.shift() ?? DONE;
@@ -95,6 +117,14 @@ export class FakeCouriers implements Couriers {
   writeReport(delivery: ReportDelivery): Promise<CallOutcome> {
     this.reports.push(delivery);
     return this.#outcome();
+  }
+
+  callPlugin(call: PluginCall, signal: AbortSignal): Promise<CallOutcome> {
+    // A copy, as the plug-in's process would get it.
+    this.pluginCalls.push(JSON.parse(JSON.stringify(call)) as PluginCall);
+    this.pluginStops.push(signal);
+    const outcome = this.plugin?.(call) ?? { status: "done", says: "ok" };
+    return outcome === "hang" ? new Promise(() => undefined) : Promise.resolve(outcome);
   }
 
   async toolSchema(): Promise<Result<unknown>> {

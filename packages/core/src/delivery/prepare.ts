@@ -3,12 +3,13 @@ import type { DestinationSettings, Draft } from "@exploroo/protocol";
 import type { Result } from "../ports.js";
 import { checkFields } from "./check-fields.js";
 import { type FillOptions, fillFields } from "./fill-fields.js";
+import { pluginMaterial } from "./plugin-material.js";
 import { renderMarkdown, templateProblem } from "./render.js";
 
 export interface Prepared {
   /** What the person sees before approving. Put it on the draft, so the approval is bound to it. */
   preview: string;
-  /** Only for a connector. */
+  /** For a connector, the fields of its tool. For a plug-in, the one object it is handed, pictures without their bytes. */
   fields?: Record<string, unknown>;
 }
 
@@ -25,6 +26,12 @@ export function prepareDelivery(
   destination: DestinationSettings,
   options: FillOptions = {},
 ): Result<Prepared> {
+  if (destination.kind === "plugin") {
+    const handed = pluginMaterial(draft, destination, options.plugin);
+    if (!handed.ok) return handed;
+    const preview = shown(`${destination.tool}\n${JSON.stringify(handed.value, null, 2)}`);
+    return { ok: true, value: { preview, fields: { ...handed.value } } };
+  }
   if (destination.kind !== "connector") {
     const problem = templateProblem(options.template ?? "");
     if (problem) return { ok: false, problem: `The issue template cannot be used. ${problem}` };

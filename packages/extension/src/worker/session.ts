@@ -1,8 +1,8 @@
 /** Starts, follows and ends a session: which tabs and sites belong to it, and what the hub is told about that. */
-import type { StateMessage } from "@exploroo/protocol";
+import type { Place, StateMessage, View } from "@exploroo/protocol";
 import type { StartResult } from "../panel/link.js";
 import type { PageState } from "../wire/to-page.js";
-import type { SessionTab } from "./memory.js";
+import type { KeptSession, SessionTab } from "./memory.js";
 import { tellTab, wakeTab } from "./pages.js";
 import { placeOfTab, viewIn, viewOfTab } from "./place.js";
 import type { Requests } from "./requests.js";
@@ -27,30 +27,46 @@ export class Session {
     this.#parts = parts;
   }
 
-  /** The panel has asked the browser for the permission already, inside the person's click. */
+  /**
+   * The panel has asked the browser for the permission already, inside the person's click. While a session is on, the
+   * tab and its site join it, and its remarks and drafts stay.
+   */
   async start(tabId: number, origin: string): Promise<StartResult> {
     const { memory, hub, requests, microphone, voice } = this.#parts;
-    if (memory.now.session) return "started";
     const tab = await chrome.tabs.get(tabId).catch(() => undefined);
     if (!tab || originOf(tab.url) !== origin) return "not-here";
-    const sites = await allowedOf([origin, ...memory.now.settingsSites]);
+    const sites = await allowedOf([origin, ...memory.now.sites, ...memory.now.settingsSites]);
     if (!sites.includes(origin)) return "refused";
     const place = placeOfTab(tab, memory.now.mask);
     if (!place) return "not-here";
     const view = (await viewIn(tabId)) ?? viewOfTab(tab);
-    const tabs = [{ id: tabId, place, view }];
-    const session = { origin, tabs, currentTab: tabId, last: { place, view }, isConfirmed: false };
-    memory.change({ session, sites, pointing: false, capture: undefined, settled: undefined });
+    const isNew = memory.now.session === undefined;
+    this.#join({ id: tabId, place, view }, sites);
     this.#allowSite(origin);
     // Before the page says anything, or the hub would drop its first step.
     this.#announce();
     await registerFor(sites, true);
     await wakeTab(tabId, sites, this.#parts.pageState());
     requests.listen();
+    if (!isNew) return "started";
     hub.want(true);
     void microphone.warm().catch(() => undefined);
     void voice.warm(this.#parts.language());
     return "started";
+  }
+
+  #join(tab: SessionTab & KeptSession["last"], sites: string[]): void {
+    const { memory } = this.#parts;
+    const { session } = memory.now;
+    const { id, place, view } = tab;
+    const here = { currentTab: id, last: { place, view } };
+    if (session) {
+      const others = session.tabs.filter((one) => one.id !== id);
+      memory.change({ sites, session: { ...session, ...here, tabs: [...others, tab] } });
+      return;
+    }
+    const fresh = { origin: place.origin, tabs: [tab], isConfirmed: false, ...here };
+    memory.change({ session: fresh, sites, pointing: false, capture: undefined, settled: undefined });
   }
 
   /** Also when no session is known here, because the hub may still have one. */
@@ -122,8 +138,19 @@ export class Session {
     const { session } = memory.now;
     if (!session?.tabs.some(({ id }) => id === tab.id) || !tab.place || !tab.view) return;
     const tabs = session.tabs.map((one) => (one.id === tab.id ? tab : one));
-    const isCurrent = session.currentTab === tab.id;
-    memory.changeSession({ tabs, ...(isCurrent && { last: { place: tab.place, view: tab.view } }) });
+    memory.changeSession({ tabs });
+    if (session.currentTab === tab.id) this.#isAt(tab.place, tab.view);
+  }
+
+  /**
+   * The hub hears of another site at once. The page's own steps come a little later, and a site that is taken out of
+   * the settings in between would end the session, because the hub believes that it is still there.
+   */
+  #isAt(place: Place, view: View): void {
+    const { memory } = this.#parts;
+    const before = memory.now.session?.last.place.origin;
+    memory.changeSession({ last: { place, view } });
+    if (before !== place.origin) this.#announce();
   }
 
   /** Looks where a tab of the session is now. On a site that is not covered it has no place. */
@@ -147,7 +174,10 @@ export class Session {
   use(tabId: number): void {
     const { session } = this.#parts.memory.now;
     if (!session || session.currentTab === tabId) return;
-    if (session.tabs.some(({ id }) => id === tabId)) this.#parts.memory.changeSession({ currentTab: tabId });
+    const tab = session.tabs.find(({ id }) => id === tabId);
+    if (!tab) return;
+    this.#parts.memory.changeSession({ currentTab: tabId });
+    if (tab.place && tab.view) this.#isAt(tab.place, tab.view);
   }
 
   /** A link that opens a covered page in a new tab leads the session there. An empty new tab is the person's own. */
@@ -169,13 +199,12 @@ export class Session {
     this.#parts.memory.changeSession({ tabs, currentTab });
   }
 
-  /** The person's click and the browser's yes allow the site. Added at the end, so the other sites keep what they have. */
+  /** The person's click and the browser's yes allow the site. Named by its origin, so no other site is touched. */
   #allowSite(origin: string): void {
     const { memory, hub } = this.#parts;
-    const { settingsSites } = memory.now;
-    if (settingsSites.some((site) => originOf(site) === origin)) return;
-    const path = ["sites", String(settingsSites.length)];
-    hub.send({ type: "decision", action: "change", changes: [{ path, value: { origin } }] });
+    if (memory.now.settingsSites.some((site) => originOf(site) === origin)) return;
+    const change = { path: ["sites", origin], value: { origin, readValues: false } };
+    hub.send({ type: "decision", action: "change", changes: [change] });
   }
 
   #announce(): void {

@@ -54,6 +54,12 @@ test.each(VIOLATIONS)("reports %s", (_name, path, text, what) => {
   expect(whats(path, text).join("\n")).toMatch(what);
 });
 
+test("leaves test helpers in a testing folder their disk", () => {
+  const text = `${HEAD}import { readFile } from "node:fs/promises";\n`;
+  expect(whats("packages/hub/src/runtime/testing/agent.mjs", text)).toEqual([]);
+  expect(whats("packages/hub/src/runtime/agent.ts", text)).toHaveLength(1);
+});
+
 test("accepts a type-only import and code in its right place", () => {
   expect(
     whats("packages/extension/src/page/a.ts", `${HEAD}import type { Step } from "@exploroo/protocol";\n`),

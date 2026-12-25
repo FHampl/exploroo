@@ -24,7 +24,7 @@ export class Seen {
   /** The conversation as a panel holds it: the newest text of each reply. */
   replies(from?: ReplyMessage["from"]): ReplyMessage[] {
     const latest = new Map<string, ReplyMessage>();
-    for (const reply of this.of("reply")) latest.set(reply.id, reply);
+    for (const reply of this.of("reply")) reply.gone ? latest.delete(reply.id) : latest.set(reply.id, reply);
     return [...latest.values()].filter((reply) => from === undefined || reply.from === from);
   }
 

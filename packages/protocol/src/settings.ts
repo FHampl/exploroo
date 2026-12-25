@@ -55,7 +55,19 @@ export const DestinationSettings = z.discriminatedUnion("kind", [
     fields: z.record(z.string(), FieldMapping),
     approval,
   }),
+  /** A plug-in that takes the issue somewhere no connector reaches. */
+  z.strictObject({ kind: z.literal("plugin"), label: z.string(), plugin: Name, tool: z.string(), approval }),
 ]);
+
+/** Which of a plug-in's tools the hub calls by itself, and when. Each must be among its granted tools. */
+export const PluginMoments = z.strictObject({
+  /** Before the AI reads a remark. What the tool answers joins the card, as data. */
+  remark: z.string().optional(),
+  /** When you approve an issue for the destination this plug-in adds. */
+  issue: z.string().optional(),
+  /** After any issue was logged. */
+  logged: z.string().optional(),
+});
 
 export const PluginSettings = z.strictObject({
   label: z.string(),
@@ -63,6 +75,7 @@ export const PluginSettings = z.strictObject({
   fingerprint: z.string(),
   receives: z.array(z.enum(["draft", "journey", "trouble", "pictures"])).default([]),
   tools: z.array(z.string()).default([]),
+  runs: PluginMoments.default({}),
 });
 
 export const Settings = z.strictObject({
@@ -105,7 +118,7 @@ export type DestinationSettings = z.infer<typeof DestinationSettings>;
 export type ConnectorSettings = Extract<DestinationSettings, { kind: "connector" }>;
 export type PluginSettings = z.infer<typeof PluginSettings>;
 
-/** One change, addressed like `issue.priority.improvement`. `null` removes the entry. */
+/** One change, addressed like `issue.priority.improvement`. A site goes by its origin. `null` removes the entry. */
 export const SettingChange = z.strictObject({
   path: z.array(z.string().min(1).max(100)).min(1).max(6),
   value: z.json(),

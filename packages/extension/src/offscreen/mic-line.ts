@@ -11,6 +11,7 @@ export type ToMic =
   | { type: "got"; key: string; sequence: number };
 
 export type FromMic =
+  /** The first sound is being recorded. */
   | { type: "opened"; key: string }
   /** `ask`: the person was never asked. `refused`: no permission, or no microphone. */
   | { type: "not-opened"; key: string; why: "ask" | "refused" }

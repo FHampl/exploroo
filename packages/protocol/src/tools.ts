@@ -1,7 +1,7 @@
 /** The nine tools the AI gets. Five read. Four hand something to the hub, where the policy gate decides. */
 import { z } from "zod";
 import { DraftText } from "./draft.js";
-import { SettingChange } from "./settings.js";
+import { PluginMoments, SettingChange } from "./settings.js";
 
 const remarkId = z.string().describe("The id on the remark's card");
 const mark = z.number().int().min(1).describe("The number of the mark, as in [1]");
@@ -53,7 +53,7 @@ export const TOOLS = {
   },
   propose_plugin: {
     about:
-      "Hand in the code of a small MCP server over stdio, as one JavaScript module that imports nothing but Node built-ins. Nothing runs until the person approves it.",
+      "Hand in the code of a small MCP server over stdio, as one JavaScript module that imports nothing but Node built-ins. Nothing runs until the person approves it. `runs` names the tool Exploroo calls with each remark (its answer joins the card), to deliver an approved issue, or after an issue was logged. A tool gets one object with what `receives` lists.",
     input: z.strictObject({
       id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,40}$/),
       label: z.string().max(100),
@@ -61,6 +61,7 @@ export const TOOLS = {
       code: z.string().max(200_000),
       receives: z.array(z.enum(["draft", "journey", "trouble", "pictures"])).default([]),
       tools: z.array(z.string()).max(10).default([]),
+      runs: PluginMoments.default({}),
     }),
   },
 } as const;

@@ -4,7 +4,7 @@ import { answerAsk } from "../actions.js";
 import { CodeBox } from "../parts/code-box.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
-import { describeValue } from "../safe.js";
+import { describeValue, visible } from "../safe.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
 import { REMARK_FIELD } from "./composer.js";
@@ -26,13 +26,27 @@ function Changes({ ask }: { ask: Change }) {
   ));
 }
 
+const namesOf = (names: string[]) => names.map(visible).join(", ") || say.nothing;
+
+/** What Exploroo calls by itself, one moment on each line. */
+function momentsOf({ remark, issue, logged }: Plugin["runs"]): string {
+  const lines = [
+    remark && say.moments.remark(visible(remark)),
+    issue && say.moments.issue(visible(issue)),
+    logged && say.moments.logged(visible(logged)),
+  ];
+  return lines.filter(Boolean).join("\n") || say.runsNever;
+}
+
 function PluginDetail({ ask }: { ask: Plugin }) {
   return (
     <>
       <Facts>
-        <Fact term={say.receives}>{ask.receives.join(", ") || say.nothing}</Fact>
-        <Fact term={say.mayCall}>{ask.tools.join(", ") || say.nothing}</Fact>
+        <Fact term={say.receives}>{namesOf(ask.receives)}</Fact>
+        <Fact term={say.mayCall}>{namesOf(ask.tools)}</Fact>
+        <Fact term={say.runs}>{momentsOf(ask.runs)}</Fact>
       </Facts>
+      {ask.runs.issue && <p>{say.addsPlace}</p>}
       <p class="outcome">{ask.warning}</p>
       <span class="label">{say.code}</span>
       <CodeBox label={say.code} text={ask.code} />

@@ -1,8 +1,22 @@
 /** What the panel and the worker say to each other over one port. Both ends are our own pages. */
 import type { FromHub, FromSurface } from "@exploroo/protocol";
-import type { AnswerTo, Capture, LinkStatus, PageInfo, StartResult, TalkResult } from "../panel/link.js";
+import type {
+  AnswerTo,
+  Capture,
+  LinkStatus,
+  PageInfo,
+  PageReach,
+  StartResult,
+  TalkResult,
+} from "../panel/link.js";
 
 export const PANEL_PORT = "panel";
+
+/** What the tab in the panel's own window is to the session, and its page when it may be named. */
+export interface PanelTab {
+  reach: PageReach;
+  page?: PanelPage;
+}
 
 /** The page in the panel's own window, with what the panel needs to ask for its permission. */
 export interface PanelPage {
@@ -26,7 +40,7 @@ export type FromPanel =
 export type ToPanel =
   | { type: "hub"; message: FromHub }
   | { type: "status"; status: LinkStatus }
-  | { type: "page"; page?: PanelPage }
+  | ({ type: "page" } & PanelTab)
   | { type: "pointing"; on: boolean }
   | { type: "capture"; capture?: Capture }
   | { type: "answer"; id: string; result: StartResult | TalkResult };

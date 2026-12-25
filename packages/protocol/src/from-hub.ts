@@ -1,7 +1,7 @@
 /** The messages the hub sends to a surface. Each stays under the browser's 1 MB limit. */
 import { z } from "zod";
 import { Draft, Kind, Priority } from "./draft.js";
-import { SettingChange } from "./settings.js";
+import { PluginMoments, SettingChange } from "./settings.js";
 
 export const StateName = z.enum(["off", "on", "listening", "thinking", "waiting"]);
 export type StateName = z.infer<typeof StateName>;
@@ -86,6 +86,7 @@ export const Ask = z.discriminatedUnion("kind", [
     code: z.string().max(200_000),
     receives: z.array(z.string()),
     tools: z.array(z.string()),
+    runs: PluginMoments.default({}),
     warning: z.string(),
   }),
 ]);

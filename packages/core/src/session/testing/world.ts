@@ -26,6 +26,8 @@ export class World {
   readonly approved: string[] = [];
   /** Remarks the AI answered in words, or with a proposal, instead of a draft. */
   readonly answered = new Set<string>();
+  /** Remarks the person threw away. */
+  readonly forgotten = new Set<string>();
   /** What was done, for the one who reads a failure. */
   readonly trail: string[] = [];
   /** When set, the AI drafts every remark and the tracker takes every issue. */

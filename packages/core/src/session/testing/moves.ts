@@ -111,6 +111,15 @@ const retry: Move = async (world) => {
   if (remarkId !== undefined) await decide(world, { action: "retry", remarkId });
 };
 
+/** The person gives up on a remark that could not be drafted. */
+const forget: Move = async (world) => {
+  const remarkId = world.pick(offers(world));
+  if (remarkId === undefined) return;
+  const wasKept = world.disk.remarks.disk.has(remarkId);
+  await decide(world, { action: "forget", remarkId });
+  if (wasKept && !world.disk.remarks.disk.has(remarkId)) world.forgotten.add(remarkId);
+};
+
 const stop: Move = ({ rig }) => rig.receive({ type: "session", action: "stop" });
 const start: Move = ({ rig }) => rig.start();
 const hello: Move = (world) => world.hello();
@@ -150,6 +159,7 @@ const MOVES: readonly [weight: number, name: string, move: Move][] = [
   [5, "edit", edit],
   [6, "answer", answer],
   [6, "retry", retry],
+  [2, "forget", forget],
   [2, "stop", stop],
   [5, "start", start],
   [2, "hello", hello],

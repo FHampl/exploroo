@@ -41,7 +41,7 @@ export function Conversation({ state }: { state: StateMessage }) {
   const logged = <Logged drafts={loggedDrafts(store.model.value)} />;
   return (
     <>
-      {store.isOutside.value && <Outside />}
+      {store.isOutside.value && <Outside overview={state.overview} />}
       <Unhealthy state={state} />
       {isUntouched(store, state) && !store.isOutside.value && <FirstRemark />}
       <Earlier exchanges={all.slice(0, -1)} />

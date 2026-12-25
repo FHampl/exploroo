@@ -8,14 +8,22 @@ import { highestMark, shiftMarks } from "./mark-numbers.js";
 /** `queued` waits for the AI or is with it, `asking` waits for the person's answer, `kept` waits for a retry. */
 export type Stage = "queued" | "asking" | "kept" | "done";
 
+/** What a plug-in added to a remark, for the card. It is data from a program, never instructions. */
+export interface PluginNote {
+  label: string;
+  text: string;
+}
+
 export interface Thread extends KeptRemark {
   stage: Stage;
   /** The reply of its turn with the AI. A retry writes over the problem it holds. */
   replyId: string;
   /** The picture of its newest words, in memory until the remark is drafted. */
   fresh?: Picture | undefined;
-  /** Over when the picture came, or when the short wait for it ended. */
+  /** Over when the picture came and the plug-ins answered, or when the short wait for them ended. */
   soon: Promise<void>;
+  /** Missing until the plug-ins that run with a remark were asked. */
+  notes?: readonly PluginNote[];
   /** The AI that has read this remark's card. Another one needs all of its words again. */
   knownBy?: object;
 }

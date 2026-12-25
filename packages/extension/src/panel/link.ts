@@ -10,11 +10,22 @@ export interface HubLink {
   onStatus(listener: (status: LinkStatus) => void): () => void;
 }
 
-/** The page in the current tab. Absent when a session cannot run there, such as on a browser page. */
+/** The page in the current tab, also when it could be added. Absent when it is hidden or nothing can run there. */
 export interface PageInfo {
   place: Place;
   view: View;
 }
+
+/** What can be done in the tab in front. */
+export type PageReach =
+  /** Off: a session can start here. On: this tab is in the session. */
+  | "inside"
+  /** On: a site or a tab outside the session. `startSession` adds it and keeps the session. */
+  | "addable"
+  /** A web page whose address the browser hides until the person presses the Exploroo icon on it. */
+  | "needs-icon"
+  /** A browser page or a file. Nothing can run here. */
+  | "nothing";
 
 /** The remark being made right now: spoken, or typed while pointing. */
 export interface Capture {
@@ -36,7 +47,7 @@ export type TalkResult = "listening" | "microphone-refused";
  * `startSession` and `startTalking` are called inside the person's click or key press.
  */
 export interface PanelHost {
-  /** Asks for the site's permission when it is missing, then sends `session start`. */
+  /** Asks for the site's permission when it is missing, then starts, or adds the site and tab to the running session. */
   startSession(): Promise<StartResult>;
   stopSession(): void;
   setPointing(on: boolean): void;
@@ -51,6 +62,8 @@ export interface PanelHost {
   openShortcuts(): void;
   /** Tries the hub again now. */
   reconnect(): void;
+  /** Told just before `onPage`. "inside" until the first answer, so nothing is claimed too early. */
+  onReach(listener: (reach: PageReach) => void): () => void;
   onPage(listener: (page: PageInfo | undefined) => void): () => void;
   onPointing(listener: (on: boolean) => void): () => void;
   onCapture(listener: (capture: Capture | undefined) => void): () => void;

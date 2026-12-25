@@ -24,6 +24,7 @@ export function cardFor(thread: Thread, { isKnown, abilities, settings, drafts }
     abilities,
     waiting: waiting.map(({ id, text }) => ({ id, title: text.title })),
     mask: settings.privacy.mask,
+    notes: thread.notes ?? [],
     ...(corrected ? { draft: { id: corrected.id, text: corrected.text } } : {}),
     ...(thread.question === undefined ? {} : { question: thread.question }),
   });

@@ -1,5 +1,5 @@
 /** Spoken replies with a stand-in for the browser's speech. */
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { Voice, voiceFor } from "./voice.js";
 
 const local = (voiceName: string, lang: string) => ({ voiceName, lang, remote: false });
@@ -13,7 +13,7 @@ const VOICES = [
   { voiceName: "Unclear", lang: "fr-FR" },
 ];
 
-function rig(isMuted = false) {
+function rig(isMuted = false, emptyLooks = 2) {
   const calls: { text: string; options: chrome.tts.TtsOptions | undefined }[] = [];
   const logged: string[] = [];
   let stops = 0;
@@ -21,7 +21,7 @@ function rig(isMuted = false) {
   const tts = {
     getVoices: async () => {
       looks += 1;
-      return looks > 2 ? VOICES : [];
+      return looks > emptyLooks ? VOICES : [];
     },
     speak: async (text: string, options?: chrome.tts.TtsOptions) => void calls.push({ text, options }),
     stop: () => {
@@ -60,6 +60,19 @@ test("[TLK-2.a] sentences are said in order, each after the one before", async (
   await voice.say(say("Two."));
   expect(calls.map(({ text }) => text)).toEqual(["One.", "Two."]);
   expect(calls.every(({ options }) => options?.enqueue && options.volume === undefined)).toBe(true);
+});
+
+test("[TLK-2.a] a reply is still said when a busy browser knows its voices only after ten seconds", async () => {
+  vi.useFakeTimers();
+  try {
+    const { voice, calls } = rig(false, 100);
+    const said = voice.say(say("Late."));
+    await vi.advanceTimersByTimeAsync(11_000);
+    await said;
+    expect(calls.map(({ text }) => text)).toEqual(["Late."]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("[TLK-2.c] a hush stops the voice at once and forgets what waits", async () => {

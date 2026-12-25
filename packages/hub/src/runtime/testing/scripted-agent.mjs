@@ -1,4 +1,5 @@
-/** An agent for tests that drafts every remark in the same way. Name it as the command of an AI in the settings. */
+/** An agent for tests that drafts every remark in the same way, or hands in the changelog plug-in when asked for it. Name it as the command of an AI in the settings. */
+import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -12,11 +13,22 @@ async function join({ command, args, env }) {
   await tools.connect(new StdioClientTransport({ command, args, env: variables, stderr: "ignore" }));
 }
 
+const CHANGELOG = new URL("./changelog-plugin.mjs", import.meta.url);
+async function proposal() {
+  const runs = { remark: "recall", issue: "add", logged: "announce" };
+  const plugin = { id: "changelog", label: "Changelog", why: "You asked for it.", receives: ["draft"], runs };
+  return { ...plugin, code: await readFile(CHANGELOG, "utf8"), tools: Object.values(runs) };
+}
+
 async function draft(card) {
   const [, remarkId] = /Remark ([^\s,]+), (?:spoken|typed)/.exec(card) ?? [];
   const [, said = ""] = /The person: (.*)/.exec(card) ?? [];
-  const issue = { remarkId, kind: "bug", title: `Seen: ${said.slice(0, 60)}`, happened: said };
-  await tools.callTool({ name: "submit_issue_draft", arguments: issue });
+  const [context = ""] = /changelog has [^»\n]*/.exec(card) ?? [];
+  const happened = [said, context].filter(Boolean).join("\n");
+  const issue = { remarkId, kind: "bug", title: `Seen: ${said.slice(0, 60)}`, happened };
+  if (said.startsWith("Keep a changelog"))
+    await tools.callTool({ name: "propose_plugin", arguments: await proposal() });
+  else await tools.callTool({ name: "submit_issue_draft", arguments: issue });
   const update = { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Drafted." } };
   write({ method: "session/update", params: { sessionId: "s1", update } });
   return { stopReason: "end_turn" };

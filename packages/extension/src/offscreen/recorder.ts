@@ -6,6 +6,8 @@ const SOUND = { channelCount: 1, echoCancellation: false, noiseSuppression: fals
 const LAST_PIECE_MS = 300;
 
 export interface Recording {
+  /** Ends with the first sound that is really recorded. What is said before that is lost. */
+  began: Promise<void>;
   /** Closes the microphone and ends when the last piece was handed over. */
   close(): Promise<void>;
 }
@@ -31,27 +33,30 @@ export function prepare(): void {
     });
 }
 
-export const T: Record<string, number> = {};
 export async function record(onPiece: (samples: Float32Array) => void): Promise<Recording> {
-  T.start = Date.now();
   const [stream, context] = await Promise.all([
-    navigator.mediaDevices.getUserMedia({ audio: SOUND }).then((s) => { T.stream = Date.now(); return s; }),
-    soundRoom().then((s) => { T.room = Date.now(); return s; }),
+    navigator.mediaDevices.getUserMedia({ audio: SOUND }),
+    soundRoom(),
   ]);
   const source = context.createMediaStreamSource(stream);
   const pieces = new AudioWorkletNode(context, "pieces", { numberOfOutputs: 0 });
+  let begun = () => {};
+  const began = new Promise<void>((resolve) => {
+    begun = resolve;
+  });
   let ended = () => {};
   const end = new Promise<void>((resolve) => {
     ended = resolve;
   });
-  pieces.port.onmessage = ({ data }: MessageEvent<Float32Array | "end">) => {
-    if (data === "end") ended();
+  pieces.port.onmessage = ({ data }: MessageEvent<Float32Array | "begin" | "end">) => {
+    if (data === "begin") begun();
+    else if (data === "end") ended();
     else if (data.length > 0) onPiece(data);
   };
   source.connect(pieces);
   await context.resume();
-  T.resumed = Date.now();
   return {
+    began,
     async close() {
       for (const track of stream.getTracks()) track.stop();
       pieces.port.postMessage("end");

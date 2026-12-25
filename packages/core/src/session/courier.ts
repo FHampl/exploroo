@@ -8,6 +8,7 @@ import type { Hook } from "../policy/requests.js";
 import { entry, sameJson } from "../policy/same-json.js";
 import type { CallOutcome, ConnectorCall, Result } from "../ports.js";
 import type { AiRunner } from "./ai-runner.js";
+import type { PluginCalls } from "./plugin-calls.js";
 import type { PlacedPicture } from "./ports.js";
 import type { Shared } from "./shared.js";
 import { SAYS } from "./words.js";
@@ -47,7 +48,7 @@ interface Report {
   drafts: Draft[];
 }
 
-type FileSettings = Exclude<DestinationSettings, { kind: "connector" }>;
+type FileSettings = Extract<DestinationSettings, { kind: "file" | "report" }>;
 
 interface Write<K extends FileSettings["kind"]> {
   draft: Draft;
@@ -59,13 +60,15 @@ interface Write<K extends FileSettings["kind"]> {
 export class SessionCourier implements Courier {
   readonly #shared: Shared;
   readonly #ai: AiRunner;
+  readonly #plugins: PluginCalls;
   /** Approved calls an agent is about to make. The adapter asks for its hook with the call alone. */
   readonly #forAgent: { call: ConnectorCall; approval: ApprovalRecord }[] = [];
   #report: Report | undefined;
 
-  constructor(shared: Shared, ai: AiRunner) {
+  constructor(shared: Shared, ai: AiRunner, plugins: PluginCalls) {
     this.#shared = shared;
     this.#ai = ai;
+    this.#plugins = plugins;
   }
 
   /** One report for each session. */
@@ -84,6 +87,7 @@ export class SessionCourier implements Courier {
   ): Promise<CallOutcome> {
     const destination = entry(this.#shared.settings().destinations, draft.destination.id);
     if (!destination) return refused(SAYS.delivery.destinationGone);
+    if (destination.kind === "plugin") return this.#plugins.deliver(draft, destination, { fields, approval });
     if (destination.kind !== "connector") return this.#write(draft, destination, approval);
     if (!fields) return refused(SAYS.delivery.noFields);
     const call = {

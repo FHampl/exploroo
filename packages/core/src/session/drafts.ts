@@ -26,15 +26,36 @@ const refuse = (text: string): ToolAnswer => ({ ok: false, text });
 /** Still the person's to change. One that is on its way, logged or of unknown outcome is not. */
 export const isOpen = (draft: Draft) => draft.status === "waiting" || draft.status === "failed";
 
+/** How many dismissed drafts are remembered for a panel that still shows one. */
+const MOST_LEFT = 50;
+
 export class Drafts {
   readonly #shared: Shared;
   readonly #parts: DraftParts;
+  readonly #left = new Map<string, Draft>();
   /** One change after the other, so that two never write over each other. */
   readonly #inTurn = inTurn();
 
   constructor(shared: Shared, parts: DraftParts) {
     this.#shared = shared;
     this.#parts = parts;
+  }
+
+  /** Notes a draft that was dismissed, as it was shown last and without its pictures. */
+  left(draft: Draft): void {
+    this.#left.delete(draft.id);
+    this.#left.set(draft.id, { ...draft, status: "dismissed", pictures: [] });
+    const [oldest] = this.#left.keys();
+    if (this.#left.size > MOST_LEFT && oldest !== undefined) this.#left.delete(oldest);
+  }
+
+  lastKnown(id: string): Draft | undefined {
+    return this.#left.get(id);
+  }
+
+  /** The session is over, and so is the memory of what left during it. */
+  forgetLeft(): void {
+    this.#left.clear();
   }
 
   /** `submit_issue_draft`. A draft that names a waiting one takes its place, but never one that left (ISS-5.a). */

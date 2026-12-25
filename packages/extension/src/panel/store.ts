@@ -1,8 +1,7 @@
 /** The panel's memory: signals fed by the hub and the browser. Views read it, `actions.ts` acts on it. */
 import type { AskMessage, Draft, FromHub } from "@exploroo/protocol";
 import { batch, computed, type Signal, signal } from "@preact/signals";
-import { isElsewhere } from "./coverage.js";
-import type { AnswerTo, Capture, HubLink, LinkStatus, PageInfo, PanelHost } from "./link.js";
+import type { AnswerTo, Capture, HubLink, LinkStatus, PageInfo, PageReach, PanelHost } from "./link.js";
 import { EMPTY, type Model, receive } from "./model.js";
 import { newsOf, openDrafts } from "./reading.js";
 import { WORDS } from "./words.js";
@@ -16,14 +15,16 @@ function createSignals() {
   const model = signal<Model>(EMPTY);
   const selectedId = signal<string | undefined>(undefined);
   const drafts = computed(() => openDrafts(model.value));
-  const page = signal<PageInfo | undefined>(undefined);
+  const reach = signal<PageReach>("inside");
+  const isOn = computed(() => (model.value.state?.state ?? "off") !== "off");
   return {
     model,
     drafts,
     status: signal<LinkStatus>("connecting"),
-    page,
-    /** The tab shows a site outside the session, so nothing is captured there. */
-    isOutside: computed(() => isElsewhere(model.value.state, page.value)),
+    page: signal<PageInfo | undefined>(undefined),
+    reach,
+    /** A session is on and the tab in front is not in it, so nothing is captured there. */
+    isOutside: computed(() => isOn.value && reach.value !== "inside"),
     /** The last page seen, so a correction can be typed from another tab. */
     lastPage: signal<PageInfo | undefined>(undefined),
     pointing: signal(false),
@@ -154,6 +155,9 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     link.onStatus((status) => {
       signals.status.value = status;
       if (status === "lost") signals.busy.value = new Set();
+    }),
+    host.onReach((reach) => {
+      signals.reach.value = reach;
     }),
     host.onPage((page) => {
       signals.page.value = page;

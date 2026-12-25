@@ -1,29 +1,43 @@
-/** Shown over a page that is not in the session: nothing is captured here, and one button changes that. */
+/** Shown over a tab that is not in the session: nothing is captured here, and what would change that. */
+import type { Overview } from "@exploroo/protocol";
 import { addSite } from "../actions.js";
+import { isAllowed } from "../coverage.js";
 import { useStore } from "../parts/context.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
 
 const { outside } = WORDS;
 
-export function Outside() {
+function Add({ label }: { label: string }) {
   const store = useStore();
-  const site = store.page.value?.place.origin.replace(/^https?:\/\//, "");
+  return (
+    <div class="buttons">
+      <button
+        type="button"
+        class="side"
+        disabled={!canAct(store) || store.isStarting.value}
+        onClick={() => addSite(store)}
+      >
+        {label}
+      </button>
+    </div>
+  );
+}
+
+export function Outside({ overview }: { overview: Overview }) {
+  const store = useStore();
+  const reach = store.reach.value;
+  const origin = store.page.value?.place.origin;
+  // Another tab on an allowed site is not captured either, and calling its site foreign would be wrong.
+  const isOtherSite = origin !== undefined && origin !== overview.origin && !isAllowed(overview, origin);
   return (
     <section class="notice flow">
-      <h2 class="notice-title">{outside.title}</h2>
-      {site && <p class="site">{site}</p>}
+      <h2 class="notice-title">{isOtherSite ? outside.site : outside.tab}</h2>
+      {origin && <p class="site">{origin.replace(/^https?:\/\//, "")}</p>}
       <p>{outside.nothing}</p>
-      <div class="buttons">
-        <button
-          type="button"
-          class="side"
-          disabled={!canAct(store) || store.isStarting.value}
-          onClick={() => addSite(store)}
-        >
-          {outside.add}
-        </button>
-      </div>
+      {reach === "addable" && <Add label={isOtherSite ? outside.addSite : outside.addTab} />}
+      {reach === "needs-icon" && <p>{outside.icon}</p>}
+      {reach === "nothing" && <p>{outside.cannot}</p>}
     </section>
   );
 }

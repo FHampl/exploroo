@@ -31,6 +31,8 @@ export interface CardInput {
   waiting: { id: string; title: string }[];
   /** The person's own strings to hide. */
   mask?: string[];
+  /** What installed plug-ins added. It came from a program, so it is shown as data like the page. */
+  notes?: readonly { label: string; text: string }[];
 }
 
 /** Everything in estimated tokens, except `steps`, `troubles` and `waiting`, which count entries. */
@@ -43,6 +45,8 @@ interface Limits extends MarkLimits {
   message: number;
   waiting: number;
   draft: number;
+  /** For each thing a plug-in added. At 0 they are left out. */
+  note: number;
 }
 
 const FULL: Limits = {
@@ -59,6 +63,7 @@ const FULL: Limits = {
   message: 40,
   waiting: 8,
   draft: 200,
+  note: 120,
 };
 
 /**
@@ -66,14 +71,14 @@ const FULL: Limits = {
  * drafts, old steps, error texts), then the length of names, and the person's own words last.
  */
 const CUTS: Partial<Limits>[] = [
-  { around: 8, waiting: 4 },
+  { around: 8, waiting: 4, note: 80 },
   { message: 20, step: 8 },
-  { around: 0, waiting: 2, troubles: 3 },
+  { around: 0, waiting: 2, troubles: 3, note: 50 },
   { name: 15, selector: 20, state: 6, where: 25 },
-  { troubles: 1, step: 5, draft: 120 },
+  { troubles: 1, step: 5, draft: 120, note: 25 },
   { steps: 4, waiting: 0, words: 300 },
-  { name: 8, selector: 12, draft: 60, where: 15 },
-  { words: 200, message: 8, state: 3 },
+  { name: 8, selector: 12, draft: 60, where: 15, note: 10 },
+  { words: 200, message: 8, state: 3, note: 0 },
   { steps: 2, name: 5, selector: 7, draft: 25, where: 10 },
   { words: 100, name: 4, selector: 5, position: false, state: 0, steps: 1 },
   // Only twenty marks with hostile names get this far.
@@ -134,6 +139,15 @@ function waitingRow({ waiting, draft }: CardInput, facts: Facts, limits: Limits)
   return `Other drafts waiting: ${shown.join("; ")}${more}`;
 }
 
+const MOST_NOTES = 3;
+
+function noteRows({ notes = [] }: CardInput, facts: Facts, limits: Limits): string[] {
+  if (limits.note === 0) return [];
+  return notes
+    .slice(0, MOST_NOTES)
+    .map(({ label, text }) => facts.data(`A plug-in, ${clip(label, 8)}, adds`, text, limits.note));
+}
+
 function render(input: CardInput, facts: Facts, limits: Limits): string {
   const { remark, question } = input;
   const said = clipMiddle(asWords(facts.plain(remark.words.text)), limits.words);
@@ -146,6 +160,7 @@ function render(input: CardInput, facts: Facts, limits: Limits): string {
     whereRow(input, facts, limits),
     pathRow(input, facts, limits),
     troubleRow(input, facts, limits),
+    ...noteRows(input, facts, limits),
     waitingRow(input, facts, limits),
   ];
   return rows.filter(Boolean).join("\n");

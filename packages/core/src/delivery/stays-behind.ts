@@ -1,5 +1,6 @@
 /** Says in words what a destination will not receive, so nobody is surprised after approving. */
 import type { DestinationSettings, Draft } from "@exploroo/protocol";
+import { notHanded, type WithPlugin } from "./plugin-material.js";
 import { DEFAULT_TEMPLATE, type Layout, templateProblem } from "./render.js";
 import { MAX_ERRORS, type Placeholder, placeholdersIn, plainValues } from "./values.js";
 
@@ -28,7 +29,12 @@ function usedBy(destination: DestinationSettings, layout: Layout): Set<string> {
   return new Set(used.includes("body") ? [...used, ...placeholdersIn(template)] : used);
 }
 
-export function staysBehind(draft: Draft, destination: DestinationSettings, layout: Layout = {}): string[] {
+export function staysBehind(
+  draft: Draft,
+  destination: DestinationSettings,
+  layout: Layout & WithPlugin = {},
+): string[] {
+  if (destination.kind === "plugin") return notHanded(draft, layout.plugin?.receives ?? []);
   const used = usedBy(destination, layout);
   const values = plainValues(draft);
   const lines = Object.entries(PARTS)

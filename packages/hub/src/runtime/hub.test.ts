@@ -1,10 +1,10 @@
 /** Proves the real programs together: relay, hub, engine, a scripted AI and a file, each in its own process. */
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { Draft, FromHub } from "@exploroo/protocol";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { type Box, buildPrograms, type FakeBrowser, openBox, SAMPLE } from "./testing/hub-box.js";
+import { SETTINGS, START, type } from "./testing/person.js";
 
 let programs: Awaited<ReturnType<typeof buildPrograms>>;
 let box: Box;
@@ -19,14 +19,6 @@ afterEach(() => box.remove());
 
 const LONG = { timeout: 15_000, interval: 20 };
 const soon = <T>(look: () => T | Promise<T>) => vi.waitFor(look, LONG);
-const AGENT = fileURLToPath(new URL("./testing/scripted-agent.mjs", import.meta.url));
-const SETTINGS = {
-  ai: "scripted",
-  ais: { scripted: { via: "agent", label: "Scripted", command: process.execPath, args: [AGENT] } },
-  sites: [{ origin: SAMPLE.place.origin }],
-};
-const START = { type: "session", action: "start", place: SAMPLE.place, view: SAMPLE.view };
-
 const states = ({ heard }: FakeBrowser) => heard.filter((one) => one.type === "state");
 const isRunning = (pid: number) => {
   try {
@@ -40,12 +32,6 @@ async function connected(): Promise<FakeBrowser> {
   browser.say(SAMPLE.hello);
   await soon(() => expect(states(browser)).not.toHaveLength(0));
   return browser;
-}
-function type(browser: FakeBrowser, id: string, text: string): void {
-  const at = Date.now();
-  const { place, view } = SAMPLE;
-  browser.say({ type: "remark", id, phase: "begin", mode: "text", at, place, view });
-  browser.say({ type: "remark", id, phase: "end", at: at + 5, text });
 }
 const draftIn = (browser: FakeBrowser, status: Draft["status"]) =>
   soon(() => {

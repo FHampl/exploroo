@@ -26,3 +26,11 @@ export async function viewIn(tabId: number): Promise<View | undefined> {
   });
   return (await within(1000, work))?.[0]?.result ?? undefined;
 }
+
+/** Whether a tab without an address is a page we may ask for. The browser says so only in its reason to refuse. */
+export function isWebPage(tabId: number): Promise<boolean> {
+  return chrome.scripting.executeScript({ target: { tabId }, func: () => true }).then(
+    () => true,
+    (error: unknown) => /must request permission/i.test(String(error)),
+  );
+}

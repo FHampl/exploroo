@@ -11,6 +11,7 @@ const PIECE = 1600;
 class Pieces extends AudioWorkletProcessor {
   #piece = new Float32Array(PIECE);
   #filled = 0;
+  #hasBegun = false;
 
   constructor() {
     super();
@@ -22,7 +23,12 @@ class Pieces extends AudioWorkletProcessor {
   }
 
   process([input]: Float32Array[][]): boolean {
-    for (const sample of input?.[0] ?? []) {
+    const [samples] = input ?? [];
+    if (samples && !this.#hasBegun) {
+      this.#hasBegun = true;
+      this.port.postMessage("begin");
+    }
+    for (const sample of samples ?? []) {
       this.#piece[this.#filled++] = sample;
       if (this.#filled < PIECE) continue;
       this.port.postMessage(this.#piece, [this.#piece.buffer]);

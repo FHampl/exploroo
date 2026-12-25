@@ -7,6 +7,11 @@ export const PLACE = {
   title: "New order",
 };
 export const PAGE = { place: PLACE, view: { width: 1040, height: 900, scale: 2 } };
+/** Another site in the same browser, which is not part of the session. */
+export const MAIL = {
+  ...PAGE,
+  place: { origin: "https://mail.example.com", address: "https://mail.example.com/inbox", title: "Inbox" },
+};
 const TRACKER = { id: "team", label: "Team tracker" };
 const FINE = { ready: true, says: "Working." };
 
@@ -32,6 +37,7 @@ export function overview(changes: Partial<Overview> = {}): Overview {
         TRACKER,
         { id: "markdown", label: "Markdown file" },
         { id: "report", label: "Session report" },
+        { id: "changelog", label: "Changelog writer" },
       ],
       health: { ready: true, says: "The connector answers." },
       approval: "enforced",

@@ -1,5 +1,14 @@
 /** What the core needs from the outside. The hub implements these; tests use the fakes in the testkit. */
-import type { ConnectorSettings, EvidenceMessage, NeedMessage, ToolName } from "@exploroo/protocol";
+import type {
+  ConnectorSettings,
+  Draft,
+  EvidenceMessage,
+  NeedMessage,
+  PluginSettings,
+  Step,
+  ToolName,
+  Trouble,
+} from "@exploroo/protocol";
 
 export type Result<T> = { ok: true; value: T } | { ok: false; problem: string; fix?: string };
 
@@ -38,6 +47,35 @@ export interface ConnectorCall {
   settings: ConnectorSettings;
   tool: string;
   fields: Record<string, unknown>;
+}
+
+/** A picture as a plug-in gets it. `data` is base64. The preview shows the picture without it. */
+export interface PluginPicture {
+  name: string;
+  type: Picture["format"];
+  width: number;
+  height: number;
+  data?: string;
+}
+
+/** With a remark: the person's words and the place. With an issue: its text too, and the link once it is logged. */
+export type PluginDraft = Pick<Draft, "remarkIds" | "words" | "place"> &
+  Partial<Pick<Draft, "id" | "text" | "link">>;
+
+/** The one object a plug-in's tool is handed. Only what the plug-in was granted is ever in it (CUS-3.b). */
+export interface PluginMaterial {
+  draft?: PluginDraft;
+  journey?: Step[];
+  trouble?: Trouble[];
+  pictures?: PluginPicture[];
+}
+
+/** One call of one tool of an installed plug-in. The hub runs only code with the fingerprint in `settings`. */
+export interface PluginCall {
+  pluginId: string;
+  settings: PluginSettings;
+  tool: string;
+  material: PluginMaterial;
 }
 
 /** `unknown` means the call left and no answer came back. It is never repeated on its own. */

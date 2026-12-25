@@ -1,5 +1,5 @@
 /** The one place that says yes to a side effect. Whatever it does not know, it denies. */
-import { type Settings, TOOL_NAMES } from "@exploroo/protocol";
+import { type DestinationSettings, type Settings, TOOL_NAMES } from "@exploroo/protocol";
 import type { ApprovalRecord } from "../delivery/approvals.js";
 import type { ConnectorCall, Result } from "../ports.js";
 import { zoneOf } from "../settings/zones.js";
@@ -157,7 +157,28 @@ export class PolicyGate {
     if (!request.hands.every((item) => granted.includes(item))) {
       return deny("This plug-in was not granted that data.");
     }
-    return allow("Within the grants of this plug-in.");
+    return this.#pluginDelivery(request, plugin.runs.issue) ?? allow("Within the grants of this plug-in.");
+  }
+
+  /** The tool that delivers issues runs only for an issue that was approved, and once for each approval. */
+  #pluginDelivery(request: Request<"plugin-call">, issueTool: string | undefined): Verdict | undefined {
+    const { pluginId, tool, approval } = request;
+    const takes = (destination: DestinationSettings | undefined) =>
+      destination?.kind === "plugin" && destination.plugin === pluginId && destination.tool === tool;
+    const { destinations } = this.#options.settings();
+    if (!approval) {
+      const delivers = tool === issueTool || Object.values(destinations).some(takes);
+      return delivers
+        ? deny("This tool delivers issues. It runs only for an issue you approved.")
+        : undefined;
+    }
+    const problem = this.#approvalProblem(approval);
+    if (problem) return deny(problem);
+    if (!takes(entry(destinations, approval.destinationId))) {
+      return deny("The approval was given for another destination or tool.");
+    }
+    this.#spent.add(approval.id);
+    return allow("The issue you approved, for this plug-in.");
   }
 
   #pluginInstall({ by }: Request<"plugin-install">): Verdict {

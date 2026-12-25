@@ -21,10 +21,11 @@ export function languageName(code: string): string {
 }
 
 function WillUse({ overview, site }: { overview: Overview; site: string | undefined }) {
+  const noSite = useStore().reach.value === "needs-icon" ? off.icon : off.noPage;
   const { ai, destination, voice } = overview;
   return (
     <Facts className="uses">
-      <Fact term={off.site}>{site ? <span class="site">{site}</span> : off.noPage}</Fact>
+      <Fact term={off.site}>{site ? <span class="site">{site}</span> : noSite}</Fact>
       <Fact term={off.ai}>
         {ai.label} <HealthNote health={ai.health} />
       </Fact>

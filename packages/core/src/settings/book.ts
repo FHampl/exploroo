@@ -5,13 +5,16 @@ import type { PolicyGate } from "../policy/gate.js";
 import type { Author } from "../policy/requests.js";
 import { copyJson, type JsonObject, sameJson } from "../policy/same-json.js";
 import type { Clock, Result } from "../ports.js";
+import { namesSite } from "./by-origin.js";
 import { valueAt, withChanges } from "./edit.js";
 import { History, type PastChange, type ShownChange } from "./history.js";
 import { narrow, type ProjectFile, readProject } from "./narrow.js";
 import { defaultSettings, explain, parseJson, pollutedPath, readSettings } from "./read.js";
 
+/** `unchanged`: a site named by its origin is already as asked. Nothing was noted, and nothing is to undo. */
 export type Outcome =
   | { status: "applied"; changeId: string; changes: ShownChange[] }
+  | { status: "unchanged" }
   | { status: "needs-approval"; id: string; changes: ShownChange[] }
   | { status: "refused"; problem: string };
 
@@ -95,6 +98,8 @@ export class SettingsBook {
     if (verdict.verdict === "deny") return refused(verdict.why);
     const next = this.#tryOut(parsed.data);
     if (!next.ok) return refused(next.problem);
+    const isSame = parsed.data.every(({ path }) => namesSite(path)) && sameJson(next.value.own, this.#own);
+    if (isSame) return { status: "unchanged" };
     if (verdict.verdict === "allow") return this.#apply(parsed.data, by);
     if (this.#waiting.size >= MAX_WAITING) {
       return refused("Too many changes are waiting already. Answer those first.");

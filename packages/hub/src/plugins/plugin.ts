@@ -1,11 +1,9 @@
 /** Runs an approved plug-in in its own process and hands it only what its grants list. */
-import type { CallOutcome, Result } from "@exploroo/core";
+import type { CallOutcome, PluginMaterial, Result } from "@exploroo/core";
 import type { PluginSettings } from "@exploroo/protocol";
 import { callOnce, connectClient, listTools, type ToolInfo } from "../destinations/mcp-call.js";
 import { StdioTransport, toProblem } from "../platform/index.js";
 import type { PluginStore } from "./holding.js";
-
-export type Material = PluginSettings["receives"][number];
 
 export interface PluginRequest {
   id: string;
@@ -19,11 +17,9 @@ export interface Plugin {
   /** Granted tools the plug-in really offers. */
   tools(): Promise<Result<ToolInfo[]>>;
   /** Refuses a tool that was not granted. Material that was not granted is left out before it is sent. */
-  call(
-    tool: string,
-    material: Partial<Record<Material, unknown>>,
-    signal?: AbortSignal,
-  ): Promise<CallOutcome>;
+  call(tool: string, material: PluginMaterial, signal?: AbortSignal): Promise<CallOutcome>;
+  /** False once its process has ended. */
+  isRunning(): boolean;
   stop(): Promise<void>;
 }
 
@@ -37,6 +33,12 @@ const locked = (folder: string, file: string) => [
   "--no-warnings",
   file,
 ];
+
+/** The gate looked at this already. What was not granted is left out here all the same. */
+const grantedPart = (material: PluginMaterial, receives: PluginSettings["receives"]) =>
+  Object.fromEntries(
+    receives.filter((one) => material[one] !== undefined).map((one) => [one, material[one]]),
+  );
 
 export async function startPlugin(request: PluginRequest): Promise<Result<Plugin>> {
   const { id, settings, store, startWithinMs = 10_000, answerWithinMs = 30_000 } = request;
@@ -63,11 +65,14 @@ export async function startPlugin(request: PluginRequest): Promise<Result<Plugin
           if (!granted.has(tool)) {
             return { status: "refused", problem: `You did not grant the tool ${tool} to ${settings.label}.` };
           }
-          const fields = Object.fromEntries(
-            settings.receives.filter((one) => material[one] !== undefined).map((one) => [one, material[one]]),
-          );
-          return callOnce(client, tool, fields, { timeoutMs: answerWithinMs, ...(signal ? { signal } : {}) });
+          const fields = grantedPart(material, settings.receives);
+          return callOnce(client, tool, fields, {
+            who: settings.label,
+            timeoutMs: answerWithinMs,
+            ...(signal ? { signal } : {}),
+          });
         },
+        isRunning: () => client.transport !== undefined,
         stop: () => client.close(),
       },
     };

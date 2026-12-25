@@ -91,7 +91,6 @@ export class Microphone {
   }
 
   #hear(message: FromMic): void {
-    if ((message as any).type === "times") { console.log(JSON.stringify(message)); return; }
     const { key } = message;
     if (message.type === "opened") this.#opening.get(key)?.("opened");
     if (message.type === "not-opened") this.#opening.get(key)?.(message.why);

@@ -1,4 +1,5 @@
 /** Looks whether the AI, the destination and the voice are ready, and runs the one download a person can ask for. */
+import type { DestinationSettings } from "@exploroo/protocol";
 import { entry } from "../policy/same-json.js";
 import type { Result } from "../ports.js";
 import type { Health } from "./ports.js";
@@ -51,15 +52,15 @@ export class HealthWatch {
     const look = ++this.#look;
     const chosenAi = entry(ais, ai);
     const chosen = entry(destinations, destination);
-    const isOnAgent = chosen?.kind === "connector" && chosen.heldBy === "agent";
     if (chosenAi)
       this.#probe(
         look,
         () => ports.probes.ai(ai, chosenAi),
         (health) => (this.#ai = health),
       );
-    if (isOnAgent && chosenAi?.via === "api") {
-      this.#destination = { ready: false, says: SAYS.delivery.agentHolds, fix: SAYS.delivery.agentHoldsFix };
+    const known = chosen && this.#knownTrouble(chosen, chosenAi?.via);
+    if (known) {
+      this.#destination = known;
     } else if (chosen) {
       const probe = () => ports.probes.destination(destination, chosen);
       this.#probe(look, probe, (health) => (this.#destination = health));
@@ -69,6 +70,18 @@ export class HealthWatch {
       () => ports.voicePacks.health(speech.language),
       (health) => (this.#voice = health),
     );
+  }
+
+  /** What is wrong with a destination without asking anyone: a connector on an agent with a model, a plug-in that is gone. */
+  #knownTrouble(chosen: DestinationSettings, via: "agent" | "api" | undefined): Health | undefined {
+    if (chosen.kind === "connector" && chosen.heldBy === "agent" && via === "api") {
+      return { ready: false, says: SAYS.delivery.agentHolds, fix: SAYS.delivery.agentHoldsFix };
+    }
+    if (chosen.kind !== "plugin") return undefined;
+    const plugin = entry(this.#shared.settings().plugins, chosen.plugin);
+    if (!plugin) return { ready: false, says: SAYS.plugin.gone(chosen.plugin), fix: SAYS.plugin.goneFix };
+    if (plugin.tools.includes(chosen.tool)) return undefined;
+    return { ready: false, says: SAYS.plugin.noTool(plugin.label, chosen.tool), fix: SAYS.plugin.goneFix };
   }
 
   /** The person's click. A second one while the download runs does nothing. */

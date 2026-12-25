@@ -25,6 +25,13 @@ export interface CallLimits {
   signal?: AbortSignal;
   /** Text that must not appear in what the person reads, such as the key. */
   hide?: () => string[];
+  /** Who was called, for the sentence about a problem. */
+  who?: string;
+}
+
+interface Told {
+  who: string;
+  hidden: string[];
 }
 
 const MAX_SAYS = 2000;
@@ -75,11 +82,10 @@ function textsOf(result: CallToolResult): string[] {
   });
 }
 
-function answered(result: CallToolResult, fields: Record<string, unknown>, hidden: string[]): CallOutcome {
+function answered(result: CallToolResult, fields: Record<string, unknown>, told: Told): CallOutcome {
   const texts = textsOf(result);
-  const says = readableText(texts.join("\n"), hidden);
-  if (result.isError)
-    return { status: "refused", problem: says || "The connector refused, without a reason." };
+  const says = readableText(texts.join("\n"), told.hidden);
+  if (result.isError) return { status: "refused", problem: says || `${told.who} refused, without a reason.` };
   const link = findLink(result.structuredContent, texts, fields);
   return { status: "done", says, ...(link ? { link } : {}) };
 }
@@ -100,15 +106,15 @@ function wasTurnedAway(error: unknown): boolean {
   return status >= 300 && status < 500 && status !== 408;
 }
 
-function failed(error: unknown, hidden: string[]): CallOutcome {
+function failed(error: unknown, { who, hidden }: Told): CallOutcome {
   if (error instanceof Refusal && wasNeverSent(error)) return { status: "refused", problem: error.message };
   if (wasNeverSent(error)) {
-    return { status: "refused", problem: "The connector could not be reached, so nothing was sent." };
+    return { status: "refused", problem: `${who} could not be reached, so nothing was sent.` };
   }
   if (error instanceof SignInNeeded) return { status: "refused", problem: error.message };
   if (wasTurnedAway(error)) {
     const says = error instanceof Error ? readableText(error.message, hidden) : "";
-    return { status: "refused", problem: `The connector refused. ${says}`.trim() };
+    return { status: "refused", problem: `${who} refused. ${says}`.trim() };
   }
   return { status: "unknown", problem: `The call was sent, but no clear answer came back. ${MAY_EXIST}` };
 }
@@ -128,19 +134,18 @@ export async function callOnce(
   client: Client,
   tool: string,
   fields: Record<string, unknown>,
-  { timeoutMs, signal, hide = () => [] }: CallLimits,
+  { timeoutMs, signal, hide = () => [], who = "The connector" }: CallLimits,
 ): Promise<CallOutcome> {
   if (signal?.aborted) return { status: "refused", problem: "The call was stopped before it was sent." };
-  if (!client.transport)
-    return { status: "refused", problem: "The connector is not running, so nothing was sent." };
+  if (!client.transport) return { status: "refused", problem: `${who} is not running, so nothing was sent.` };
   try {
     const result = await client.request(
       { method: "tools/call", params: { name: tool, arguments: fields } },
       CallToolResultSchema,
       { timeout: timeoutMs, ...(signal ? { signal } : {}) },
     );
-    return answered(result, fields, hide());
+    return answered(result, fields, { who, hidden: hide() });
   } catch (error) {
-    return failed(error, hide());
+    return failed(error, { who, hidden: hide() });
   }
 }

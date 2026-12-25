@@ -10,6 +10,7 @@ import type { Journey } from "./journey.js";
 import { KeptRemark } from "./kept-remark.js";
 import type { Needs } from "./needs.js";
 import type { Pictures } from "./pictures.js";
+import type { PluginCalls } from "./plugin-calls.js";
 import type { PromptQueue } from "./prompt-queue.js";
 import type { Shared } from "./shared.js";
 import { joinSaid, type Thread, type Threads, toKept } from "./threads.js";
@@ -32,6 +33,8 @@ export interface RemarkParts {
   needs: Needs;
   pictures: Pictures;
   desk: DeliveryDesk;
+  /** The plug-ins that add to a remark. */
+  calls: Pick<PluginCalls, "note">;
   abilities(): Abilities;
 }
 
@@ -61,13 +64,15 @@ export class Remarks {
     return ask?.kind === "question" && this.#parts.threads.isOpen(ask.remarkId) ? ask.remarkId : id;
   }
 
-  /** Gives the id of the remark these words became part of. */
-  finished(remark: Remark, root: string, endedAt: number): string {
+  /** Gives the id of the remark these words became part of. `lost` says what the speech engine did not write down. */
+  finished(remark: Remark, root: string, endedAt: number, lost?: "all" | "end"): string {
     const answered = root === remark.id ? undefined : this.#answered(root);
     const thread = answered ? this.#join(answered, remark, endedAt) : this.#open(remark, endedAt);
     this.note(thread);
     this.#look(thread, remark.id);
-    this.#parts.queue.add({ remarkId: thread.id });
+    this.#parts.calls.note(thread);
+    const tell = lost === "all" ? TELLS.wordsLost : TELLS.wordsCut;
+    this.#parts.queue.add({ remarkId: thread.id, ...(lost ? { note: tell(thread.id) } : {}) });
     return thread.id;
   }
 
@@ -110,12 +115,27 @@ export class Remarks {
     const thread = this.#parts.threads.get(remarkId);
     if (thread?.stage === "kept") {
       thread.stage = "queued";
+      if (!thread.notes) this.#parts.calls.note(thread);
       talk.exploroo({ id: thread.replyId, remarkId, text: SAYS.again, final: false });
       this.#parts.queue.add({ remarkId });
       return;
     }
     const offer = thread ? undefined : talk.problemOf(remarkId);
     if (offer !== undefined) talk.exploroo({ id: offer, remarkId, text: SAYS.remark.gone });
+  }
+
+  /** The person throws a kept remark away: its note on disk, its pictures and all that was said about it go. */
+  forget(remarkId: string): void {
+    const { talk } = this.#shared;
+    const thread = this.#parts.threads.get(remarkId);
+    // A remark that is being drafted, or was, is not thrown away from under the AI or its draft.
+    if (thread ? thread.stage !== "kept" : talk.problemOf(remarkId) === undefined) return;
+    if (thread) {
+      thread.stage = "done";
+      this.settled(thread);
+    }
+    talk.goneAbout(remarkId);
+    this.#shared.touch();
   }
 
   /** A new session drafts what an earlier one left unfinished. */

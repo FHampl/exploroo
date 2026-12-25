@@ -101,10 +101,18 @@ test("[TLK-1.a] a canceled remark is thrown away: no prompt, no draft, and its w
   await rig.receive({ type: "remark", id, phase: "cancel" });
   expect(rig.speech.canceled).toBe(1);
   expect(rig.state.state).toBe("on");
-  expect(rig.replies("you")).toMatchObject([{ text: "", final: true }]);
+  expect(rig.of("reply").map(({ text, gone }) => [text, gone])).toEqual([
+    ["the total is", undefined],
+    ["", true],
+  ]);
+  expect(rig.replies()).toEqual([]);
   await rig.receive({ type: "remark", id, phase: "end", at: rig.time.now(), text: "too late" });
   expect(rig.ai.prompts).toEqual([]);
   expect(rig.desk).toEqual([]);
+  // A surface that connects now is not told about words that were taken back.
+  const before = rig.of("reply").length;
+  await rig.hello();
+  expect(rig.of("reply")).toHaveLength(before);
 });
 
 test("[TLK-1.c] a typed remark with marks and a spoken one with marks both become drafts", async () => {

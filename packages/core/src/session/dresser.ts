@@ -1,5 +1,6 @@
 /** Puts on a draft what depends on the settings: where it goes, what stays behind, the exact text, and if it is the first there. */
 import type { ConnectorSettings, DestinationSettings, Draft, Settings } from "@exploroo/protocol";
+import type { WithPlugin } from "../delivery/plugin-material.js";
 import { type Prepared, prepareDelivery } from "../delivery/prepare.js";
 import type { Layout } from "../delivery/render.js";
 import { staysBehind } from "../delivery/stays-behind.js";
@@ -20,7 +21,7 @@ interface KnownSchema {
   at: number;
 }
 
-type Options = Layout & { inputSchema?: unknown };
+type Options = Layout & WithPlugin & { inputSchema?: unknown };
 
 export class Dresser {
   readonly #shared: Shared;
@@ -77,6 +78,8 @@ export class Dresser {
 
   async #options(settings: Settings, id: string, destination: DestinationSettings): Promise<Options> {
     const layout: Options = { template: settings.issue.template, words: settings.issue.words };
+    if (destination.kind === "plugin")
+      return { ...layout, plugin: entry(settings.plugins, destination.plugin) };
     if (destination.kind !== "connector") return layout;
     return { ...layout, inputSchema: await this.#schemaOf(id, destination) };
   }
@@ -94,10 +97,15 @@ export class Dresser {
     return schema;
   }
 
-  /** The label and the approval switch may change. Another tool, server or mapping makes it a new destination. */
+  /**
+   * The label and the approval switch may change. Another tool, server or mapping makes it a new destination,
+   * and so does other code of a plug-in.
+   */
   #keyOf(id: string, destination: DestinationSettings): string {
     const { label: _label, approval: _approval, ...rest } = destination;
-    return `${id}:${this.#shared.ports.fingerprint(JSON.stringify(rest))}`;
+    const { plugins } = this.#shared.settings();
+    const code = destination.kind === "plugin" ? entry(plugins, destination.plugin)?.fingerprint : undefined;
+    return `${id}:${this.#shared.ports.fingerprint(JSON.stringify(code === undefined ? rest : { ...rest, code }))}`;
   }
 
   async #wasDeliveredTo(id: string, destination: DestinationSettings): Promise<boolean> {

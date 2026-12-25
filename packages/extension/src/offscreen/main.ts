@@ -1,6 +1,6 @@
 /** The hidden document: the only place with a microphone. It outlives a stopped worker, so a remark can go on. */
 import { type FromMic, MIC_PORT, type ToMic } from "./mic-line.js";
-import { T, prepare, type Recording, record } from "./recorder.js";
+import { prepare, type Recording, record } from "./recorder.js";
 import { isHeard, silence, toBase64, toInt16 } from "./samples.js";
 
 type Audio = Extract<FromMic, { type: "audio" }>;
@@ -42,23 +42,24 @@ function send(to: Take, samples: Int16Array): void {
   tell(audio);
 }
 
+/** Asked for once. The browser keeps it up to date, so a press does not wait for the answer. */
+const permission = navigator.permissions.query({ name: "microphone" });
+
 async function why(): Promise<"ask" | "refused"> {
-  const { state } = await navigator.permissions.query({ name: "microphone" });
+  const { state } = await permission;
   return state === "prompt" ? "ask" : "refused";
 }
 
 async function open(key: string, startedAt: number): Promise<void> {
-  T.got = Date.now();
   await close(take?.key);
   const mine: Take = { key, sequence: 0, sent: [], isHeard: false, isClosed: false };
   take = mine;
-  const { state } = await navigator.permissions.query({ name: "microphone" });
+  const { state } = await permission;
   if (state === "prompt") return tell({ type: "not-opened", key, why: "ask" });
   let hasBegun = false;
   try {
     mine.recording = await record((samples) => {
       if (!hasBegun) {
-        tell({ type: "times", first: Date.now() - (samples.length / 16) - startedAt, ...Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v - startedAt])) } as never);
         const missed = Date.now() - startedAt - (samples.length / 16_000) * 1000;
         for (const piece of silence(missed)) send(mine, piece);
       }
@@ -73,7 +74,9 @@ async function open(key: string, startedAt: number): Promise<void> {
   }
   // Released before the microphone was there.
   if (mine.isClosed) return mine.recording.close();
-  tell({ type: "opened", key });
+  // Only now may anything say "listening".
+  await mine.recording.began;
+  if (!mine.isClosed) tell({ type: "opened", key });
 }
 
 async function close(key: string | undefined): Promise<void> {

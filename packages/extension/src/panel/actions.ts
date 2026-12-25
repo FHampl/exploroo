@@ -142,12 +142,12 @@ export const start = (store: Store) => askToStart(store, WORDS.off);
 /** Starting on a page outside the running session adds its site. */
 export const addSite = (store: Store) => askToStart(store, WORDS.outside);
 
-/** The page a typed remark belongs to. From a page outside the session it is the last one inside, never the one in front. */
+/** The page a typed remark belongs to. From a tab outside the session it is the last one inside, never the one in front. */
 function pageOfTyped(store: Store): PageInfo | undefined {
+  if (store.page.value && !store.isOutside.value) return store.page.value;
   const { state } = store.model.value;
-  const isInside = (page: PageInfo | undefined) =>
-    page && (!state || state.state === "off" || covers(state, page));
-  return [store.page.value, store.lastPage.value].find(isInside);
+  const last = store.lastPage.value;
+  return last && state && covers(state, last) ? last : undefined;
 }
 
 /** Sends the typed remark as a begin, its marks and an end. */

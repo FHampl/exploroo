@@ -17,7 +17,7 @@ function isInside(folder: string, path: string): boolean {
 
 /** True for the destination's own file, its pictures, or anything inside the report folder. */
 export function belongsTo(destination: DestinationSettings, path: string): boolean {
-  if (destination.kind === "connector") return false;
+  if (destination.kind === "connector" || destination.kind === "plugin") return false;
   const wanted = forward(path);
   if (destination.kind === "report")
     return destination.folder !== "" && isInside(forward(destination.folder), wanted);

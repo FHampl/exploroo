@@ -1,11 +1,18 @@
 /** The panel's link and host in the extension: one port to the worker, opened again whenever the browser stops it. */
-import { type FromPanel, PANEL_PORT, type PanelPage, type ToPanel } from "../worker/panel-line.js";
+import {
+  type FromPanel,
+  PANEL_PORT,
+  type PanelPage,
+  type PanelTab,
+  type ToPanel,
+} from "../worker/panel-line.js";
 import type {
   AnswerTo,
   Capture,
   HubLink,
   LinkStatus,
   PageInfo,
+  PageReach,
   PanelHost,
   StartResult,
   TalkResult,
@@ -103,14 +110,17 @@ const newId = () => crypto.randomUUID();
 export function connect(): { link: HubLink; host: PanelHost } {
   const status = teller<LinkStatus>("connecting");
   const page = teller<PageInfo | undefined>(undefined);
+  // Until the worker has answered, or the panel would open with a warning.
+  const reach = teller<PageReach>("inside");
   const pointing = teller(false);
   const capture = teller<Capture | undefined>(undefined);
   const hearers = new Set<Parameters<HubLink["onMessage"]>[0]>();
   let here: PanelPage | undefined;
   let isTalking = false;
 
-  const takePage = (now: PanelPage | undefined) => {
+  const takePage = ({ page: now, reach: present }: PanelTab) => {
     here = now;
+    reach.tell(present);
     page.tell(now?.info);
   };
 
@@ -124,7 +134,7 @@ export function connect(): { link: HubLink; host: PanelHost } {
     else if (message.type === "status") status.tell(message.status);
     else if (message.type === "pointing") pointing.tell(message.on);
     else if (message.type === "capture") takeCapture(message.capture);
-    else takePage(message.page);
+    else takePage(message);
   });
 
   async function startTalking(about?: AnswerTo): Promise<TalkResult> {
@@ -169,6 +179,7 @@ export function connect(): { link: HubLink; host: PanelHost } {
       openShortcuts: () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }),
       reconnect: () => line.tell({ type: "reconnect" }),
       onPage: page.on,
+      onReach: reach.on,
       onPointing: pointing.on,
       onCapture: capture.on,
     },

@@ -15,7 +15,7 @@ export function unapprovedSends(world: World): string[] {
   return problems;
 }
 
-/** SPD-3.c: every remark the hub took became a draft, got an answer, or is kept for a retry. */
+/** SPD-3.c: every remark the hub took became a draft, got an answer, is kept for a retry, or was thrown away by the person. */
 export function lostRemarks(world: World): string[] {
   const { sent } = world;
   const drafted = new Set<string>();
@@ -27,7 +27,8 @@ export function lostRemarks(world: World): string[] {
       message.type === "reply" && message.from === "you" && message.final && message.text !== "";
     if (isWords && message.remarkId !== undefined) taken.add(message.remarkId);
   }
-  const isSafe = (id: string) => drafted.has(id) || world.answered.has(id) || world.disk.remarks.disk.has(id);
+  const isKept = (id: string) => world.disk.remarks.disk.has(id) || world.forgotten.has(id);
+  const isSafe = (id: string) => drafted.has(id) || world.answered.has(id) || isKept(id);
   return [...taken].filter((id) => !isSafe(id)).map((id) => `lost: ${id}`);
 }
 

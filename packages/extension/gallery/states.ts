@@ -3,7 +3,7 @@ import type { FromHub } from "@exploroo/protocol";
 import type { FakePanel } from "../src/panel/link.fake.js";
 import type { Store } from "../src/panel/store.js";
 import * as made from "./fixtures.js";
-import { PAGE, QUOTE, TOTAL } from "./fixtures.js";
+import { MAIL, PAGE, QUOTE, TOTAL } from "./fixtures.js";
 import { broken, signedOut, unenforced } from "./troubles.js";
 
 type Scene = (panel: FakePanel, store: Store) => void;
@@ -89,8 +89,9 @@ const plugin = on(state("on", { steps: 3 }), {
   open: true,
   title: "Install a plug-in: Changelog writer",
   why: "You asked for every logged issue to be added to the changelog.",
-  receives: ["draft"],
-  tools: ["append_entry"],
+  receives: ["remark", "draft"],
+  tools: ["find_related", "send_issue", "append_entry"],
+  runs: { remark: "find_related", issue: "send_issue", logged: "append_entry" },
   warning:
     "A plug-in is a program with your rights. Exploroo controls what it hands over, not what the program does by itself.",
   code: `import { appendFile } from "node:fs/promises";\n\n// \u202Ereversed\u202C text shows its hidden characters\n${"export const line = 1;\n".repeat(30)}`,
@@ -219,17 +220,11 @@ export const STATES: Record<string, Scene> = {
       store.selectedId.value = undefined;
     },
   ),
-  outside: then(three, (panel) =>
-    panel.page({
-      ...PAGE,
-      place: {
-        origin: "https://mail.example.com",
-        address: "https://mail.example.com/inbox",
-        title: "Inbox",
-      },
-    }),
-  ),
-  "outside-first": then(on(state("on", { steps: 1 })), (panel) => panel.page(undefined)),
+  outside: then(three, (panel) => panel.page(MAIL, "addable")),
+  "outside-tab": then(on(state("on", { steps: 1 })), (panel) => panel.page(PAGE, "addable")),
+  "outside-hidden": then(on(state("on", { steps: 1 })), (panel) => panel.page(undefined, "needs-icon")),
+  "outside-nothing": then(on(state("on", { steps: 1 })), (panel) => panel.page(undefined)),
+  "off-hidden": then(on(state("off")), (panel) => panel.page(undefined, "needs-icon")),
   "off-signed-out": on(state("off", {}, signedOut)),
   "settings-signed-out": then(on(state("on", {}, signedOut)), (_, store) => {
     store.screen.value = "settings";

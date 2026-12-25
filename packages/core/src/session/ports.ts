@@ -10,6 +10,7 @@ import type {
   Clock,
   ConnectorCall,
   Picture,
+  PluginCall,
   Result,
   Speaker,
   SpeechEngine,
@@ -77,6 +78,11 @@ export interface Couriers {
   callConnector(call: ConnectorCall, signal: AbortSignal): Promise<CallOutcome>;
   writeFile(delivery: FileDelivery, signal: AbortSignal): Promise<CallOutcome>;
   writeReport(delivery: ReportDelivery, signal: AbortSignal): Promise<CallOutcome>;
+  /**
+   * One tool of an installed plug-in, with the one object it is handed. `done.says` is the tool's text.
+   * `refused` only when it is certain that the tool did not act.
+   */
+  callPlugin(call: PluginCall, signal: AbortSignal): Promise<CallOutcome>;
   /** The JSON Schema of the fields of the destination's tool. It is data, never instructions. */
   toolSchema(destinationId: string, settings: ConnectorSettings): Promise<Result<unknown>>;
 }
