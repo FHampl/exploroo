@@ -68,7 +68,7 @@ the page layer read over 1 % twice while other programs kept the computer busy, 
 
 The talk button then became a plain switch, and run L was repeated twice on it with two drafts each time. In the first,
 a quiet stretch was heard as "A" and got a written reply but no draft. Such stray letters are now dropped. The listening
-test failed once in a full run, most likely for this reason, and passed 15 times after. A picture test failed twice on
+test failed once in a full run, most likely for this reason, and passed 14 times after. A picture test failed twice on
 a busy computer because "the page kept moving", and passed 39 of 40 when repeated: open.
 
 ## Open
