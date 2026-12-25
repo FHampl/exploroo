@@ -127,7 +127,12 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
       await pictures.drop(draft.remarkIds.filter((id) => !isHeld(id)));
     },
   });
-  const drafts = new Drafts(shared, { desk, dresser, thread: (id) => threads.get(id) });
+  const drafts = new Drafts(shared, {
+    desk,
+    dresser,
+    thread: (id) => threads.get(id),
+    release: (ids) => pictures.release(ids),
+  });
   const holdsOpen = (id: string) =>
     desk.drafts.some((d) => d.status !== "logged" && d.remarkIds.includes(id));
   const pictures = new Pictures(shared, {

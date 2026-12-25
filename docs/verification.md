@@ -142,6 +142,16 @@ what a tracker wants to know. See decision 0010.
 | DSN-1.b DSN-1.d SPD-5.b | Every line of the settings opened at 400 and 320 px. Closed, all seven fit without scrolling |
 | CHO-2.e CHO-2.f | `scripts/live-pick.mjs` with the person's own connectors: a tracker that needs nothing was ready in 5.9 s. A hosted one was read in 12.9 s and asked for three values, each with a line on where to find it. Nothing was approved, so nothing was sent |
 
+## Changing a draft by asking
+
+25 December 2026. The person said "can you change the priority to P one" and got a second draft. See decision 0011.
+
+| Criteria | Shown by |
+|---|---|
+| ISS-5.a | `scripts/live-change.mjs` with the real Claude Code on the demo app, no draft chosen: two faults, two changes of either draft named only by what it is about, and one more fault gave three drafts, each as asked. 3 to 6 seconds each |
+| ISS-5.a | `engine.rewrites.test.ts`: an edit by hand is not lost when the AI changes the draft later |
+| SEC-4.b | `engine.security.test.ts`: a click made on the card as it was sends nothing after a change, and undo brings the old text back |
+
 ## Open
 
 | What | Why |

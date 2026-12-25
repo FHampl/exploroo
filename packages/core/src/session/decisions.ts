@@ -45,7 +45,7 @@ export class Decisions {
     state.resend();
   }
 
-  async #carryOut(decision: Decision): Promise<void> {
+  async #carryOut(decision: Decision): Promise<unknown> {
     const { changes, remarks, health, state } = this.#parts;
     switch (decision.action) {
       case "approve":
@@ -63,7 +63,7 @@ export class Decisions {
       case "change":
         return this.#change(decision);
       case "undo":
-        return changes.undo(decision.changeId);
+        return (await this.#parts.drafts.undo(decision.changeId)) || changes.undo(decision.changeId);
       case "retry":
         return remarks.retry(decision.remarkId);
       case "forget":

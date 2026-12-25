@@ -8,6 +8,7 @@ import { correctedDraft, freshDraft, joinPictures, textFor, type Undressed } fro
 import type { Dresser } from "./dresser.js";
 import { inTurn } from "./guard.js";
 import { mergeDrafts } from "./merge.js";
+import { Rewrites } from "./rewrites.js";
 import type { Shared } from "./shared.js";
 import { allMarks, type Thread } from "./threads.js";
 import { SAYS, TELLS } from "./words.js";
@@ -18,6 +19,8 @@ export interface DraftParts {
   desk: DeliveryDesk;
   dresser: Dresser;
   thread(remarkId: string): Thread | undefined;
+  /** These remarks may no longer need their pictures. */
+  release(remarkIds: readonly string[]): void;
 }
 
 /** `draft` is set when the draft is on the desk although the disk refused it. */
@@ -33,6 +36,7 @@ const MOST_LEFT = 50;
 export class Drafts {
   readonly #shared: Shared;
   readonly #parts: DraftParts;
+  readonly #rewrites: Rewrites;
   readonly #left = new Map<string, Draft>();
   /** Drafts that were dismissed or logged since the AI was last given a card. */
   #departed: Departed[] = [];
@@ -42,6 +46,7 @@ export class Drafts {
   constructor(shared: Shared, parts: DraftParts) {
     this.#shared = shared;
     this.#parts = parts;
+    this.#rewrites = new Rewrites(shared);
   }
 
   /** Notes a draft that was dismissed or logged. A dismissed one is kept as it was shown last, without its pictures. */
@@ -70,25 +75,31 @@ export class Drafts {
   /** The session is over, and so is the memory of what left during it. */
   forgetLeft(): void {
     this.#left.clear();
+    this.#rewrites.forget();
     this.#departed = [];
   }
 
   /** `submit_issue_draft`. A draft that names a waiting one takes its place, but never one that left (ISS-5.a). */
   submit(input: Handed, raw: unknown): Promise<ToolAnswer> {
     return this.#inTurn(async () => {
+      const before = input.replaces === undefined ? undefined : this.#parts.desk.get(input.replaces);
       const made = this.#make(input, raw);
       if (!made.ok) return refuse(made.problem);
       const put = await this.#put(made.value);
       if (!put.ok && put.draft === undefined) return refuse(put.problem);
-      const { id } = made.value;
-      if (!put.ok) return { ok: true, text: TELLS.notStored(id) };
-      const isNew = input.replaces === undefined;
-      const { destinations } = this.#shared.settings();
-      const goesAtOnce = isNew && destinations[put.value.destination.id]?.approval === false;
-      // Only where the person switched approval off. The desk and the gate check that again.
-      if (goesAtOnce) void this.#parts.desk.sendWithoutApproval(id);
-      return { ok: true, text: goesAtOnce ? TELLS.goesAtOnce(id) : TELLS.onDesk(id) };
+      this.#rewrites.taken(made.value, this.#parts.thread(input.remarkId), put.ok ? before : undefined);
+      return {
+        ok: true,
+        text: put.ok ? this.#onDesk(put.value, before === undefined) : TELLS.notStored(made.value.id),
+      };
     });
+  }
+
+  #onDesk({ id, destination }: Draft, isNew: boolean): string {
+    const goesAtOnce = isNew && this.#shared.settings().destinations[destination.id]?.approval === false;
+    // Only where the person switched approval off. The desk and the gate check that again.
+    if (goesAtOnce) void this.#parts.desk.sendWithoutApproval(id);
+    return goesAtOnce ? TELLS.goesAtOnce(id) : TELLS.onDesk(id);
   }
 
   /** The person's own edit. Their words stay as they were (ISS-3.a). */
@@ -97,6 +108,21 @@ export class Drafts {
       const draft = this.#parts.desk.get(draftId);
       if (!draft) return { ok: false, problem: SAYS.draft.gone };
       return this.#put({ ...draft, text });
+    });
+  }
+
+  /** Puts a draft back as it was before a remark changed it. False when the change is none of a draft. */
+  undo(changeId: string): Promise<boolean> {
+    return this.#inTurn(async () => {
+      const before = this.#rewrites.takeBefore(changeId);
+      if (!before) return false;
+      const now = this.#parts.desk.get(before.id);
+      const put = now && isOpen(now) ? await this.#put(before) : undefined;
+      if (now && put?.ok) this.#parts.release(now.remarkIds);
+      const what = SAYS.draft.named(before.text.title);
+      const text = put?.ok ? `${SAYS.settings.takenBack(what)}.` : SAYS.draft.gone;
+      this.#shared.talk.exploroo({ id: changeId, text });
+      return true;
     });
   }
 
@@ -166,9 +192,8 @@ export class Drafts {
     const waiting = this.#parts.desk.drafts.filter(isOpen).map(({ id }) => id);
     if (!before) return { ok: false, problem: TELLS.noSuchDraft(waiting) };
     if (!isOpen(before)) return { ok: false, problem: TELLS.draftBusy };
-    // Only a draft of this remark, or the one the person is correcting. Any other waits for an approval as it is.
-    const isOwn = before.remarkIds.includes(thread.id) || thread.corrects === before.id;
-    if (!isOwn) return { ok: false, problem: TELLS.notYours };
+    const first = this.#rewrites.readFirst(before, thread);
+    if (first) return { ok: false, problem: first };
     const text = textFor(input, raw, settings, before);
     return { ok: true, value: correctedDraft(before, thread, text, input.marks) };
   }

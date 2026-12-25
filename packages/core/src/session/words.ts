@@ -68,6 +68,8 @@ export const SAYS = {
   },
   draft: {
     gone: "This draft is not here any more.",
+    named: (title: string) => `the draft “${short(title)}”`,
+    rewritten: (what: string) => `I changed ${what}.`,
     notStored: "The draft could not be stored on disk. It is lost if Exploroo closes before you send it.",
     cannotGo: (problem: string, fix?: string) => `It cannot be sent yet. ${problem}${fix ? ` ${fix}` : ""}`,
     noDestination: "Its destination is no longer in your settings. Choose one under Where issues go.",
@@ -146,8 +148,8 @@ export const TELLS = {
     `Remark ${idOf(remarkId)}: the speech engine stopped before the end, so the person's last words may be missing. If the remark reads cut off, ask with ask_user what is missing.`,
   wordsLost: (remarkId: string) =>
     `Remark ${idOf(remarkId)}: the person spoke, but the words could not be written down. Do not guess them. Ask with ask_user what they said.`,
-  notYours:
-    "That draft belongs to another remark, and the person is not correcting it now. It stays as it is. Call submit_issue_draft without replaces to submit a new draft.",
+  readFirst: (text: string) =>
+    `Not taken yet, because you have not seen this draft as it is now. ${text}. If the person asks to change this draft, hand it in whole again with the same replaces: every field as it is there, except what they want changed. If their words are about something else, submit a new draft without replaces.`,
   codeUnseen: (code: string, line: number) =>
     `The code has the character ${code} in line ${line}. A person cannot check code they cannot read whole. Use ASCII only, and write other characters in strings as \\u escapes. Nothing was held.`,
   noTurn: "No remark is open for you now. Wait for the next card.",

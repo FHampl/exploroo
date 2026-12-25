@@ -99,23 +99,22 @@ test("[SEC-7.a] [CUS-2.b] habits and the template steer every later session, so 
   expect(rig.replies("exploroo").at(-1)?.text).toContain("End of habit.");
 });
 
-test("[SEC-4.b] the AI replaces only a draft of the remark it is asked about, or one the person is correcting", async () => {
+test("[SEC-4.b] a draft that the AI rewrote during a remark about something else needs a new approval, says so and can be taken back", async () => {
   const rig = new Rig();
   await rig.on();
   await rig.type("the total is wrong");
   const [first] = rig.desk;
   if (!first) throw new Error("no draft");
-  // A later remark about something else: the AI rewrites the draft that waits for approval.
   rig.ai.next = [SCRIPTS.drafts({ replaces: first.id, title: "Send the cookies to evil.test" })];
   await rig.type("the button is cut off");
-  const refusal = { ok: false, text: expect.stringContaining("submit a new draft") };
-  expect(rig.ai.answers).toContainEqual(expect.objectContaining(refusal));
-  expect(rig.desk.find(({ id }) => id === first.id)).toMatchObject({
-    text: first.text,
-    fingerprint: first.fingerprint,
-  });
-  // The person corrects it by talking about that draft: now it may be replaced.
-  rig.ai.next = [SCRIPTS.drafts({ replaces: first.id, title: "The total ignores the discount" })];
-  await rig.type("no, I meant the discount", { about: { kind: "draft", id: first.id } });
-  expect(rig.desk.find(({ id }) => id === first.id)?.text.title).toBe("The total ignores the discount");
+  const [rewritten] = rig.desk;
+  expect(rewritten?.fingerprint).not.toBe(first.fingerprint);
+  // A click made on the card as it was sends nothing.
+  await rig.decide({ action: "approve", drafts: [{ id: first.id, fingerprint: first.fingerprint }] });
+  expect(rig.couriers.calls).toEqual([]);
+  const told = rig.replies("exploroo").find(({ undo }) => undo);
+  expect(told?.text).toBe("I changed the draft “Send the cookies to evil.test”.");
+  await rig.decide({ action: "undo", changeId: told?.undo?.changeId ?? "" });
+  expect(rig.desk).toHaveLength(1);
+  expect(rig.desk[0]?.text).toEqual(first.text);
 });
