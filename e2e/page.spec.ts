@@ -154,6 +154,22 @@ test("[CTX-3.a][CTX-2.a] a remark right after a click takes the click and its fa
   }
 });
 
+test("[CTX-3.b][SPD-3.c] a failed request that comes while the worker is stopped is on the card too", async ({
+  desk,
+}) => {
+  const tester = await desk.start("new-order.html");
+  await desk.browser.stopWorker(tester.app);
+  await tester.app.evaluate(() => fetch("/api/not-there").catch(() => undefined));
+  await expect.poll(() => desk.demo.asked.some((path) => path.includes("not-there"))).toBe(true);
+  await tester.field.pressSequentially("Nothing happens here");
+  // While the panel connects again, a press does nothing and the text stays.
+  await expect(tester.button("Send")).toBeEnabled();
+  await tester.field.press("Enter");
+  await expect(tester.cards.first()).toContainText("Nothing happens here");
+  const card = desk.home.noted("prompt").at(-1)?.text.split("\nRemark ").at(-1) ?? "";
+  expect(card).toMatch(/Trouble since the last remark.*not-there/);
+});
+
 const STEPS = 205;
 const BUTTONS = `<!doctype html><title>Many steps</title>${Array.from(
   { length: STEPS },

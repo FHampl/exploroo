@@ -62,7 +62,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 
 **TLK-4. "This", "here" and "that one" resolve to what was under the pointer when the word was spoken.** `live`
 - a. A mark made at time t lands beside the word spoken at time t, within one word, in recorded remarks.
-- b. With no click, "this", "that" and "here" take the element the pointer rested on when the word was spoken.
+- b. With no click, "this", "that" and "here" take the element the pointer rested on when the word was spoken. A click on that same element moves beside the word, and no mark is written twice.
 
 **TLK-5. One stream of speech can hold several remarks.** `live`
 - a. "The total is wrong, and also this label is cut off" yields two drafts, each with its own mark.

@@ -96,6 +96,19 @@ test("[TLK-4.b] a click wins over an older place where the pointer rested", () =
   expect(marks.map((one) => one.target.name)).toEqual(["m1"]);
 });
 
+test("[TLK-4.b] one click is written once, beside the this that means it, however early it came", () => {
+  const cart = "When I add this to the cart, it says something went wrong";
+  const { text, marks } = speak(cart, [mark(1, 0)], [[0, "m1"]]);
+  expect(text).toBe("When I add this [1] to the cart, it says something went wrong");
+  expect(marks.map(({ number, how }) => [number, how])).toEqual([[1, "picked"]]);
+});
+
+test("[TLK-4.b] a second this for the same element does not write its mark again", () => {
+  const words = "This is far too small and nobody can read this at all";
+  expect(speak(words, [mark(1, 100)], [[0, "m1"]]).text).toBe(words.replace("This", "This [1]"));
+  expect(speak(words, [], [[0, "m1"]]).text).toBe(words.replace("This", "This [1]"));
+});
+
 test("[TLK-4.b] that which only joins two sentences points at nothing", () => {
   expect(speak("I think that the total is wrong", [], [[0, "logo"]]).marks).toEqual([]);
 });

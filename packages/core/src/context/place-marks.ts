@@ -75,9 +75,9 @@ function pointsAt(words: Word[], index: number): boolean {
   return !(word === "that" && joinsClauses);
 }
 
-/** Each mark the person made answers one "this", the nearest. The others still need their element. */
-function answered(words: Word[], pointing: number[], marks: Mark[]): Set<number> {
-  const taken = new Set<number>();
+/** Each mark the person made answers one "this", the nearest: the place of the word, and the number of its mark. */
+function answered(words: Word[], pointing: number[], marks: Mark[]): Map<number, number> {
+  const taken = new Map<number, number>();
   for (const mark of marks) {
     const at = wordAt(words, mark.at);
     const near = pointing
@@ -87,7 +87,7 @@ function answered(words: Word[], pointing: number[], marks: Mark[]): Set<number>
         return Math.abs(index - at) <= NEAR_WORDS || distance(word, mark.at) <= NEAR_TIME;
       })
       .sort((a, b) => Math.abs(a - at) - Math.abs(b - at));
-    if (near[0] !== undefined) taken.add(near[0]);
+    if (near[0] !== undefined) taken.set(near[0], mark.number);
   }
   return taken;
 }
@@ -102,29 +102,36 @@ function isSame(a: Target, b: Target): boolean {
   return a.role === b.role && a.name === b.name && a.box.x === b.box.x && a.box.y === b.box.y;
 }
 
-function writtenNear(words: Word[], index: number, number: number): boolean {
-  return words
-    .slice(Math.max(0, index - NEAR_WORDS), index + NEAR_WORDS + 1)
-    .some((word) => word.marks.includes(number));
+interface Known {
+  rests: Rest[];
+  marks: Mark[];
+  /** Numbers of the marks that stand beside their "this" already. */
+  named: Set<number>;
 }
 
-/** Writes the element under the pointer beside "this", as a mark that exists already or a new one. */
-function addRested(words: Word[], index: number, rests: Rest[], marks: Mark[]): void {
+/**
+ * Writes the element under the pointer beside "this", as a mark that exists already or a new one. A number stands in the
+ * sentence once: a click that came long before its "this" moves there, and a second "this" adds nothing.
+ */
+function addRested(words: Word[], index: number, { rests, marks, named }: Known): void {
   const word = words[index];
   const target = word && restedAt(rests, word);
   if (!word || !target) return;
   let mark = marks.find((one) => isSame(one.target, target));
+  if (mark && named.has(mark.number)) return;
   if (!mark) {
     const number = Math.max(0, ...marks.map((one) => one.number)) + 1;
     if (number > MOST_MARKS) return;
     mark = { number, target, at: Math.max(0, word.start), how: "rested" };
     marks.push(mark);
   }
-  if (writtenNear(words, index, mark.number)) return;
+  const { number } = mark;
+  named.add(number);
+  for (const other of words) other.marks = other.marks.filter((one) => one !== number);
   // "that one [2]" reads better than "that [2] one".
   const one = words[index + 1];
   const place = one && /^ones?$/.test(bare(one)) && /[\p{L}]$/u.test(word.text) ? one : word;
-  place.marks.push(mark.number);
+  place.marks.push(number);
 }
 
 function write(word: Word): string {
@@ -141,6 +148,7 @@ export function placeMarks(heard: Heard, made: Mark[], rests: Rest[]): { text: s
   const pointing = [...words.keys()].filter((index) => pointsAt(words, index));
   const done = answered(words, pointing, marks);
   const inOrder = [...rests].sort((a, b) => a.at - b.at);
-  for (const index of pointing) if (!done.has(index)) addRested(words, index, inOrder, marks);
+  const known = { rests: inOrder, marks, named: new Set(done.values()) };
+  for (const index of pointing) if (!done.has(index)) addRested(words, index, known);
   return { text: words.map(write).join(" "), marks: marks.sort((a, b) => a.number - b.number) };
 }
