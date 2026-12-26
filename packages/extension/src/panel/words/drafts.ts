@@ -42,6 +42,8 @@ export const DRAFT_WORDS = {
     noPicture: "No answer came. Press the picture again.",
     fullSize: "Open full size",
     download: "Download",
+    close: "Close",
+    closes: (picture: string) => `Close: ${picture}`,
     everything: "Page, elements and errors",
     everythingAndText: "Everything, with what will be sent",
     everythingSent: "Everything, with the exact text",

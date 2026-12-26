@@ -1,5 +1,6 @@
 /** The pictures of a draft, small. A press shows one whole, with a way to open it full size and to keep it. */
 import type { Draft, PictureInfo } from "@exploroo/protocol";
+import { useRef } from "preact/hooks";
 import { useStore } from "../parts/context.js";
 import type { Viewed } from "../picture.js";
 import { lookAtPicture } from "../picture-actions.js";
@@ -16,7 +17,14 @@ function fileName(title: string, at: number, format: PictureInfo["format"]): str
   return `${plain.trim() || "picture"} ${at}.${format === "image/png" ? "png" : "jpg"}`;
 }
 
-function Shown({ viewed, name, file }: { viewed: Viewed; name: string; file: string }) {
+interface Open {
+  viewed: Viewed;
+  name: string;
+  file: string;
+  onClose(): void;
+}
+
+function Shown({ viewed, name, file, onClose }: Open) {
   const isUnanswered = useStore().unanswered.value.has(viewed.pictureId);
   if (!viewed.url) {
     if (viewed.missing) return <p class="outcome">{viewed.missing}</p>;
@@ -32,6 +40,9 @@ function Shown({ viewed, name, file }: { viewed: Viewed; name: string; file: str
         <a class="link" href={viewed.url} download={file}>
           {say.download}
         </a>
+        <button type="button" class="link" aria-label={say.closes(name)} onClick={onClose}>
+          {say.close}
+        </button>
       </figcaption>
     </figure>
   );
@@ -39,6 +50,7 @@ function Shown({ viewed, name, file }: { viewed: Viewed; name: string; file: str
 
 export function Pictures({ draft }: { draft: Draft }) {
   const store = useStore();
+  const small = useRef<HTMLDivElement>(null);
   const { id, pictures, text } = draft;
   const viewed = store.viewed.value?.draftId === id ? store.viewed.value : undefined;
   const at = pictures.findIndex((picture) => picture.id === viewed?.pictureId);
@@ -46,7 +58,7 @@ export function Pictures({ draft }: { draft: Draft }) {
   if (pictures.length === 0) return null;
   return (
     <>
-      <div class="pictures">
+      <div class="pictures" ref={small}>
         {pictures.map((picture, place) => (
           <button
             key={picture.id}
@@ -65,6 +77,11 @@ export function Pictures({ draft }: { draft: Draft }) {
           viewed={viewed}
           name={say.picture(at + 1, pictures.length)}
           file={fileName(text.title, at + 1, open.format)}
+          onClose={() => {
+            // The button goes with the picture, so the focus returns to where it was opened.
+            small.current?.querySelectorAll("button")[at]?.focus();
+            lookAtPicture(store, id, open.id);
+          }}
         />
       )}
     </>

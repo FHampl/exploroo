@@ -208,6 +208,14 @@ had changed. It no longer does.
 A logged issue of a tracker was not opened this way in the browser, only in `engine.evidence.test.ts`. No real AI, no
 real tracker and no Windows were used.
 
+## Closing an opened picture
+
+26 December 2026. Asked for by the person, who did not find that a second press on the small picture closes it.
+
+| Criteria | Shown by |
+|---|---|
+| CTX-3.e | **Close** stands beside **Open full size** and **Download**, and gives the focus back to the small picture: `pictures.spec.ts` with the real extension and hub, on a logged issue. A picture that came late closes too, instead of being asked for again: `behaviour.spec.ts`. Looked at in 320 px |
+
 ## Allowing a page that was opened in another tab
 
 26 December 2026. Reported by the person: a public page of an allowed site could not be added.

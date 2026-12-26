@@ -296,3 +296,30 @@ test("[SEC-1.d] in a long conversation, one press in view brings a page that was
   await allow.click();
   expect(await callsBy(page)).toEqual(["start"]);
 });
+
+test("[CTX-3.e] an opened picture closes with its own button or the small one, also when it came late", async ({
+  page,
+}) => {
+  await openState(page, "logged");
+  const small = page.locator(".logged").first().locator(".picture").first();
+  const big = page.getByRole("figure");
+  const arrive = () =>
+    page.evaluate(() => {
+      const open = window.store.viewed.value;
+      if (!open) return;
+      window.store.unanswered.value = new Set([open.pictureId]);
+      window.store.viewed.value = { ...open, url: document.querySelector("img")?.src ?? "" };
+    });
+  await small.click();
+  await arrive();
+  await big.getByRole("button", { name: /^Close/ }).press("Enter");
+  await expect(big).toHaveCount(0);
+  await expect(small).toBeFocused();
+  await page.evaluate(() => {
+    window.store.busy.value = new Set();
+  });
+  await small.click();
+  await arrive();
+  await small.click();
+  await expect(big).toHaveCount(0);
+});

@@ -66,7 +66,11 @@ test.describe("a sharp screen", () => {
     const logged = tester.panel.locator("section", {
       has: tester.panel.getByRole("heading", { name: "Logged" }),
     });
-    await logged.getByRole("button", { name: /^Picture 1 of 1/ }).click();
+    const small = logged.getByRole("button", { name: /^Picture 1 of 1/ });
+    await small.click();
     await expect.poll(() => naturalWidth(logged.getByRole("figure").getByRole("img"))).toBe(sharp);
+    await logged.getByRole("button", { name: /^Close: Picture 1 of 1/ }).click();
+    await expect(logged.getByRole("figure")).toHaveCount(0);
+    await expect(small).toBeFocused();
   });
 });

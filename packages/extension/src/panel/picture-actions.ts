@@ -7,7 +7,9 @@ import type { Store } from "./store.js";
 export function lookAtPicture(store: Store, draftId: string, pictureId: string): void {
   const open = store.viewed.value;
   const isShown = open?.draftId === draftId && open.pictureId === pictureId;
-  if (isShown && !open.missing && !store.unanswered.value.has(pictureId)) {
+  const isComing = !open?.missing && !store.unanswered.value.has(pictureId);
+  // One that came late is here all the same.
+  if (isShown && (open.url || isComing)) {
     lookAt(store.viewed, undefined);
     return;
   }
