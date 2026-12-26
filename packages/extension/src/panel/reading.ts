@@ -67,6 +67,7 @@ export function newsOf(before: Model, after: Model, message: FromHub): string {
     case "ask":
       return message.open ? WORDS.news.ask(message.kind, message.title) : "";
     case "trackers":
+    case "picture":
     case "need":
     case "say":
     case "sound":

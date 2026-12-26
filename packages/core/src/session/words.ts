@@ -51,6 +51,7 @@ export const SAYS = {
   picture: {
     notKept: "Your remark is kept and is drafted without the picture.",
     late: "The picture could not be stored in time.",
+    gone: "This picture is gone from this computer. If the issue is logged, look for it there.",
     notLeft: (problem: string) =>
       `The issue is logged, but its pictures could not be put in a folder for you. ${problem}`,
   },

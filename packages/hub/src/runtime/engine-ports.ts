@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { ConnectorCall, EnginePorts, Hook, Result } from "@exploroo/core";
 import type { FromHub, Settings } from "@exploroo/protocol";
 import { type AgentTool, type AiDeps, openAi } from "../ai/index.js";
+import { placedPicture } from "../destinations/index.js";
 import {
   type Keychain,
   type LocalSocket,
@@ -87,6 +88,7 @@ export function enginePorts(parts: HubParts): EnginePorts {
         () => ({ ok: true, value: undefined }),
         (error) => toProblem(error, "Opening the file"),
       ),
+    placedPicture: (file, path) => placedPicture(file, path).catch(() => undefined),
     plugins: plugins.store,
     probes: createProbes({ settings: current, keychain, aiDeps, plugins: plugins.store }),
     deliveredBefore: delivered.has,

@@ -52,6 +52,20 @@ test("[SPD-3.b] [SEC-9.a] the store refuses past its cap and says so, also for p
   expect(await store.usedBytes()).toBe(200);
 });
 
+test("[CTX-3.d] [SPD-3.a] the AI's copy lies beside its picture, counts to the disk and goes with it", async () => {
+  const store = createEvidenceStore(folder, () => 10_000);
+  const small = { data: Buffer.alloc(10, 3).toString("base64"), width: 20, height: 15 };
+  const kept = await store.keep("r1", { ...picture(100), forAi: small });
+  if (!kept.ok) throw new Error("not kept");
+  expect(await store.read(kept.value)).toEqual({ ...picture(100), forAi: small });
+  expect(await store.picturesOf("r1")).toEqual([kept.value]);
+  expect(await store.usedBytes()).toBe(110);
+  await store.dropAllExcept(["r1"]);
+  expect(await store.usedBytes()).toBe(110);
+  await store.drop(["r1"]);
+  expect(await readdir(folder)).toEqual([]);
+});
+
 const Entry = z.strictObject({ text: z.string() });
 const reopen = () => openJournal(join(folder, "journal.jsonl"), Entry);
 

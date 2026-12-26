@@ -97,6 +97,10 @@ export class MemoryLeftPictures implements LeftPictures {
     return { ok: true, value: folder };
   }
 
+  async read(folder: string, at: number): Promise<Picture | undefined> {
+    return this.folders.get(folder)?.[at];
+  }
+
   async show(folder: string): Promise<Result<undefined>> {
     this.shown.push(folder);
     return this.folders.has(folder)

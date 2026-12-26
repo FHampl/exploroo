@@ -115,6 +115,7 @@ export const Need = z.discriminatedUnion("kind", [
     kind: z.literal("picture"),
     remarkId: z.string().optional(),
     markNumber: z.number().int().optional(),
+    /** The longest side of the copy for an AI. The picture itself comes as taken. */
     longSide: z.number().int().min(100).max(2000),
   }),
   z.strictObject({ type: z.literal("need"), id: z.string(), kind: z.literal("outline") }),
@@ -148,6 +149,20 @@ export const Sound = z.strictObject({
   end: z.enum(["done", "failed"]).optional(),
 });
 
+/** A piece of a picture that the person asked to see, in order. */
+export const PicturePart = z.strictObject({
+  type: z.literal("picture"),
+  pictureId: z.string().max(100),
+  format: z.enum(["image/png", "image/jpeg"]),
+  /** Counts the pieces from 0, so that nobody starts in the middle. */
+  index: z.number().int().min(0),
+  /** Base64. */
+  data: z.string().max(500_000),
+  isLast: z.boolean(),
+  /** Why there is no picture. Nothing else comes then. */
+  missing: z.string().max(400).optional(),
+});
+
 /** Silence now, and forget what is still to be said. */
 export const Hush = z.strictObject({ type: z.literal("hush") });
 
@@ -176,6 +191,7 @@ export const FromHub = z.union([
   Cut,
   Order,
   Trackers,
+  PicturePart,
 ]);
 export type FromHub = z.infer<typeof FromHub>;
 export type StateMessage = z.infer<typeof State>;
@@ -183,3 +199,4 @@ export type ReplyMessage = z.infer<typeof Reply>;
 export type AskMessage = z.infer<typeof Ask>;
 export type NeedMessage = z.infer<typeof Need>;
 export type OrderMessage = z.infer<typeof Order>;
+export type PictureMessage = z.infer<typeof PicturePart>;

@@ -13,6 +13,11 @@ const COUNT_WITHIN_MS = 3000;
 const MOST_PER_REMARK = 10;
 const THUMBNAIL = "data:image/jpeg;base64,";
 
+/** What an AI is given of a picture: the small copy, when the picture itself is larger. */
+export function forAi({ format, data, width, height, forAi: small }: Picture): Picture {
+  return { format, data, width, height, ...small };
+}
+
 export interface PictureParts {
   /** Is a remark still open, or held by a draft that is not sent or dismissed yet? */
   isNeeded(remarkId: string): boolean;
@@ -37,8 +42,8 @@ export class Pictures {
   /** The surface painted over sensitive fields before it sent this. A store that is full keeps the remark (SPD-3.b). */
   async keep(thread: Thread, evidence: PictureEvidence): Promise<void> {
     const { guard, ports, talk } = this.#shared;
-    const { format, data, width, height, thumbnail } = evidence;
-    const picture: Picture = { format, data, width, height };
+    const { format, data, width, height, thumbnail, forAi } = evidence;
+    const picture: Picture = { format, data, width, height, ...(forAi && { forAi }) };
     if (thread.stage === "queued") thread.fresh = picture;
     const late: Result<string> = { ok: false, problem: SAYS.picture.late };
     const keep = () => ports.evidence.keep(thread.id, picture);

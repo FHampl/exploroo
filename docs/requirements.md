@@ -38,6 +38,9 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - a. A draft carries a screenshot, the address, the element, the window size, and the errors since the last remark.
 - b. A console error, an uncaught error and a failed or 4xx/5xx request each appear with message, address and time.
 - c. The screenshot shows the marks and is at most 1,000 px on its long side when sent to an AI.
+- d. The screenshot that is kept and delivered has the screen's own resolution.
+- e. In the panel you can open a draft's screenshot, open it full size and download it. A logged issue keeps this while
+  Exploroo still has the file.
 
 ## Talking and pointing
 

@@ -6,6 +6,7 @@ import { useStore } from "../parts/context.js";
 import { OutsideLink } from "../parts/outside-link.js";
 import { safeLink, visible } from "../safe.js";
 import { WORDS } from "../words.js";
+import { Pictures } from "./pictures.js";
 
 const SHOWN = 3;
 const { logged } = WORDS;
@@ -32,12 +33,28 @@ function Way({ draft, link }: { draft: Draft; link: string }) {
   );
 }
 
-/** What became of the pictures. A tracker that takes only text leaves them to the person. */
-function Handed({ draft: { id, pictures, picturesIn, text } }: { draft: Draft }) {
+/** A file or a report of this computer has its pictures beside it. */
+const isLocal = (link: string | undefined) => link !== undefined && !safeLink(link) && LOCAL.test(link);
+
+/**
+ * What became of the pictures. They can be looked at here while Exploroo still has the file. A tracker that takes only
+ * text leaves them to the person.
+ */
+function Handed({ draft }: { draft: Draft }) {
+  const { id, pictures, picturesIn, text, link } = draft;
   const store = useStore();
-  if (!picturesIn) return <p class="note">{logged.handedOver}</p>;
+  if (!picturesIn) {
+    if (!isLocal(link) || pictures.length === 0) return <p class="note">{logged.handedOver}</p>;
+    return (
+      <>
+        <Pictures draft={draft} />
+        <p class="note">{logged.beside(pictures.length)}</p>
+      </>
+    );
+  }
   return (
     <>
+      <Pictures draft={draft} />
       <button
         type="button"
         class="link"

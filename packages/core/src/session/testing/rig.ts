@@ -11,6 +11,7 @@ import {
 } from "@exploroo/protocol";
 import { plainFingerprint } from "../../delivery/testing/sample-draft.js";
 import { PolicyGate } from "../../policy/gate.js";
+import type { PictureFile } from "../../ports.js";
 import { SettingsBook } from "../../settings/book.js";
 import { createEngine, type Engine } from "../engine.js";
 import type { EnginePorts } from "../ports.js";
@@ -49,6 +50,8 @@ export class Rig extends Seen {
   /** Files the person asked to see. */
   readonly opened: string[] = [];
   readonly leftPictures = new MemoryLeftPictures();
+  /** Pictures that lie beside a file, by the file and where its text looks for them. */
+  readonly placed = new Map<string, PictureFile>();
   readonly plugins = new FakePlugins();
   readonly health = new FakeHealth();
   readonly log = new FakeLog();
@@ -129,6 +132,7 @@ export class Rig extends Seen {
         this.opened.push(path);
         return { ok: true, value: undefined };
       },
+      placedPicture: async (file, path) => this.placed.get(`${file} ${path}`),
       plugins: this.plugins,
       probes: this.health,
       deliveredBefore: this.#alive(delivered.before),

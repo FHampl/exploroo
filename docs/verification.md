@@ -196,6 +196,18 @@ had changed. It no longer does.
 |---|---|
 | SPD-3.e SPD-3.a | Claude Code drafted an issue with a picture for a stand-in tracker that takes only text. After the approval the picture was in its folder and nowhere else, and the button opened that folder in a Finder window on a Mac. The Windows and Linux openers never ran. `left-pictures.test.ts` covers the week and the cap |
 
+## Sharp pictures that you can open
+
+26 December 2026. See decision 15. Chromium on a Mac, the real extension and hub, a scripted AI.
+
+| Criteria | Shown by |
+|---|---|
+| CTX-3.d CTX-3.c | A window at twice the pixel density: before the change the kept picture was 1,000 px wide for a page of 2,828. Now it is 2,828 in the store and beside the issue file, and the AI's copy is 1,000. A 3,428 by 2,210 page that is half photograph took about 0.2 s to encode, about 10 MB of the 200 MB cap |
+| CTX-3.e | In the side panel a press showed the picture, **Download** saved it at full width, **Open full size** opened it in a tab, and it still opened after the issue was logged to a file. Looked at in 320 px and 400 px, opened by keyboard. `pictures.spec.ts` |
+
+A logged issue of a tracker was not opened this way in the browser, only in `engine.evidence.test.ts`. No real AI, no
+real tracker and no Windows were used.
+
 ## Three faults from a first install
 
 25 December 2026. Found while a fresh install was filmed. Chromium, the old and the new version side by side.
@@ -222,6 +234,8 @@ So `offscreen`, which only a session needs, is asked for with the first site, an
 | Listening in a noisy room, or with other people talking | What is heard is sent. Pauses are found by the words stopping, and a pause of 2 seconds inside one thought splits it |
 | A deployed app | Only a local demo app was used |
 | Two faults seen once and never again | An allowed page gave no picture right after a session started (then 50 of 50). One of about 400 talk presses never reached "listening". The tests now name the reason |
+| A worker test that fails now and then | `recovery.spec.ts`, "a lost one is told apart": 3 of 20 without the change of 26 December, 1 of 20 with it |
+| A white blink when switching between tabs, with the panel open | Reported on 26 December. Not seen in headless or headed Chromium: 72 captured frames of pages and panel showed none. A blink drawn by the browser's window would not be in them |
 | A panel test that failed once | On a busy computer the newest answer did not scroll into view (then 15 of 15, with and without the change of that day) |
 | The checks on GitHub | They pass on macOS and Windows when started by hand. There has been no pull request yet |
 | A program that already runs as you | It can use the relay like the browser does. See the limits in `architecture.md` |

@@ -1,4 +1,5 @@
 /** Pictures: taken with the remark, given to the AI when they come soon, kept only as long as a draft needs them. */
+import type { NeedMessage } from "@exploroo/protocol";
 import { expect, test } from "vitest";
 import { SCRIPTS } from "./testing/fake-ai.js";
 import { ALL, pictureFor, Rig } from "./testing/rig.js";
@@ -176,4 +177,82 @@ test("[SPD-3.e] a folder that cannot be written is told, the issue is still logg
   expect(rig.said).toContain("its pictures could not be put in a folder for you. The disk is full.");
   await rig.decide({ action: "show-pictures", draftId: draft.id });
   expect(rig.leftPictures.shown).toEqual([]);
+});
+
+const sharp = (need: NeedMessage) =>
+  pictureFor(need, {
+    data: "BBBB".repeat(300_000),
+    width: 2000,
+    height: 1200,
+    forAi: { data: "AAAA".repeat(100), width: 1000, height: 600 },
+  });
+
+const withSharpPicture = async () => {
+  const rig = new Rig();
+  rig.disk.evidence.capBytes = 5_000_000;
+  rig.eye = (need) => (need.kind === "picture" ? sharp(need) : undefined);
+  await rig.on(ALL);
+  await rig.type("the total is wrong");
+  const [draft] = rig.desk;
+  const [picture] = draft?.pictures ?? [];
+  if (!draft || !picture) throw new Error("no draft or no picture");
+  return { rig, draft, picture };
+};
+
+/** What the panel puts together from the pieces it got. */
+const seen = (rig: Rig) => {
+  const parts = rig.of("picture");
+  return {
+    data: parts.map(({ data }) => data).join(""),
+    ends: parts.map(({ isLast }) => isLast),
+    missing: parts.at(-1)?.missing,
+  };
+};
+
+test("[CTX-3.c] [CTX-3.d] the picture is kept as it was taken, and the AI gets the small copy", async () => {
+  const { rig, draft, picture } = await withSharpPicture();
+  expect(picture).toMatchObject({ width: 2000, height: 1200 });
+  expect(rig.ai.prompts[0]?.picture).toMatchObject({ width: 1000, data: "AAAA".repeat(100) });
+  await rig.approve(draft);
+  expect([...rig.leftPictures.folders.values()]).toMatchObject([[{ width: 2000 }]]);
+});
+
+test("[CTX-3.e] a waiting draft's picture comes in pieces that each fit a message", async () => {
+  const { rig, draft, picture } = await withSharpPicture();
+  await rig.decide({ action: "see-picture", draftId: draft.id, pictureId: picture.id });
+  expect(seen(rig)).toEqual({ data: "BBBB".repeat(300_000), ends: [false, false, true], missing: undefined });
+});
+
+test("[CTX-3.e] [SPD-3.a] a logged issue shows its picture from the folder to upload, until that is gone", async () => {
+  const { rig, draft, picture } = await withSharpPicture();
+  await rig.approve(draft);
+  await rig.decide({ action: "see-picture", draftId: draft.id, pictureId: picture.id });
+  expect(seen(rig).data).toBe("BBBB".repeat(300_000));
+  rig.leftPictures.folders.clear();
+  await rig.decide({ action: "see-picture", draftId: draft.id, pictureId: picture.id });
+  expect(rig.of("picture").at(-1)).toMatchObject({ isLast: true, data: "" });
+  expect(seen(rig).missing).toContain("gone");
+});
+
+test("[CTX-3.e] a draft logged to a file shows the picture that lies beside it", async () => {
+  const rig = new Rig();
+  rig.eye = (need) => (need.kind === "picture" ? pictureFor(need) : undefined);
+  await rig.on(ALL);
+  await rig.decide({ action: "change", changes: [{ path: ["destination"], value: "notes" }] });
+  await rig.type("the total is wrong");
+  const [draft] = rig.desk;
+  const [picture] = draft?.pictures ?? [];
+  if (!draft || !picture) throw new Error("no draft or no picture");
+  const link = "/home/notes/issues.md";
+  rig.couriers.outcomes = [{ status: "done", link, says: "Added." }];
+  await rig.approve(draft);
+  rig.placed.set(`${link} exploroo-pictures/${picture.id}.png`, { format: "image/png", data: "CCCC" });
+  await rig.decide({ action: "see-picture", draftId: draft.id, pictureId: picture.id });
+  expect(seen(rig)).toEqual({ data: "CCCC", ends: [true], missing: undefined });
+});
+
+test("[CTX-3.e] a picture that no draft holds is not shown", async () => {
+  const { rig, draft } = await withSharpPicture();
+  await rig.decide({ action: "see-picture", draftId: draft.id, pictureId: "made-up" });
+  expect(seen(rig)).toMatchObject({ data: "", missing: expect.stringContaining("gone") });
 });

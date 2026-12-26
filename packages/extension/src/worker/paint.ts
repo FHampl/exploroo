@@ -19,14 +19,24 @@ export interface Shot {
   masked: number;
 }
 
-export interface Cut {
+interface Sized {
   data: string;
   width: number;
   height: number;
+}
+
+export interface Cut extends Sized {
+  format: "image/png" | "image/jpeg";
+  /** The copy for an AI, when the picture is longer than the AI may get. */
+  forAi?: Sized;
   thumbnail?: string;
 }
 
 const PNG = "image/png";
+const JPEG = "image/jpeg";
+/** A PNG past this would not fit into one message to the hub, so a JPEG with the same dots goes. */
+const MOST_PNG = 12_000_000;
+const JPEG_QUALITY = 0.92;
 const PACKED = "image/webp";
 const THUMBNAIL = { longSide: 360, longest: 60_000, qualities: [0.75, 0.5, 0.3, 0.1] };
 const PIECE = 0x8000;
@@ -150,12 +160,33 @@ export async function pack({ picture }: Shot): Promise<string> {
 
 export const unpack = (packed: string): Blob => new Blob([bytesOf(packed)], { type: PACKED });
 
-/** The part around the marks. Without any the whole window. */
+async function encode(canvas: OffscreenCanvas, format: Cut["format"]) {
+  const blob = await canvas.convertToBlob({ type: format, quality: JPEG_QUALITY });
+  return { bytes: blob.size, data: await base64Of(blob) };
+}
+
+/** As a PNG, unless that is too large to send. */
+async function asSent(canvas: OffscreenCanvas): Promise<{ format: Cut["format"]; data: string }> {
+  const png = await encode(canvas, PNG);
+  if (png.bytes <= MOST_PNG) return { format: PNG, data: png.data };
+  return { format: JPEG, data: (await encode(canvas, JPEG)).data };
+}
+
+async function shrunk(whole: OffscreenCanvas, size: Omit<Sized, "data">, format: Cut["format"]) {
+  const small = new OffscreenCanvas(size.width, size.height);
+  pen(small).drawImage(whole, 0, 0, size.width, size.height);
+  return { ...size, data: (await encode(small, format)).data };
+}
+
+/**
+ * The part around the marks, without any the whole window, with every dot the screen had. An AI's copy is at most
+ * `longSide` long.
+ */
 export async function cut(shot: Shot, boxes: readonly Box[], longSide: number): Promise<Cut> {
   const whole = await createImageBitmap(shot.picture);
   const crop = cropAround(boxes, shot.view);
   const scale = whole.width / shot.view.width;
-  const { width, height } = sizeFor(crop, scale, longSide);
+  const { width, height } = sizeFor(crop, scale, Number.POSITIVE_INFINITY);
   const canvas = new OffscreenCanvas(width, height);
   const [x, y, w, h] = [crop.x, crop.y, crop.width, crop.height].map((side) => side * scale) as [
     number,
@@ -165,7 +196,9 @@ export async function cut(shot: Shot, boxes: readonly Box[], longSide: number): 
   ];
   pen(canvas).drawImage(whole, x, y, w, h, 0, 0, width, height);
   whole.close();
-  const data = await base64Of(await canvas.convertToBlob({ type: PNG }));
+  const sent = await asSent(canvas);
+  const small = sizeFor(crop, scale, longSide);
+  const forAi = small.width < width ? await shrunk(canvas, small, sent.format) : undefined;
   const thumbnail = await thumbnailOf(canvas);
-  return { data, width, height, ...(thumbnail ? { thumbnail } : {}) };
+  return { ...sent, width, height, ...(forAi && { forAi }), ...(thumbnail ? { thumbnail } : {}) };
 }

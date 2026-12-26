@@ -20,6 +20,7 @@ import type {
   Clock,
   ConnectorCall,
   Picture,
+  PictureFile,
   PluginCall,
   Result,
   Speaker,
@@ -55,6 +56,8 @@ export interface EvidenceStore {
 export interface LeftPictures {
   /** Gives the folder made for this issue. */
   leave(title: string, pictures: readonly Picture[]): Promise<Result<string>>;
+  /** One picture of such a folder, counted from 0. */
+  read(folder: string, at: number): Promise<PictureFile | undefined>;
   /** Shows such a folder in the system's own window. */
   show(folder: string): Promise<Result<undefined>>;
   /** Removes what is older than they are kept. */
@@ -206,6 +209,8 @@ export interface EnginePorts {
   connectors: AgentConnectors;
   /** Shows a file an issue went to, in the person's text editor. */
   openFile(path: string): Promise<Result<undefined>>;
+  /** A picture that was placed beside such a file. `path` is where the file's text looks for it. */
+  placedPicture(file: string, path: string): Promise<PictureFile | undefined>;
   plugins: PluginHolder;
   probes: HealthProbes;
   /** Has an issue gone to this destination before? The key changes with the destination's tool and mapping. */

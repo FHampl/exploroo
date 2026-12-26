@@ -2,6 +2,7 @@
 import type { AiPrompt, Picture } from "../ports.js";
 import type { AiRunner } from "./ai-runner.js";
 import { type Ending, readReply, type Watched, watchTurn } from "./ai-stream.js";
+import { forAi } from "./pictures.js";
 import type { Job, Ran } from "./prompt-queue.js";
 import type { Shared } from "./shared.js";
 import type { Voice } from "./speak.js";
@@ -123,11 +124,12 @@ export class Turns {
   }
 
   async #pictureOf(thread: Thread): Promise<Picture | undefined> {
-    if (thread.fresh) return thread.fresh;
+    if (thread.fresh) return forAi(thread.fresh);
     const last = thread.pictures.at(-1);
     if (!last) return undefined;
     const read = () => this.#parts.readPicture(last.id);
-    return this.#shared.guard.within("evidence.read", PICTURE_WITHIN_MS, read, undefined);
+    const kept = await this.#shared.guard.within("evidence.read", PICTURE_WITHIN_MS, read, undefined);
+    return kept && forAi(kept);
   }
 
   /** The AI's words, shown as they come and said aloud for a spoken remark. Never anything a tool said. */

@@ -1,5 +1,5 @@
 /** What most tests start from: a shop, a settings file, a disk that survives a restart, and a picture. */
-import type { Abilities, FromSurface } from "@exploroo/protocol";
+import type { Abilities, EvidenceMessage, FromSurface } from "@exploroo/protocol";
 import type { JsonObject } from "../../policy/same-json.js";
 import { MemoryDelivered, MemoryDrafts, MemoryEvidence, MemoryRemarks } from "./stores.js";
 
@@ -46,7 +46,10 @@ export class Disk {
 }
 
 /** A picture as a surface sends it for a `need`: masked there, with a small one for the panel. */
-export function pictureFor(need: { id: string }, data = "AAAA".repeat(100)): FromSurface {
+export function pictureFor(
+  need: { id: string },
+  more: Partial<Extract<EvidenceMessage, { kind: "picture" }>> = {},
+): FromSurface {
   const thumbnail = "data:image/jpeg;base64,AAAA";
   const size = { width: 1000, height: 600 };
   return {
@@ -54,9 +57,10 @@ export function pictureFor(need: { id: string }, data = "AAAA".repeat(100)): Fro
     kind: "picture",
     needId: need.id,
     format: "image/png",
-    data,
+    data: "AAAA".repeat(100),
     ...size,
     thumbnail,
     masked: 1,
+    ...more,
   };
 }

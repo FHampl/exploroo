@@ -4,6 +4,7 @@ import { batch, computed, signal } from "@preact/signals";
 import { type LateChanges, noteChange } from "./late-change.js";
 import type { AnswerTo, Capture, HubLink, LinkStatus, PageInfo, PageReach, PanelHost } from "./link.js";
 import { EMPTY, type Model, receive } from "./model.js";
+import { heard, lookAt, type Viewed } from "./picture.js";
 import { newsOf, openDrafts } from "./reading.js";
 import { WORDS } from "./words.js";
 
@@ -52,6 +53,7 @@ function createSignals() {
     seenPrints: signal<ReadonlySet<string>>(new Set()),
     changedFrom: signal<ReadonlyMap<string, Draft>>(new Map()),
     held: signal<ReadonlySet<string>>(new Set()),
+    viewed: signal<Viewed | undefined>(undefined),
     typed: signal(""),
     /** Set when the person said the typed remark is a new one, not about the selected draft. */
     isNewRemark: signal(false),
@@ -102,6 +104,7 @@ function openFirstDraft(signals: Signals, before: Model, message: FromHub): void
 }
 
 function forgetSession(signals: Signals): void {
+  lookAt(signals.viewed, undefined);
   signals.typed.value = "";
   signals.notice.value = "";
   signals.isNewRemark.value = false;
@@ -117,6 +120,7 @@ function settle({ busy, unanswered }: Pick<Signals, "busy" | "unanswered">, mess
     unanswered.value = without(unanswered.value, TRACKERS);
   }
   if (message.type === "draft") busy.value = without(busy.value, message.draft.id);
+  if (message.type === "picture" && message.isLast) busy.value = without(busy.value, message.pictureId);
   if (message.type === "ask") busy.value = without(busy.value, message.id);
   if (message.type === "reply") {
     const settled = without(busy.value, message.id);
@@ -130,6 +134,7 @@ function onMessage(signals: Signals & LateChanges, message: FromHub): void {
     const after = receive(before, message);
     signals.model.value = after;
     settle(signals, message);
+    heard(signals.viewed, before.drafts, message);
     noteChange(signals, before.drafts, message);
     openFirstDraft(signals, before, message);
     const hasStopped =
@@ -211,6 +216,7 @@ export function createStore(link: HubLink, host: PanelHost): Store {
     }),
   ];
   store.dispose = () => {
+    lookAt(signals.viewed, undefined);
     for (const stop of stops) stop();
   };
   return store;

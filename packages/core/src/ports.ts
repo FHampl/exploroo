@@ -21,11 +21,16 @@ export interface ToolAnswer {
 
 export interface Picture {
   format: "image/png" | "image/jpeg";
-  /** Base64. */
+  /** Base64, at the screen's own resolution. */
   data: string;
   width: number;
   height: number;
+  /** The copy for an AI, when `data` is larger than it may get (CTX-3.c). */
+  forAi?: { data: string; width: number; height: number } | undefined;
 }
+
+/** The bytes of a stored picture, as a file has them. */
+export type PictureFile = Pick<Picture, "format" | "data">;
 
 /** The nine tools, as an adapter calls them. Input is checked here, not in the adapter. */
 export interface ToolHost {

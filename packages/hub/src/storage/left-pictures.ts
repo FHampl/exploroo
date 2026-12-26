@@ -1,6 +1,6 @@
 /** The folder where pictures wait to be uploaded by hand. They go after a week, and there are never more than the cap. */
 import { join } from "node:path";
-import { inTurn, type LeftPictures, type Picture, type Result } from "@exploroo/core";
+import { inTurn, type LeftPictures, type Picture, type PictureFile, type Result } from "@exploroo/core";
 import {
   folderSize,
   isInside,
@@ -8,6 +8,7 @@ import {
   makePrivateFolder,
   openFolder,
   Refusal,
+  readLimited,
   realPlace,
   remove,
   removeIfEmpty,
@@ -20,6 +21,11 @@ const DAY_MS = 86_400_000;
 /** `2026-12-25 174205 The total is wrong`. Only what is named like this is ever deleted. */
 const FOLDER = /^(\d{4})-(\d\d)-(\d\d) (\d\d)(\d\d)(\d\d) /;
 const PICTURE = /^picture-\d{1,2}\.(png|jpg)$/;
+const KINDS = [
+  ["png", "image/png"],
+  ["jpg", "image/jpeg"],
+] as const;
+const MOST_READ = 20_000_000;
 
 const two = (value: number) => String(value).padStart(2, "0");
 
@@ -72,7 +78,18 @@ export function createLeftPictures(folder: string, capBytes: () => number, now =
     for (const file of files) await writeNew(join(folder, name, file.name), file.bytes);
     return { ok: true, value: join(folder, name) };
   };
+  /** Only from a folder of ours, and only a file named as we name them. */
+  const read = async (path: string, at: number): Promise<PictureFile | undefined> => {
+    const place = await realPlace(path);
+    if (!isInside(await realPlace(folder), place)) return undefined;
+    for (const [kind, format] of KINDS) {
+      const bytes = await readLimited(join(place, `picture-${at + 1}.${kind}`), MOST_READ);
+      if (bytes) return { format, data: bytes.toString("base64") };
+    }
+    return undefined;
+  };
   return {
+    read: (path, at) => read(path, at).catch(() => undefined),
     leave: (title, pictures) =>
       next(() => leave(title, pictures)).catch((error) =>
         toProblem(error, "Putting the pictures in a folder"),

@@ -1,7 +1,7 @@
 /** Where a file destination may write: inside the project folder, or at a full path the person set. */
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
-import type { Picture } from "@exploroo/core";
+import type { Picture, PictureFile } from "@exploroo/core";
 import {
   isPlainName,
   makeFolder,
@@ -48,4 +48,11 @@ export async function placePictures(
     await writeNew(place, bytes, { private: false });
     placed.push(place);
   }
+}
+
+/** A picture that lies beside a file, where `placePictures` put it. */
+export async function placedPicture(file: string, path: string): Promise<PictureFile | undefined> {
+  const bytes = await readLimited(await pathInside(dirname(file), path), MAX_PICTURE);
+  const format = path.endsWith(".png") ? "image/png" : "image/jpeg";
+  return bytes && { format, data: bytes.toString("base64") };
 }

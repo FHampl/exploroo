@@ -76,13 +76,50 @@
   gap: 8px;
 }
 
-.pictures img,
-.picture-blank {
-  width: 54px;
-  height: 36px;
+.picture {
+  display: flex;
+  min-height: var(--target);
+  padding: 0;
   border: 1px solid var(--rule);
   background: var(--blank);
+}
+
+.picture[aria-expanded="true"] {
+  border-color: var(--blue-ink);
+}
+
+.picture img,
+.picture-blank {
+  width: 66px;
+  height: 44px;
   object-fit: cover;
+}
+
+.shown-picture {
+  margin: 8px 0;
+}
+
+/* Beside its term it would be too small to see anything, so it takes the whole width of the card. */
+.facts .shown-picture {
+  margin-left: calc(-1 * (var(--term-width) + 12px));
+}
+
+.shown-picture img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--rule);
+}
+
+.shown-picture figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+.shown-picture figcaption a {
+  align-content: center;
+  margin: 0;
+  padding: 0;
 }
 
 .attached {

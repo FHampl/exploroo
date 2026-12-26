@@ -39,7 +39,7 @@ Eleven parts, each with one job and one thing it must never do. The first three 
 | Speech | Turns speech into text and replies into speech | The surface or the hub, always on the device | Send audio off the device |
 | Plug-ins | Add tools, and destinations that no connector covers | Their own processes, as MCP servers | Run inside the hub |
 
-A surface and the hub speak one protocol of thirteen message kinds. Every message is checked against its schema on arrival, in both directions.
+A surface and the hub speak one protocol of fourteen message kinds. Every message is checked against its schema on arrival, in both directions.
 
 | Direction | Message | Carries |
 |---|---|---|
@@ -54,6 +54,7 @@ A surface and the hub speak one protocol of thirteen message kinds. Every messag
 | Hub to surface | `draft` | A draft to review, and later its link |
 | Hub to surface | `ask` | A question for you, or a guarded change to approve |
 | Hub to surface | `need` | A request for a picture, the page outline or one mark in detail ([decision 2](decisions/0002-the-hub-can-ask-the-surface.md)) |
+| Hub to surface | `picture` | A piece of a picture you asked to see ([decision 15](decisions/0015-the-hub-shows-a-picture-in-pieces.md)) |
 
 ## One remark, end to end
 
@@ -219,7 +220,7 @@ Twelve budgets define fast and small. They are targets to validate in the spikes
 
 Two mechanisms carry the responsiveness. Capture never waits for the AI: the mark, the transcript and the screenshot are taken locally at the moment you act. The AI works through a queue, so a slow reply delays a draft and never your next remark.
 The only thing written to disk during a session is the pending journal. It holds the remarks that are not delivered yet, with their evidence, so a crash or a closed browser loses nothing. It empties as issues are delivered or dismissed.
-Chrome caps a message from the hub to the extension at 1 MB and allows 64 MiB the other way (native messaging). Large items such as screenshots therefore flow only from the surface to the hub. Speech packs are listed in settings with their size and can be removed there.
+Chrome caps a message from the hub to the extension at 1 MB and allows 64 MiB the other way (native messaging). Large items such as screenshots therefore flow from the surface to the hub, and come back only in pieces, when you ask to see one. Speech packs are listed in settings with their size and can be removed there.
 
 ## From browser to desktop
 A desktop app can be built with anything. One later surface works with any window on macOS and Windows, and it reuses the whole hub and the panel. It adds only its own way of seeing and pointing.

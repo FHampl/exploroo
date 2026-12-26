@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { findLink } from "./find-link.js";
-import { createReport, deliverToFile } from "./index.js";
+import { createReport, deliverToFile, placedPicture } from "./index.js";
 
 const posix = process.platform !== "win32";
 let folder: string;
@@ -90,4 +90,13 @@ test.each([
   [{ url: "https://user:pass@t.example/" }, [], undefined],
 ])("the link in %j %j is %s", (structured, texts, link) => {
   expect(findLink(structured, texts, { body: "seen on http://localhost/a" })).toBe(link);
+});
+
+test("[CTX-3.e] a picture beside the file is read back, and no path leads out of its folder", async () => {
+  await deliverToFile({ path: "issues.md", folder, text: "## One", pictures: [picture("one.png")] });
+  const file = join(folder, "issues.md");
+  const data = Buffer.from("one.png").toString("base64");
+  expect(await placedPicture(file, "pictures/one.png")).toEqual({ format: "image/png", data });
+  expect(await placedPicture(file, "pictures/two.png")).toBeUndefined();
+  await expect(placedPicture(file, "../outside.png")).rejects.toThrow();
 });

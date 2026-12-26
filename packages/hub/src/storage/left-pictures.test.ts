@@ -78,3 +78,15 @@ test("[SPD-3.e] [SPD-3.b] the oldest make room under the cap, and only a folder 
   expect(await left.show(base)).toMatchObject({ ok: false });
   expect(await left.show(join(folder, ".."))).toMatchObject({ ok: false });
 });
+
+test("[CTX-3.e] one picture of a folder is read back, and only from a folder of ours", async () => {
+  const left = store();
+  const made = await left.leave("Old", [picture(10), picture(20, "image/jpeg")]);
+  if (!made.ok) throw new Error("not left");
+  const { format, data } = picture(20, "image/jpeg");
+  expect(await left.read(made.value, 1)).toEqual({ format, data });
+  expect(await left.read(made.value, 2)).toBeUndefined();
+  await writeFile(join(base, "picture-1.png"), "not ours");
+  expect(await left.read(base, 0)).toBeUndefined();
+  expect(await left.read(join(folder, "gone"), 0)).toBeUndefined();
+});

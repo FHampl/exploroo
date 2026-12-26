@@ -38,6 +38,10 @@ export const DRAFT_WORDS = {
     pictures: (amount: number) => count(amount, "picture"),
     trouble: (kind: Trouble["kind"], amount: number) => count(amount, ...TROUBLE[kind]),
     picture: (at: number, of: number) => `Picture ${at} of ${of}, as it was when you spoke`,
+    fetching: "Getting the picture",
+    noPicture: "No answer came. Press the picture again.",
+    fullSize: "Open full size",
+    download: "Download",
     everything: "Page, elements and errors",
     everythingAndText: "Everything, with what will be sent",
     page: "Page",
@@ -129,6 +133,8 @@ export const DRAFT_WORDS = {
     openFile: "Open the file",
     opensFile: (title: string, path: string) => `Open the file: ${title}, in ${path}`,
     handedOver: "Evidence handed over, then deleted from this computer.",
+    beside: (amount: number) =>
+      amount === 1 ? "The picture lies beside the file." : "The pictures lie beside the file.",
     showPictures: (amount: number) => `Open the folder with ${thePictures(amount)}`,
     showsPictures: (amount: number, title: string) => `Open the folder with ${thePictures(amount)}: ${title}`,
     picturesStay: (amount: number) =>

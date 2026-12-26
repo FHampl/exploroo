@@ -44,7 +44,7 @@ function endWaitLater(store: Store, ids: string[], longest: number): void {
 }
 
 /** Sends a decision once. What it touches stays busy until the hub answers or the wait ends, so a second click does nothing. */
-function decide(
+export function decide(
   store: Store,
   choice: { [A in Decision["action"]]: Choice<A> }[Decision["action"]],
   ids: string[],

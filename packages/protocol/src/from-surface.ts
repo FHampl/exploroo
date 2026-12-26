@@ -70,9 +70,12 @@ const evidence = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) 
 export const Evidence = z.discriminatedUnion("kind", [
   evidence("picture", {
     format: z.enum(["image/png", "image/jpeg"]),
+    /** At the screen's own resolution. */
     data: Base64.max(20_000_000),
     width: z.number(),
     height: z.number(),
+    /** The copy for an AI, in the same format. Only when `data` is longer than the need asked for (CTX-3.c). */
+    forAi: z.strictObject({ data: Base64.max(8_000_000), width: z.number(), height: z.number() }).optional(),
     thumbnail: z.string().max(60_000).optional(),
     /** How many sensitive fields were painted over. */
     masked: z.number().int().min(0),
@@ -110,6 +113,8 @@ export const Decision = z.discriminatedUnion("action", [
   decision("open", { draftId: Id }),
   /** Shows the folder with the pictures of a logged draft. The hub knows which one that is. */
   decision("show-pictures", { draftId: Id }),
+  /** Asks for one picture of a draft, to look at it here. Answered with `picture` messages. */
+  decision("see-picture", { draftId: Id, pictureId: Id }),
   /** What the person chose for fields that a tracker refused the issue over. `option` counts from 0 in its list. */
   decision("fill", {
     draftId: Id,

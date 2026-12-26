@@ -4,6 +4,7 @@ import { MarkTag } from "../../design/kind.js";
 import { Fact, Facts } from "../parts/facts.js";
 import { WORDS } from "../words.js";
 import { CallView } from "./call-view.js";
+import { Pictures } from "./pictures.js";
 
 const { draft: say } = WORDS;
 const KINDS: Trouble["kind"][] = ["request", "uncaught", "console"];
@@ -18,20 +19,9 @@ function countsOf({ pictures, trouble }: Draft): string {
 }
 
 export function Evidence({ draft }: { draft: Draft }) {
-  const { pictures } = draft;
   return (
     <div class="evidence">
-      {pictures.length > 0 && (
-        <div class="pictures">
-          {pictures.map((picture, place) =>
-            picture.thumbnail ? (
-              <img key={picture.id} src={picture.thumbnail} alt={say.picture(place + 1, pictures.length)} />
-            ) : (
-              <span key={picture.id} class="picture-blank" />
-            ),
-          )}
-        </div>
-      )}
+      <Pictures draft={draft} />
       <p class="fact">{countsOf(draft)}</p>
     </div>
   );

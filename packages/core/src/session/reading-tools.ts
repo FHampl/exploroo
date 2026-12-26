@@ -5,6 +5,7 @@ import { asData } from "../context/as-data.js";
 import type { SurfaceEye, ToolAnswer } from "../ports.js";
 import type { Journey } from "./journey.js";
 import { safeTarget } from "./mask-intake.js";
+import { forAi } from "./pictures.js";
 import type { Shared } from "./shared.js";
 import { allMarks, surfaceMark, type Thread, wholeRemark } from "./threads.js";
 import { TELLS } from "./words.js";
@@ -78,9 +79,8 @@ export class ReadingTools {
       const reason = evidence.kind === "missing" ? evidence.reason : "no picture came";
       return refuse(asData("No picture could be taken:", reason));
     }
-    const { format, data, width, height } = evidence;
     const what = mark === undefined ? "the visible page" : `mark [${mark}]`;
-    return { ok: true, text: TELLS.pictureOf(what), picture: { format, data, width, height } };
+    return { ok: true, text: TELLS.pictureOf(what), picture: forAi(evidence) };
   }
 
   #context(): ReadContext {

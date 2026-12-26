@@ -2,6 +2,7 @@
 import type { Decision } from "@exploroo/protocol";
 import type { Result } from "../ports.js";
 import type { Parts } from "./assemble.js";
+import { showPicture } from "./shown-pictures.js";
 import { SAYS } from "./words.js";
 
 type Choice<A extends Decision["action"]> = Extract<Decision, { action: A }>;
@@ -25,7 +26,7 @@ export class Decisions {
     const { shared } = this.#parts;
     const isSafe =
       shared.ports.settings.hasGood ||
-      ["dismiss", "forget", "open", "show-pictures", "pass"].includes(decision.action);
+      ["dismiss", "forget", "open", "show-pictures", "see-picture", "pass"].includes(decision.action);
     if (isSafe) shared.guard.run(`decision.${decision.action}`, () => this.#carryOut(decision));
     else this.#noSettings(decision);
   }
@@ -73,6 +74,8 @@ export class Decisions {
         return this.#open(decision);
       case "show-pictures":
         return this.#showPictures(decision);
+      case "see-picture":
+        return showPicture(this.#parts.shared, this.#parts.desk.get(decision.draftId), decision.pictureId);
       case "fill":
         return this.#fill(decision);
       case "test-destination":

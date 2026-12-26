@@ -54,6 +54,7 @@ export function receive(model: Model, message: FromHub): Model {
         : { ...model, asks: model.asks.filter(({ id }) => id !== message.id) };
     case "trackers":
       return { ...model, trackers: message };
+    case "picture":
     case "need":
     case "say":
     case "sound":

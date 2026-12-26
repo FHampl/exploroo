@@ -7,7 +7,7 @@ import type { Spot } from "./memory.js";
 import { askFrame } from "./pages.js";
 import { cut, type Shot } from "./paint.js";
 
-/** The longest side of a picture an AI gets (CTX-3.c). */
+/** The longest side of the copy of a picture that an AI gets (CTX-3.c). */
 const LONGEST = 1000;
 const NO_PICTURE =
   "There is no picture of that remark any more. The page may look different now, so none was taken instead.";
@@ -59,7 +59,6 @@ export class Needs {
       kind: "picture",
       needId: need.id,
       ...(remarkId && { remarkId }),
-      format: "image/png",
       ...picture,
       masked: shot.masked,
     };

@@ -2,6 +2,6 @@
 export * from "./connector.js";
 export * from "./file.js";
 export type { ToolInfo } from "./mcp-call.js";
-export type { PlacedPicture } from "./place.js";
+export { type PlacedPicture, placedPicture } from "./place.js";
 export * from "./report.js";
 export { type SignInRequest, signIn, signInAccount } from "./sign-in.js";
