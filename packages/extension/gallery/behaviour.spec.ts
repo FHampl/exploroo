@@ -216,7 +216,7 @@ test("[SEC-1.a] outside the session's sites talk and point are off, drafts work 
   await expect(page.getByRole("button", { name: "Start listening" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Point" })).toBeDisabled();
   await expect(page.locator("header")).not.toContainText("Inbox");
-  await page.getByRole("button", { name: "Add this site" }).click();
+  await page.getByRole("button", { name: "Allow this site" }).click();
   expect(await callsBy(page)).toEqual(["start"]);
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   expect(await sentBy(page)).toMatchObject([{ action: "approve", drafts: [{ id: "total" }] }]);
@@ -280,4 +280,19 @@ test("[ISS-3.a] a typed remark reads as written, a spoken one as said", async ({
   await expect(page.getByText("You wrote")).toBeVisible();
   await openState(page, "thinking");
   await expect(page.getByText("You said")).toBeVisible();
+});
+
+test("[SEC-1.d] in a long conversation, one press in view brings a page that was opened in another tab into the session", async ({
+  page,
+}) => {
+  await openState(page, "many");
+  await page.evaluate(() => {
+    const here = window.store.page.value;
+    if (here) window.panel.page({ ...here }, "addable");
+  });
+  const allow = page.getByRole("button", { name: "Allow this page" });
+  await expect(allow).toBeInViewport({ ratio: 1 });
+  await expect(allow).toHaveClass(/main/);
+  await allow.click();
+  expect(await callsBy(page)).toEqual(["start"]);
 });

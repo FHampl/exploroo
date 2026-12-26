@@ -13,7 +13,6 @@ import { DiskLine } from "./disk-line.js";
 import { ExchangeView, Thinking } from "./exchange.js";
 import { FirstRemark } from "./first-remark.js";
 import { Logged } from "./logged.js";
-import { Outside } from "./outside.js";
 
 function isUntouched(store: Store, state: StateMessage): boolean {
   const { replies, drafts, asks } = store.model.value;
@@ -86,7 +85,6 @@ export function Conversation({ state }: { state: StateMessage }) {
   const { isBehind, catchUp } = useFollowing(target, newsIn(store, latest, state.drafting));
   return (
     <>
-      {store.isOutside.value && <Outside overview={state.overview} />}
       <Unhealthy state={state} />
       {isUntouched(store, state) && !store.isOutside.value && <FirstRemark />}
       <Before exchanges={isOnDesk ? others : others.slice(0, -1)} />

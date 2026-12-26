@@ -73,11 +73,11 @@ export const SESSION_WORDS = {
   outside: {
     site: "This site is not part of the session",
     tab: "This tab is not part of the session",
-    nothing: "Nothing is captured here, so talking and pointing are off. Your drafts still work.",
+    nothing: "Nothing is captured here, so talking and pointing are off.",
     news: "This tab is not part of the session. Nothing is captured here.",
-    addSite: "Add this site",
-    addTab: "Add this tab",
-    icon: "To add this page, press the Exploroo icon in the browser's toolbar first.",
+    allowSite: "Allow this site",
+    allowPage: "Allow this page",
+    icon: "Press the Exploroo icon in the browser's toolbar. The button to allow this page then appears here.",
     cannot: "A session cannot run on this page. Go back to the app you test.",
     refused:
       "Chrome did not get your permission for this site, so it was not added. Add it again to be asked again.",

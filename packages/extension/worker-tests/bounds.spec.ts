@@ -41,7 +41,7 @@ test("[SEC-1.a][TLK-6.a] a site and a tab are added to the running session, whic
 
   await panel.getByRole("button", { name: "Point", exact: true }).click();
   await app.goto(`${sites.b}/inner.html`);
-  await panel.getByRole("button", { name: "Add this site" }).click();
+  await panel.getByRole("button", { name: "Allow this site" }).click();
   await expect(panel.getByRole("heading", { name: "This site is not part of the session" })).toBeHidden();
   expect(hub.sites).toEqual([sites.a, sites.b]);
   await hasLayer(app);
@@ -69,7 +69,7 @@ test("[SEC-1.a][TLK-6.a] a site and a tab are added to the running session, whic
   await other.locator("#save").click();
   await other.waitForTimeout(400);
   expect(hub.heard.slice(before)).toEqual([]);
-  await panel.getByRole("button", { name: "Add this tab" }).click();
+  await panel.getByRole("button", { name: "Allow this page" }).click();
   await expect(panel.getByRole("heading", { name: "This tab is not part of the session" })).toBeHidden();
   await hasLayer(other);
   await other.locator("#save").click();
@@ -85,7 +85,7 @@ test("[SEC-1.a] a browser page cannot be added, and says so", async ({ started }
   const panel = await startSession(started);
   await app.goto("chrome://version");
   await expect(panel.getByText("A session cannot run on this page")).toBeVisible();
-  await expect(panel.getByRole("button", { name: /^Add this/ })).toBeHidden();
+  await expect(panel.getByRole("button", { name: /^Allow this/ })).toBeHidden();
   await app.goto(`${sites.a}/shop.html`);
   await expect(panel.getByText("A session cannot run on this page")).toBeHidden();
 });

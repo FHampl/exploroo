@@ -8,6 +8,17 @@
   border-top: 1px solid var(--rule);
 }
 
+/* In the bar, because the conversation scrolls to its newest and would take the button out of view. */
+.outside {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.outside .main {
+  margin: 6px 0 4px;
+}
+
 .bar-row {
   display: flex;
   flex-wrap: wrap;

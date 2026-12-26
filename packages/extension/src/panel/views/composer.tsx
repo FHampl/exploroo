@@ -15,6 +15,7 @@ import {
   type Store,
 } from "../store.js";
 import { WORDS } from "../words.js";
+import { Outside } from "./outside.js";
 import { Presence } from "./presence.js";
 import { TalkButton, TalkTimer } from "./talk-button.js";
 
@@ -188,6 +189,7 @@ export function Composer() {
   const note = clickNote(store, isWriting);
   return (
     <footer class="bar">
+      <Outside />
       {store.notice.value && <p role="alert">{store.notice.value}</p>}
       {!isOpen && (
         <>

@@ -208,6 +208,17 @@ had changed. It no longer does.
 A logged issue of a tracker was not opened this way in the browser, only in `engine.evidence.test.ts`. No real AI, no
 real tracker and no Windows were used.
 
+## Allowing a page that was opened in another tab
+
+26 December 2026. Reported by the person: a public page of an allowed site could not be added.
+
+| Criteria | Shown by |
+|---|---|
+| SEC-1.d | The button was there, at the top of a conversation that scrolls to its newest: about 300 px out of view in a long one. It is in the bar beside the talk button now. `another-tab.spec.ts` with the real extension and hub: one press, no question from the browser, and the next remark was about that page. Looked at in 320 px and 400 px |
+
+On a site that was never allowed the browser hides the address, so the toolbar icon comes first and the browser asks. That
+is unchanged, and the person's own site and public page were not opened for this.
+
 ## Three faults from a first install
 
 25 December 2026. Found while a fresh install was filmed. Chromium, the old and the new version side by side.

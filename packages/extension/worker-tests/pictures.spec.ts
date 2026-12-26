@@ -159,7 +159,7 @@ test("[CTX-1.a][CTX-3.a] with two windows, a remark is about the page beside its
   const other = await opened;
   await other.waitForLoadState();
   const beside = await started.openPanel(other);
-  await beside.getByRole("button", { name: "Add this tab" }).click();
+  await beside.getByRole("button", { name: "Allow this page" }).click();
   await expect(beside.getByRole("textbox")).toBeEnabled();
   for (const [index, one] of [
     { panel, page: app, name: "shop.html" },

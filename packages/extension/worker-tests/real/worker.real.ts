@@ -33,8 +33,8 @@ test("[SEC-1.a] a site is added to a session and removed again, and the rest sta
   await expect(tester.card("Seen: Before")).toBeVisible();
 
   await app.goto(demo.billing);
-  await tester.button("Add this site").click();
-  await expect(tester.button("Add this site")).toBeHidden();
+  await tester.button("Allow this site").click();
+  await expect(tester.button("Allow this site")).toBeHidden();
   await expect
     .poll(async () => (await home.settings()).sites)
     .toEqual([
@@ -56,7 +56,7 @@ test("[SEC-1.a] a site is added to a session and removed again, and the rest sta
   await tester.button("Back").click();
   await expect(tester.button("Stop")).toBeVisible();
   await app.goto(demo.billing);
-  await expect(tester.button("Add this site")).toBeVisible();
+  await expect(tester.button("Allow this site")).toBeVisible();
   // The last steps on the shop may still be on their way.
   await app.waitForTimeout(1500);
   const after = await steps(panel);
