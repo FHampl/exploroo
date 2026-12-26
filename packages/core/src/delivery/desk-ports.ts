@@ -43,11 +43,13 @@ export interface DeskOptions {
   beforeCall?(draft: Draft): Promise<void>;
   /**
    * Before "logged" is said: what else the issue left on disk goes, such as its pictures. Gives the folder of those that
-   * the destination does not take.
+   * the destination does not take, and if the issue can be changed from here.
    */
-  beforeLogged?(draft: Draft): Promise<Pick<Draft, "picturesIn"> | undefined>;
+  beforeLogged?(draft: Draft): Promise<Pick<Draft, "picturesIn" | "changing"> | undefined>;
   /** The approval switch of a destination. */
   needsApproval(destinationId: string): boolean;
   /** Called after every change of a draft, for the panel. Must not throw. */
   changed?(draft: Draft): void;
+  /** Called when something about a logged issue is new. Must not throw. */
+  amended?(draft: Draft): void;
 }

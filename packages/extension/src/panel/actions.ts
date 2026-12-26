@@ -29,7 +29,7 @@ type Choice<A extends Decision["action"]> = Omit<Extract<Decision, { action: A }
 /** Long enough for any answer that names the decision. A refusal may come as a reply that does not. */
 const LONGEST_WAIT_MS = 5000;
 /** The AI may have to look at the tracker first. */
-const LOOK_MS = 95_000;
+export const LOOK_MS = 95_000;
 
 function endWaitLater(store: Store, ids: string[], longest: number): void {
   const wait = {};

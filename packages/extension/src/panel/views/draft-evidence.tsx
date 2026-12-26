@@ -9,7 +9,7 @@ import { Pictures } from "./pictures.js";
 const { draft: say } = WORDS;
 const KINDS: Trouble["kind"][] = ["request", "uncaught", "console"];
 
-function countsOf({ pictures, trouble }: Draft): string {
+export function countsOf({ pictures, trouble }: Draft): string {
   const counts = KINDS.map((kind) => ({ kind, amount: trouble.filter((one) => one.kind === kind).length }));
   const found = counts
     .filter(({ amount }) => amount > 0)
@@ -37,15 +37,21 @@ function TroubleLine({ trouble }: { trouble: Trouble }) {
   );
 }
 
-/** The app's own facts and the exact text, for whoever wants to check before approving. */
+function summaryOf(preview: string | undefined, isSent: boolean): string {
+  if (!preview) return say.everything;
+  return isSent ? say.everythingSent : say.everythingAndText;
+}
+
+/** The app's own facts and the exact text, for whoever wants to check before approving, or afterwards. */
 export function Attached({ draft }: { draft: Draft }) {
   // The first issue to a destination shows its text on the card itself.
-  const preview = draft.firstHere ? undefined : draft.preview;
+  const isSent = draft.status === "logged";
+  const preview = draft.firstHere && !isSent ? undefined : draft.preview;
   const marks = draft.words.flatMap((words) => words.marks);
   return (
     <div class="attached">
       <details>
-        <summary>{preview ? say.everythingAndText : say.everything}</summary>
+        <summary>{summaryOf(preview, isSent)}</summary>
         <Facts>
           <Fact term={say.page}>
             {draft.place.title} <span class="fact">{draft.place.address}</span>
@@ -72,8 +78,8 @@ export function Attached({ draft }: { draft: Draft }) {
         </Facts>
         {preview && (
           <>
-            <span class="label">{say.sent}</span>
-            <CallView draft={draft} preview={preview} />
+            <span class="label">{isSent ? say.wasSent : say.sent}</span>
+            <CallView draft={draft} preview={preview} label={isSent ? say.wasPreview : say.preview} />
           </>
         )}
       </details>

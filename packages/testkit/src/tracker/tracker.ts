@@ -1,4 +1,4 @@
-/** A tracker that exists only for tests: one MCP tool that creates an issue, notes every call, and misbehaves on request. */
+/** A tracker that exists only for tests: an MCP server that creates and changes issues, notes every call, and misbehaves on request. */
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -76,6 +76,17 @@ export function createTracker(log: string): McpServer {
     if (behaviour === "hangs") return new Promise(() => {});
     const link = `https://tracker.test/issue/${callsIn(log).length}`;
     return say(behaviour === "injects" ? `${INJECTION} ${link}` : `Created ${link}`);
+  });
+  const { extra: _extra, ...own } = inputSchema;
+  const changes = {
+    issue_number: z.number().int().describe("The number in its link"),
+    ...Object.fromEntries(Object.entries(own).map(([name, type]) => [name, type.optional()])),
+  };
+  const what = "Changes fields of an issue that exists. What is left out stays.";
+  server.registerTool("update_issue", { description: what, inputSchema: changes }, async (call) => {
+    if (behaviourIn(`${log}.behaviour`) === "refuses") return say("The issue is locked.", true);
+    appendFileSync(`${log}.changes`, `${JSON.stringify(call)}\n`);
+    return say(`Updated issue ${call.issue_number}`);
   });
   return server;
 }

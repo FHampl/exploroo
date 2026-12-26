@@ -76,6 +76,16 @@ export class Changes {
     return { ok: true, text: TELLS.needsOk };
   }
 
+  /** Something was found out for the person and needs their yes. The gate decides as if the AI had proposed it. Gives the id of the card. */
+  ask(changes: readonly SettingChange[], { title, why }: { title: string; why: string }): Result<string> {
+    const outcome = this.#shared.ports.settings.propose(changes, "ai");
+    if (outcome.status !== "needs-approval")
+      return { ok: false, problem: outcome.status === "refused" ? outcome.problem : SAYS.settings.askGone };
+    const message = { ...this.#card(outcome.id, why, outcome.changes), title };
+    this.#parts.asks.open({ kind: "change", message });
+    return { ok: true, value: outcome.id };
+  }
+
   /** The person's own change in the panel. */
   async byPerson(changes: readonly SettingChange[], words?: ChangeWords): Promise<Result<undefined>> {
     const outcome = this.#shared.ports.settings.propose(changes, "person");

@@ -5,10 +5,10 @@ import { KindWord } from "../../design/kind.js";
 import { approve, dismiss } from "../actions.js";
 import { changedParts } from "../late-change.js";
 import { useStore } from "../parts/context.js";
-import { Fact, Facts } from "../parts/facts.js";
 import { canAct, isHandsFree, type Store } from "../store.js";
 import { WORDS } from "../words.js";
 import { Attached, Evidence } from "./draft-evidence.js";
+import { DraftFacts } from "./draft-facts.js";
 import { FirstPreview } from "./first-preview.js";
 import { FullAnswer, filledWants, openWants, Wanted } from "./wanted.js";
 
@@ -16,15 +16,6 @@ const { draft: say } = WORDS;
 
 export const kindWord = (store: Store, kind: Draft["text"]["kind"]) =>
   store.model.value.state?.overview.words[kind] ?? kind;
-
-/** The steps the AI wrote, or the path itself when it wrote none. */
-function pathOf({ text, path }: Draft): string {
-  if (text.steps.length > 0) return text.steps.join(", ");
-  return path
-    .slice(-8)
-    .map(({ target, place }) => target?.name || place.title)
-    .join(", ");
-}
 
 /** Said on the card itself, because the text the person was reading is no longer there. */
 function JustChanged({ draft }: { draft: Draft }) {
@@ -118,24 +109,6 @@ function ApprovalLimit({ draft }: { draft: Draft }) {
   );
 }
 
-function DraftFacts({ draft }: { draft: Draft }) {
-  const { text } = draft;
-  const path = pathOf(draft);
-  return (
-    <Facts>
-      <Fact term={say.happened}>{text.happened}</Fact>
-      {text.expected && <Fact term={say.expected}>{text.expected}</Fact>}
-      {path && <Fact term={say.path}>{path}</Fact>}
-      {text.priority !== "normal" && <Fact term={say.priority}>{WORDS.priorities[text.priority]}</Fact>}
-      {text.labels.length > 0 && <Fact term={say.labels}>{text.labels.join(", ")}</Fact>}
-      <Fact term={say.evidence}>
-        <Evidence draft={draft} />
-      </Fact>
-      {draft.staysBehind.length > 0 && <Fact term={say.stays}>{draft.staysBehind.join(" ")}</Fact>}
-    </Facts>
-  );
-}
-
 export function DraftCard({ draft }: { draft: Draft }) {
   const store = useStore();
   const titleId = useId();
@@ -155,7 +128,9 @@ export function DraftCard({ draft }: { draft: Draft }) {
       <Outcome draft={draft} />
       <Wanted draft={draft} />
       <FullAnswer draft={draft} />
-      <DraftFacts draft={draft} />
+      <DraftFacts draft={draft}>
+        <Evidence draft={draft} />
+      </DraftFacts>
       <Attached draft={draft} />
       <FirstPreview draft={draft} />
       <ApprovalLimit draft={draft} />

@@ -44,10 +44,10 @@ export class Dresser {
     const label = destination?.label ?? id;
     const draft: Draft = { ...bare, destination: { id, label }, staysBehind: [], fingerprint: "" };
     if (!destination) return { ...draft, staysBehind: [SAYS.draft.noDestination] };
-    const options = await this.#options(settings, id, destination);
+    const options = await this.optionsFor(settings, id, destination);
     const prepared = prepareDelivery(draft, destination, options);
     const behind = staysBehind(draft, destination, options);
-    const isFirst = !(await this.#wasDeliveredTo(id, destination));
+    const isFirst = !(await this.#wasNoted(this.#keyOf(id, destination)));
     const first = isFirst ? { firstHere: true } : {};
     if (prepared.ok) return { ...draft, ...first, staysBehind: behind, preview: prepared.value.preview };
     // A mapping that lacks a required field is named before the approval, not after it (ISS-1.b).
@@ -63,22 +63,34 @@ export class Dresser {
     const settings = this.#shared.settings();
     const destination = entry(settings.destinations, draft.destination.id);
     if (!destination) return { ok: false, problem: SAYS.draft.noDestination };
-    const options = await this.#options(settings, draft.destination.id, destination);
+    const options = await this.optionsFor(settings, draft.destination.id, destination);
     return prepareDelivery(draft, destination, options);
   }
 
   /** An issue arrived there. The next draft no longer opens its exact text by itself. */
   async noteDelivered(destinationId: string): Promise<void> {
     const destination = entry(this.#shared.settings().destinations, destinationId);
-    if (!destination) return;
-    const key = this.#keyOf(destinationId, destination);
+    if (destination) await this.#note(this.#keyOf(destinationId, destination));
+  }
+
+  /** The same for changes: `connector` is the destination as it changes issues. */
+  wasChangedAt(id: string, connector: ConnectorSettings): Promise<boolean> {
+    return this.#wasNoted(`changes-${this.#keyOf(id, connector)}`);
+  }
+
+  noteChanged(id: string, connector: ConnectorSettings): Promise<void> {
+    return this.#note(`changes-${this.#keyOf(id, connector)}`);
+  }
+
+  async #note(key: string): Promise<void> {
     if (this.#delivered.get(key) === true) return;
     this.#delivered.set(key, true);
     const { guard, ports } = this.#shared;
     await guard.within("delivered.note", MEMORY_WITHIN_MS, () => ports.noteDelivered(key), undefined);
   }
 
-  async #options(settings: Settings, id: string, destination: DestinationSettings): Promise<Options> {
+  /** What filling the fields needs beside the draft. */
+  async optionsFor(settings: Settings, id: string, destination: DestinationSettings): Promise<Options> {
     const { fingerprint } = this.#shared.ports;
     const layout: Options = { template: settings.issue.template, words: settings.issue.words, fingerprint };
     if (destination.kind === "plugin")
@@ -106,14 +118,15 @@ export class Dresser {
    * and so does other code of a plug-in.
    */
   #keyOf(id: string, destination: DestinationSettings): string {
-    const { label: _label, approval: _approval, ...rest } = destination;
+    const { label: _label, approval: _approval, ...own } = destination;
+    // How it changes issues says nothing of how it makes them.
+    const { changes: _changes, ...rest } = { changes: undefined, ...own };
     const { plugins } = this.#shared.settings();
     const code = destination.kind === "plugin" ? entry(plugins, destination.plugin)?.fingerprint : undefined;
     return `${id}:${this.#shared.ports.fingerprint(JSON.stringify(code === undefined ? rest : { ...rest, code }))}`;
   }
 
-  async #wasDeliveredTo(id: string, destination: DestinationSettings): Promise<boolean> {
-    const key = this.#keyOf(id, destination);
+  async #wasNoted(key: string): Promise<boolean> {
     const known = this.#delivered.get(key);
     if (known !== undefined) return known;
     const { guard, ports } = this.#shared;

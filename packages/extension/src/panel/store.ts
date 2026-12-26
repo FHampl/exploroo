@@ -43,6 +43,9 @@ function createSignals() {
     selectedId,
     selected: computed<Draft | undefined>(() => drafts.value.find(({ id }) => id === selectedId.value)),
     editingId: signal<string | undefined>(undefined),
+    /** The logged issue that is open to be read, and the one whose text is being changed. */
+    openedId: signal<string | undefined>(undefined),
+    changingId: signal<string | undefined>(undefined),
     /** Ids picked with the checkboxes. Undefined when not choosing. */
     chosen: signal<ReadonlySet<string> | undefined>(undefined),
     /** Drafts and asks with a decision on its way to the hub. */
@@ -109,6 +112,8 @@ function forgetSession(signals: Signals): void {
   signals.notice.value = "";
   signals.isNewRemark.value = false;
   signals.correctingId.value = undefined;
+  signals.openedId.value = undefined;
+  signals.changingId.value = undefined;
   signals.capture.value = undefined;
 }
 

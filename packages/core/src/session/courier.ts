@@ -2,7 +2,7 @@
 import type { DestinationSettings, Draft } from "@exploroo/protocol";
 import type { ApprovalRecord } from "../delivery/approvals.js";
 import type { Courier } from "../delivery/desk-ports.js";
-import { type ReportSession, renderMarkdown, renderReport } from "../delivery/render.js";
+import { renderMarkdown, renderReport } from "../delivery/render.js";
 import { picturePath } from "../delivery/values.js";
 import type { Hook } from "../policy/requests.js";
 import { entry, sameJson } from "../policy/same-json.js";
@@ -11,6 +11,8 @@ import type { AiRunner } from "./ai-runner.js";
 import { picturesOf } from "./left-pictures.js";
 import type { PluginCalls } from "./plugin-calls.js";
 import type { PlacedPicture } from "./ports.js";
+import { folderOf, inFolder, newReport, type Report } from "./report-place.js";
+import { type Sent, whoseIs } from "./sent-as.js";
 import type { Shared } from "./shared.js";
 import { SAYS } from "./words.js";
 
@@ -19,34 +21,8 @@ const DELIVER_WITHIN_MS = 150_000;
 
 const refused = (problem: string): CallOutcome => ({ status: "refused", problem });
 
-/** Named by day, time and site, so the report of one session never lands on that of another. */
-function reportName(site: string, at: number): string {
-  const [day = "", time = ""] = new Date(at).toISOString().split("T");
-  const name = site
-    .toLowerCase()
-    .replace(/^[a-z]+:\/\//, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 40);
-  return `${day}-${time.slice(0, 5).replace(":", "")}-${name || "session"}`;
-}
-
-const newReport = (site: string, at: number): Report => ({
-  session: { site, startedAt: at },
-  name: reportName(site, at),
-  drafts: [],
-});
-
-/** Joined the way the gate reads paths: as written in the settings, with forward slashes. */
-const inFolder = (folder: string, path: string) =>
-  (/[\\/]$/.test(folder) || folder === "" ? folder : `${folder}/`) + path;
-const folderOf = (file: string) => file.slice(0, Math.max(file.lastIndexOf("/"), file.lastIndexOf("\\")) + 1);
-
-interface Report {
-  session: ReportSession;
-  name: string;
-  drafts: Draft[];
-}
+const noAnswerTo = ({ isChange }: ConnectorCall) =>
+  isChange ? SAYS.change.noAnswer : SAYS.delivery.noAnswer;
 
 type FileSettings = Extract<DestinationSettings, { kind: "file" | "report" }>;
 
@@ -55,6 +31,7 @@ interface Write<K extends FileSettings["kind"]> {
   destination: Extract<FileSettings, { kind: K }>;
   approval: ApprovalRecord;
   pictures: PlacedPicture[];
+  replaces?: string;
 }
 
 export class SessionCourier implements Courier {
@@ -64,6 +41,8 @@ export class SessionCourier implements Courier {
   /** Approved calls an agent is about to make. The adapter asks for its hook with the call alone. */
   readonly #forAgent: { call: ConnectorCall; approval: ApprovalRecord }[] = [];
   #report: Report | undefined;
+  /** What each logged issue became where it went. Lives as long as this hub. */
+  readonly #sent = new Map<string, Sent>();
 
   constructor(shared: Shared, ai: AiRunner, plugins: PluginCalls) {
     this.#shared = shared;
@@ -87,7 +66,10 @@ export class SessionCourier implements Courier {
   ): Promise<CallOutcome> {
     const destination = entry(this.#shared.settings().destinations, draft.destination.id);
     if (!destination) return refused(SAYS.delivery.destinationGone);
-    if (destination.kind === "plugin") return this.#plugins.deliver(draft, destination, { fields, approval });
+    if (destination.kind === "plugin") {
+      this.#sent.set(draft.id, { kind: "plugin" });
+      return this.#plugins.deliver(draft, destination, { fields, approval });
+    }
     if (destination.kind !== "connector") return this.#write(draft, destination, approval);
     if (!fields) return refused(SAYS.delivery.noFields);
     const call = {
@@ -96,7 +78,41 @@ export class SessionCourier implements Courier {
       tool: destination.tool,
       fields,
     };
-    return destination.heldBy === "agent" ? this.#throughAgent(call, approval) : this.#call(call, approval);
+    const outcome = await this.connect(call, approval);
+    if (outcome.status === "done")
+      this.#sent.set(draft.id, {
+        kind: "connector",
+        whose: whoseIs(destination),
+        issue: outcome.issue ?? {},
+      });
+    return outcome;
+  }
+
+  /** What became of a logged issue. Undefined when an earlier hub sent it. */
+  sentAs(draftId: string): Sent | undefined {
+    return this.#sent.get(draftId);
+  }
+
+  /** Makes one approved call, whoever holds the connector. */
+  connect(call: ConnectorCall, approval: ApprovalRecord): Promise<CallOutcome> {
+    return call.settings.heldBy === "agent" ? this.#throughAgent(call, approval) : this.#call(call, approval);
+  }
+
+  /** Puts the new text of a logged issue in the place of its old one. Its pictures lie there already. */
+  async rewrite(draft: Draft, approval: ApprovalRecord): Promise<CallOutcome> {
+    const sent = this.#sent.get(draft.id);
+    if (sent?.kind === "file") {
+      const { destination, text: replaces } = sent;
+      return this.#toFile({ draft, destination, approval, pictures: [], replaces });
+    }
+    const destination = entry(this.#shared.settings().destinations, draft.destination.id);
+    if (sent?.kind !== "report" || destination?.kind !== "report") return refused(SAYS.change.gone);
+    return this.#toReport({ draft, destination, approval, pictures: [] });
+  }
+
+  /** A report is written whole, so only the one of this session can be written again. */
+  isInReport(draftId: string): boolean {
+    return this.#report?.drafts.some(({ id }) => id === draftId) === true;
   }
 
   /** For the agent's adapter: opens the gate for the one call that a delivery is waiting to make, and for nothing else. */
@@ -121,7 +137,11 @@ export class SessionCourier implements Courier {
     const verdict = gate.decide({ kind: "connector-call", destinationId, tool, fields });
     hook.value.close();
     if (verdict.verdict !== "allow") return refused(SAYS.delivery.nothingSent(verdict.why));
-    return this.#inTime("courier.connector", (signal) => couriers.callConnector(call, signal));
+    return this.#inTime(
+      "courier.connector",
+      (signal) => couriers.callConnector(call, signal),
+      noAnswerTo(call),
+    );
   }
 
   /** A connector on the agent: the agent makes the call, and the gate compares its fields with the approved ones (CHO-2.c). */
@@ -133,7 +153,7 @@ export class SessionCourier implements Courier {
     this.#forAgent.push(waiting);
     try {
       const send = (signal: AbortSignal) => adapter.callConnector?.(call, signal) ?? NEVER;
-      return await this.#ai.lent(adapter, () => this.#inTime("courier.agent", send));
+      return await this.#ai.lent(adapter, () => this.#inTime("courier.agent", send, noAnswerTo(call)));
     } finally {
       const at = this.#forAgent.indexOf(waiting);
       if (at >= 0) this.#forAgent.splice(at, 1);
@@ -148,7 +168,7 @@ export class SessionCourier implements Courier {
       : this.#toReport({ draft, destination, approval, pictures });
   }
 
-  async #toFile({ draft, destination, approval, pictures }: Write<"file">): Promise<CallOutcome> {
+  async #toFile({ draft, destination, approval, pictures, replaces }: Write<"file">): Promise<CallOutcome> {
     const { gate, couriers } = this.#shared.ports;
     const { template, words } = this.#shared.settings().issue;
     const folder = folderOf(destination.path);
@@ -156,8 +176,11 @@ export class SessionCourier implements Courier {
     const verdict = gate.decide({ kind: "file-write", approval, paths });
     if (verdict.verdict !== "allow") return refused(SAYS.delivery.nothingSent(verdict.why));
     const text = renderMarkdown(draft, template, words);
-    const delivery = { destinationId: draft.destination.id, settings: destination, text, pictures };
-    return this.#inTime("courier.file", (signal) => couriers.writeFile(delivery, signal));
+    const place = { destinationId: draft.destination.id, settings: destination };
+    const delivery = { ...place, text, pictures, ...(replaces === undefined ? {} : { replaces }) };
+    const outcome = await this.#inTime("courier.file", (signal) => couriers.writeFile(delivery, signal));
+    if (outcome.status === "done") this.#sent.set(draft.id, { kind: "file", destination, text });
+    return outcome;
   }
 
   /** The report of a session grows with every issue. A draft sent outside one starts a report of its own. */
@@ -170,7 +193,11 @@ export class SessionCourier implements Courier {
     const paths = [inReport(`${report.name}.md`), ...pictures.map(({ path }) => inReport(path))];
     const verdict = gate.decide({ kind: "file-write", approval, paths });
     if (verdict.verdict !== "allow") return refused(SAYS.delivery.nothingSent(verdict.why));
-    const text = renderReport([...report.drafts, draft], report.session, { template, words });
+    const isThere = report.drafts.some(({ id }) => id === draft.id);
+    const drafts = isThere
+      ? report.drafts.map((one) => (one.id === draft.id ? draft : one))
+      : [...report.drafts, draft];
+    const text = renderReport(drafts, report.session, { template, words });
     const delivery = {
       destinationId: draft.destination.id,
       settings: destination,
@@ -179,14 +206,23 @@ export class SessionCourier implements Courier {
       pictures,
     };
     const outcome = await this.#inTime("courier.report", (signal) => couriers.writeReport(delivery, signal));
-    if (outcome.status === "done") report.drafts.push(draft);
+    if (outcome.status === "done") {
+      // Another issue may have joined the report meanwhile.
+      const at = report.drafts.findIndex(({ id }) => id === draft.id);
+      report.drafts.splice(at < 0 ? report.drafts.length : at, at < 0 ? 0 : 1, draft);
+      this.#sent.set(draft.id, { kind: "report" });
+    }
     return outcome;
   }
 
   /** No answer in time counts as unknown: the call may have left, so it is never made again by itself (ISS-5.d). */
-  async #inTime(event: string, work: (signal: AbortSignal) => Promise<CallOutcome>): Promise<CallOutcome> {
+  async #inTime(
+    event: string,
+    work: (signal: AbortSignal) => Promise<CallOutcome>,
+    problem: string = SAYS.delivery.noAnswer,
+  ): Promise<CallOutcome> {
     const stop = new AbortController();
-    const late: CallOutcome = { status: "unknown", problem: SAYS.delivery.noAnswer };
+    const late: CallOutcome = { status: "unknown", problem };
     const outcome = await this.#shared.guard.within(event, DELIVER_WITHIN_MS, () => work(stop.signal), late);
     if (outcome === late) stop.abort();
     return outcome;

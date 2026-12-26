@@ -11,6 +11,7 @@ import {
   McpError,
 } from "@modelcontextprotocol/sdk/types.js";
 import { Refusal, wasNeverSent } from "../platform/index.js";
+import { findIssue } from "./find-issue.js";
 import { findLink } from "./find-link.js";
 
 export interface ToolInfo {
@@ -27,10 +28,13 @@ export interface CallLimits {
   hide?: () => string[];
   /** Who was called, for the sentence about a problem. */
   who?: string;
+  /** The call changes an issue that is there already. */
+  isChange?: boolean;
 }
 
 interface Told {
   who: string;
+  isChange: boolean;
   hidden: string[];
 }
 
@@ -38,7 +42,11 @@ const MAX_SAYS = 2000;
 /** Whole, because it is read as data. A tracker can list every value that a field takes. */
 export const MAX_ANSWER = 60_000;
 const MAX_PAGES = 20;
-const MAY_EXIST = "The issue may exist already. Look there before you approve it again.";
+/** After a call without an answer. */
+export const lookThere = (isChange: boolean) =>
+  isChange
+    ? "The change may be there already. Look there. Saving it again does no harm."
+    : "The issue may exist already. Look there before you approve it again.";
 
 export async function connectClient(transport: Transport, timeoutMs: number): Promise<Client> {
   const client = new Client({ name: "exploroo", version: "0.1.0" });
@@ -93,7 +101,8 @@ function answered(result: CallToolResult, fields: Record<string, unknown>, told:
     return { status: "refused", problem, ...(answer && { answer }) };
   }
   const link = findLink(result.structuredContent, texts, fields);
-  return { status: "done", says, ...(link ? { link } : {}) };
+  const issue = findIssue(result.structuredContent, texts, link);
+  return { status: "done", says, ...(link ? { link } : {}), ...(issue ? { issue } : {}) };
 }
 
 /** Codes that say the call was not started. Any other one can come after an issue was made. */
@@ -112,7 +121,7 @@ function wasTurnedAway(error: unknown): boolean {
   return status >= 300 && status < 500 && status !== 408;
 }
 
-function failed(error: unknown, { who, hidden }: Told): CallOutcome {
+function failed(error: unknown, { who, hidden, isChange }: Told): CallOutcome {
   if (error instanceof Refusal && wasNeverSent(error)) return { status: "refused", problem: error.message };
   if (wasNeverSent(error)) {
     return { status: "refused", problem: `${who} could not be reached, so nothing was sent.` };
@@ -123,7 +132,10 @@ function failed(error: unknown, { who, hidden }: Told): CallOutcome {
     const problem = `${who} refused. ${answer.slice(0, MAX_SAYS)}`.trim();
     return { status: "refused", problem, ...(answer && { answer }) };
   }
-  return { status: "unknown", problem: `The call was sent, but no clear answer came back. ${MAY_EXIST}` };
+  return {
+    status: "unknown",
+    problem: `The call was sent, but no clear answer came back. ${lookThere(isChange)}`,
+  };
 }
 
 /** The sign-in is missing or no longer accepted. The call was turned away at the door. */
@@ -141,7 +153,7 @@ export async function callOnce(
   client: Client,
   tool: string,
   fields: Record<string, unknown>,
-  { timeoutMs, signal, hide = () => [], who = "The connector" }: CallLimits,
+  { timeoutMs, signal, hide = () => [], who = "The connector", isChange = false }: CallLimits,
 ): Promise<CallOutcome> {
   if (signal?.aborted) return { status: "refused", problem: "The call was stopped before it was sent." };
   if (!client.transport) return { status: "refused", problem: `${who} is not running, so nothing was sent.` };
@@ -151,8 +163,8 @@ export async function callOnce(
       CallToolResultSchema,
       { timeout: timeoutMs, ...(signal ? { signal } : {}) },
     );
-    return answered(result, fields, { who, hidden: hide() });
+    return answered(result, fields, { who, isChange, hidden: hide() });
   } catch (error) {
-    return failed(error, { who, hidden: hide() });
+    return failed(error, { who, isChange, hidden: hide() });
   }
 }

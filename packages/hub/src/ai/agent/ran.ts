@@ -1,20 +1,23 @@
 /** Compares every call an agent made with the one that was approved, and says truthfully what came of it. */
 import { isDeepStrictEqual } from "node:util";
 import type { CallOutcome, ConnectorCall } from "@exploroo/core";
+import { findIssue } from "../../destinations/find-issue.js";
 import { findLink } from "../../destinations/find-link.js";
-import { MAX_ANSWER, readableText } from "../../destinations/mcp-call.js";
+import { lookThere, MAX_ANSWER, readableText } from "../../destinations/mcp-call.js";
 import type { Followed } from "./tool-calls.js";
 
-const MAY_EXIST = "The issue may exist already. Look there before you approve it again.";
 const SHOWN = 200;
 const LISTED = 3;
 /** Around an answer that the agent gave itself, such as for a tool it does not have. */
 const AGENT_TAG = /<\/?tool_use_error>/g;
 
 export const refused = (problem: string): CallOutcome => ({ status: "refused", problem });
-export const unknown = (problem: string): CallOutcome => ({
+export const unknown = (
+  problem: string,
+  { isChange = false }: Pick<ConnectorCall, "isChange">,
+): CallOutcome => ({
   status: "unknown",
-  problem: `${problem} ${MAY_EXIST}`,
+  problem: `${problem} ${lookThere(isChange)}`,
 });
 
 /** Texts and data in whatever an agent passes on as a tool's output. */
@@ -46,7 +49,7 @@ function wasAnswered(texts: string[]): boolean {
   );
 }
 
-function outcomeOf({ ended, output }: Followed, fields: Record<string, unknown>): CallOutcome | undefined {
+function outcomeOf({ ended, output }: Followed, approved: ConnectorCall): CallOutcome | undefined {
   if (!ended) return undefined;
   const { texts, data } = readOutput(output);
   const whole = texts.join("\n").replace(AGENT_TAG, "");
@@ -54,10 +57,11 @@ function outcomeOf({ ended, output }: Followed, fields: Record<string, unknown>)
   if (ended === "failed") {
     return wasAnswered(texts)
       ? { status: "refused", problem: says, answer: readableText(whole, [], MAX_ANSWER) }
-      : unknown("The call left, but no clear answer came back.");
+      : unknown("The call left, but no clear answer came back.", approved);
   }
-  const link = findLink(data, texts, fields);
-  return { status: "done", says, ...(link ? { link } : {}) };
+  const link = findLink(data, texts, approved.fields);
+  const issue = findIssue(data, texts, link);
+  return { status: "done", says, ...(link ? { link } : {}), ...(issue ? { issue } : {}) };
 }
 
 function isIssueTool({ call: seen }: Followed, { settings, tool }: ConnectorCall): boolean {
@@ -114,7 +118,7 @@ export function whatRan(calls: Followed[], approved: ConnectorCall): Seen {
   const match = ran.find((one) => one.verdict === "allowed" && fits(one)) ?? ran.find(fits);
   const extra = ran.filter((one) => one !== match);
   const sent =
-    match && (outcomeOf(match, approved.fields) ?? unknown("The call left, but no answer came back."));
+    match && (outcomeOf(match, approved) ?? unknown("The call left, but no answer came back.", approved));
   return {
     outcome: extra.length > 0 ? withoutApproval(extra, sent) : sent,
     finished: extra.length === 0 && match?.verdict === "allowed" && match.ended !== undefined,

@@ -118,6 +118,13 @@ export class Home {
     return callsIn(this.trackerLog);
   }
 
+  /** The changes of its issues that the tracker took. */
+  get changed(): Json[] {
+    const log = `${this.trackerLog}.changes`;
+    const lines = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
+    return lines.map((line): Json => JSON.parse(line));
+  }
+
   async trackerNow(behaviour: Behaviour): Promise<void> {
     await writeFile(`${this.trackerLog}.behaviour`, behaviour);
   }

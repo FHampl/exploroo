@@ -17,9 +17,16 @@ function saysOf(store: Store, { destination }: Draft): Says {
   return Object.assign({}, ...mappings.map((mapping) => ("says" in mapping ? mapping.says : {})));
 }
 
-export function CallView({ draft, preview }: { draft: Draft; preview: string }) {
+interface Call {
+  draft: Draft;
+  preview: string;
+  /** What the exact text is called for a screen reader. */
+  label?: string;
+}
+
+export function CallView({ draft, preview, label = say.preview }: Call) {
   const lines = readCall(preview, saysOf(useStore(), draft));
-  if (!lines) return <CodeBox label={say.preview} text={preview} />;
+  if (!lines) return <CodeBox label={label} text={preview} />;
   return (
     <div class="call">
       <Facts>
@@ -32,7 +39,7 @@ export function CallView({ draft, preview }: { draft: Draft; preview: string }) 
       </Facts>
       <details>
         <summary>{say.fullRequest}</summary>
-        <CodeBox label={say.preview} text={preview} />
+        <CodeBox label={label} text={preview} />
       </details>
     </div>
   );

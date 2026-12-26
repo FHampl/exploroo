@@ -54,6 +54,7 @@ test("[CHO-2.b] a connector over stdio gets one call, and the new issue's link c
   expect(await connector.call("create_issue", FIELDS)).toEqual({
     status: "done",
     link: "https://tracker.example/ABC-1",
+    issue: { key: "ABC-1" },
     says: "Created ABC-1: https://tracker.example/ABC-1",
   });
   expect(await connector.call("count_calls", FIELDS)).toMatchObject({ says: "1" });

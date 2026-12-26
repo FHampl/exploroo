@@ -46,7 +46,7 @@ export function isFilledByIssue(fields: Fields, want: Chosen["want"]): boolean {
 }
 
 /** A group of fields that names none, as trackers have for the fields each team adds. */
-function isOpenGroup(schema: unknown, root: unknown): boolean {
+export function isOpenGroup(schema: unknown, root: unknown): boolean {
   return alternatives(schema, root).some(
     (one) =>
       one.type === "object" &&

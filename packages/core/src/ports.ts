@@ -46,12 +46,17 @@ export interface AiPrompt {
 
 export type AiEvent = { type: "text"; text: string } | { type: "failed"; problem: string; fix?: string };
 
+/** What a tracker calls an issue, as it said when it made it: `id`, `key`, `number` and the like. */
+export type IssueNames = Readonly<Record<string, string | number>>;
+
 /** The one call a delivery makes, with every field filled from the approved draft. */
 export interface ConnectorCall {
   destinationId: string;
   settings: ConnectorSettings;
   tool: string;
   fields: Record<string, unknown>;
+  /** Set when the call changes an issue that is there already. */
+  isChange?: boolean;
 }
 
 /** A picture as a plug-in gets it. `data` is base64. The preview shows the picture without it. */
@@ -85,7 +90,7 @@ export interface PluginCall {
 
 /** `unknown` means the call left and no answer came back. It is never repeated on its own. */
 export type CallOutcome =
-  | { status: "done"; link?: string; says: string }
+  | { status: "done"; link?: string; says: string; issue?: IssueNames }
   /** `answer` is there when the destination itself refused: its own words, at full length. */
   | { status: "refused"; problem: string; answer?: string }
   | { status: "unknown"; problem: string };

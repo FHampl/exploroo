@@ -44,11 +44,14 @@ export const DRAFT_WORDS = {
     download: "Download",
     everything: "Page, elements and errors",
     everythingAndText: "Everything, with what will be sent",
+    everythingSent: "Everything, with the exact text",
     page: "Page",
     elements: "Marked",
     errors: "Errors",
     sent: "What will be sent",
     preview: "Exactly what will be sent",
+    wasSent: "What was sent",
+    wasPreview: "Exactly what was sent",
     fullRequest: "The full request",
     more: (amount: number) => `${count(amount, "more character")}`,
     firstHere: (place: string) => `This is the first issue to ${place}, so look at it once.`,
@@ -139,6 +142,33 @@ export const DRAFT_WORDS = {
     showsPictures: (amount: number, title: string) => `Open the folder with ${thePictures(amount)}: ${title}`,
     picturesStay: (amount: number) =>
       `This tracker takes only text. ${amount === 1 ? "The picture stays" : "The pictures stay"} in the folder for 7 days, for you to upload.`,
+  },
+
+  change: {
+    read: "What was sent",
+    reads: (title: string) => `What was sent: ${title}`,
+    edit: "Edit",
+    edits: (title: string) => `Edit the logged issue: ${title}`,
+    form: "Edit the logged issue",
+    save: (place: string) => `Save in ${place}`,
+    asksOnce: (place: string) =>
+      `At the first Edit, Exploroo looks up how ${place} changes an issue and asks for your OK.`,
+    looking: (place: string) => `Looking up how ${place} changes an issue. It can need a minute.`,
+    answerFirst: "This needs your OK. Answer the card in this panel, and the text opens here.",
+    first: (place: string) =>
+      `This is the first change in ${place}, so look at it once. Nothing is sent yet.`,
+    preview: "Exactly what will be sent",
+    send: "Send the change",
+    sending: (place: string) => `Saving the change in ${place}`,
+    done: (place: string) => `Changed in ${place}.`,
+    failed: (place: string) => `Not changed. The issue in ${place} is as it was, and your text is safe here.`,
+    unknown: (place: string) => `No clear answer came back from ${place}. Your text is safe here.`,
+    editAgain: "Edit again",
+    letGo: "Discard",
+    latest: "The latest change",
+    latestPreview: "Exactly what the latest change sent",
+    stays: (place: string, parts: (keyof typeof PARTS)[]) =>
+      `${place} has no field for ${listed.format(parts.map((part) => PARTS[part]))}, so that stays there as it was.`,
   },
 
   disk: {

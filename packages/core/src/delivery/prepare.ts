@@ -20,7 +20,7 @@ const MAX_PREVIEW = 20_000;
  * A payload too long to show whole is still bound to the approval: the note carries the fingerprint of all of it,
  * the note is part of the preview, and the preview is part of what is approved. Without a fingerprint it is refused.
  */
-function shown(text: string, fingerprint: FillOptions["fingerprint"]): Result<string> {
+export function shownWhole(text: string, fingerprint: FillOptions["fingerprint"]): Result<string> {
   if (text.length <= MAX_PREVIEW) return { ok: true, value: text };
   const rest = text.length - MAX_PREVIEW;
   if (!fingerprint) {
@@ -72,7 +72,7 @@ export function prepareDelivery(
   const made = payload(draft, destination, options);
   if (!made.ok) return made;
   const { whole, fields } = made.value;
-  const preview = shown(whole, options.fingerprint);
+  const preview = shownWhole(whole, options.fingerprint);
   if (!preview.ok) return preview;
   return { ok: true, value: { preview: preview.value, ...(fields ? { fields } : {}) } };
 }

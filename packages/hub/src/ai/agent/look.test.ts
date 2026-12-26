@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AiDeps } from "../deps.js";
 import { askForHabits } from "./habits.js";
 import { AgentLink } from "./link.js";
-import { lookForIssueTool } from "./look.js";
+import { lookForChangeTool, lookForIssueTool } from "./look.js";
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -88,4 +88,20 @@ test("[CHO-2.h] [CHO-2.i] it says how the person logs issues from their notes, a
     },
   });
   expect(await askForHabits(lookOf("signed-out"), TOOL)).toMatchObject({ ok: false });
+});
+
+test("[ISS-7.d] it finds the tool that changes an issue, calls nothing, and says when there is none", async () => {
+  const open = vi.spyOn(AgentLink, "open");
+  const found = await lookForChangeTool(lookOf("looks-calls"), "create_issue");
+  expect(found).toMatchObject({
+    ok: true,
+    value: { tool: "update_issue", inputSchema: { required: ["id"] } },
+  });
+  const link = await open.mock.results[0]?.value;
+  expect(link.calls.all()).toMatchObject([{ verdict: "refused" }]);
+  expect(await lookForChangeTool(lookOf("looks-none"), "create_issue")).toEqual({
+    ok: true,
+    value: undefined,
+  });
+  expect(await lookForChangeTool(lookOf("signed-out"), "create_issue")).toMatchObject({ ok: false });
 });

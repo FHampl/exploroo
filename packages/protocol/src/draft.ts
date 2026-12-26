@@ -71,6 +71,30 @@ export const Refusal = z.strictObject({
 });
 export type Refusal = z.infer<typeof Refusal>;
 
+/** Can a logged issue be changed from here? `ask` while nobody has looked how its tracker does that. */
+export const Changing = z.strictObject({
+  can: z.enum(["yes", "ask", "no"]),
+  /** Why not, for the person. */
+  why: z.string().max(500).optional(),
+});
+export type Changing = z.infer<typeof Changing>;
+
+/** The latest change of an issue that was logged before. The issue itself stays logged, whatever comes of it. */
+export const IssueChange = z.strictObject({
+  /** `waiting` for a look at the exact call, only for the first change in a tracker. */
+  status: z.enum(["waiting", "sending", "done", "failed", "unknown"]),
+  /** What the person wants it to say. */
+  text: DraftText,
+  /** The exact call or file text. */
+  preview: z.string().max(20_000).optional(),
+  /** Names the exact call, for the person's yes to it. */
+  fingerprint: z.string().optional(),
+  /** Parts that the tracker has no field for, so they stay as they were. */
+  stays: z.array(DraftText.keyof()).default([]),
+  problem: z.string().max(1000).optional(),
+});
+export type IssueChange = z.infer<typeof IssueChange>;
+
 export const Draft = z.strictObject({
   id: z.string(),
   remarkIds: z.array(z.string()).min(1),
@@ -97,5 +121,8 @@ export const Draft = z.strictObject({
   refusal: Refusal.optional(),
   /** Made by the person's press to see if a tracker takes issues. */
   isTest: z.boolean().optional(),
+  /** Only for a logged one. */
+  changing: Changing.optional(),
+  change: IssueChange.optional(),
 });
 export type Draft = z.infer<typeof Draft>;

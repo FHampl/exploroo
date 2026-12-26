@@ -1,5 +1,6 @@
 /** The remaining outer edges as fakes: speech, the voice, couriers, plug-ins, health and the log. */
 import type { ConnectorSource, FoundConnector } from "@exploroo/protocol";
+import type { ToolShape } from "../../delivery/change-tool.js";
 import type {
   CallOutcome,
   ConnectorCall,
@@ -104,6 +105,8 @@ export class FakeCouriers implements Couriers {
   /** One outcome per delivery, first in first out. Without one a delivery succeeds. */
   outcomes: (CallOutcome | "hang")[] = [];
   schema: Result<unknown> = { ok: true, value: { type: "object", properties: {} } };
+  /** The tool beside it that changes an issue. */
+  changer: Result<ToolShape | undefined> = { ok: true, value: undefined };
   /** Every call of a plug-in's tool, and how the plug-in answers. Without `plugin` each one says "ok". */
   readonly pluginCalls: PluginCall[] = [];
   readonly pluginStops: AbortSignal[] = [];
@@ -139,6 +142,10 @@ export class FakeCouriers implements Couriers {
 
   async toolSchema(): Promise<Result<unknown>> {
     return this.schema;
+  }
+
+  async changeTool(): Promise<Result<ToolShape | undefined>> {
+    return this.changer;
   }
 
   /** Everything that left, whatever the way. */
@@ -207,6 +214,14 @@ export class FakeConnectors implements AgentConnectors {
     this.looked.push(from);
     this.signals.push(signal);
     return this.look(from);
+  }
+
+  changer: () => Promise<Result<ToolShape | undefined>> = async () => ({ ok: true, value: undefined });
+
+  changeTool(from: ConnectorSource, _tool: string, signal: AbortSignal) {
+    this.looked.push(from);
+    this.signals.push(signal);
+    return this.changer();
   }
 
   habits(_from: ConnectorSource, _tool: IssueTool, signal: AbortSignal): Promise<Result<Habits>> {

@@ -124,6 +124,14 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - c. The settings show every field that a tracker receives. Each can be changed, added or removed, and each kind and
   priority can have the tracker's own word.
 
+**ISS-7. An issue that was sent can be opened and changed.** `live`
+- a. A press on a logged issue shows what was sent: its text, your words, its evidence and the exact call or file text.
+- b. Save changes the issue where it is, a file, a report or a tracker, and never makes a second one. Only what you
+  changed is sent. The first change in each tracker shows the exact call before it goes.
+- c. A change needs your own press, also where approval is switched off, and reaches only an issue that Exploroo logged.
+- d. The tool that changes issues in a tracker is looked up when you first ask, and used only after your yes.
+- e. Where a change is not possible the panel says why. One that did not arrive keeps your text and says so.
+
 ## Choice
 
 **CHO-1. Any AI, reached two ways.** `live`

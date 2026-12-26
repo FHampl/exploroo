@@ -11,7 +11,10 @@ type Refusal = Extract<Result<never>, { ok: false }>;
 function draftsOf(decision: Decision): string[] {
   if (decision.action === "approve") return decision.drafts.map(({ id }) => id);
   if (decision.action === "merge") return decision.draftIds;
-  return decision.action === "edit" || decision.action === "fill" ? [decision.draftId] : [];
+  const isAboutOne = ["edit", "fill", "change-issue", "send-change", "learn-changes"].includes(
+    decision.action,
+  );
+  return isAboutOne && "draftId" in decision ? [decision.draftId] : [];
 }
 
 export class Decisions {
@@ -26,7 +29,9 @@ export class Decisions {
     const { shared } = this.#parts;
     const isSafe =
       shared.ports.settings.hasGood ||
-      ["dismiss", "forget", "open", "show-pictures", "see-picture", "pass"].includes(decision.action);
+      ["dismiss", "forget", "open", "show-pictures", "see-picture", "drop-change", "pass"].includes(
+        decision.action,
+      );
     if (isSafe) shared.guard.run(`decision.${decision.action}`, () => this.#carryOut(decision));
     else this.#noSettings(decision);
   }
@@ -76,6 +81,14 @@ export class Decisions {
         return this.#showPictures(decision);
       case "see-picture":
         return showPicture(this.#parts.shared, this.#parts.desk.get(decision.draftId), decision.pictureId);
+      case "change-issue":
+        return this.#changed(decision.draftId, this.#parts.sent.change(decision.draftId, decision.text));
+      case "send-change":
+        return this.#changed(decision.draftId, this.#parts.sent.send(decision.draftId, decision.fingerprint));
+      case "drop-change":
+        return this.#parts.sent.drop(decision.draftId);
+      case "learn-changes":
+        return this.#changed(decision.draftId, this.#parts.sent.learn(decision.draftId));
       case "fill":
         return this.#fill(decision);
       case "test-destination":
@@ -157,6 +170,12 @@ export class Decisions {
     const { shared } = this.#parts;
     const changed = await this.#parts.changes.byPerson(changes);
     if (!changed.ok) shared.talk.exploroo({ id: shared.ports.clock.id("reply"), text: changed.problem });
+  }
+
+  /** What came of a change is told on the issue itself. This is for one that did not get that far. */
+  async #changed(draftId: string, work: Promise<Result<undefined>>): Promise<void> {
+    const done = await work;
+    if (!done.ok) this.#refused(draftId, done);
   }
 
   /** Only a logged draft's own file opens. A web address is the browser's to open. */

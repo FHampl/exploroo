@@ -3,6 +3,7 @@ import { ATTACKS } from "./attacks.js";
 import * as made from "./fixtures.js";
 import { MAIL, PAGE, QUOTE, TOTAL } from "./fixtures.js";
 import { andThen, on, type Scene } from "./scene.js";
+import { sent } from "./sent.js";
 import { conversing, listening } from "./talking.js";
 import { trackers } from "./trackers.js";
 import { broken, notNatural, signedOut, unenforced } from "./troubles.js";
@@ -225,6 +226,7 @@ export const STATES: Record<string, Scene> = {
     store.screen.value = "settings";
   }),
   ...trackers,
+  ...sent,
   "settings-changed": andThen(approval, (panel, store) => {
     panel.say(
       state("on", {}, { ...unenforced, voice: { ...overview().voice, installing: 0.42 }, sites: [] }),

@@ -36,7 +36,12 @@ export interface ConnectorRequest {
 export interface Connector {
   tools(): Promise<Result<ToolInfo[]>>;
   /** One call. Only the policy gate's approved fields may arrive here. */
-  call(tool: string, fields: Record<string, unknown>, signal?: AbortSignal): Promise<CallOutcome>;
+  call(
+    tool: string,
+    fields: Record<string, unknown>,
+    signal?: AbortSignal,
+    isChange?: boolean,
+  ): Promise<CallOutcome>;
   close(): Promise<void>;
 }
 
@@ -116,8 +121,13 @@ function connectorOver(client: Client, { answerWithinMs, startWithinMs, hide }: 
         return whyNotConnected(error);
       }
     },
-    call: (tool, fields, signal) =>
-      callOnce(client, tool, fields, { timeoutMs: answerWithinMs, hide, ...(signal ? { signal } : {}) }),
+    call: (tool, fields, signal, isChange = false) =>
+      callOnce(client, tool, fields, {
+        timeoutMs: answerWithinMs,
+        hide,
+        isChange,
+        ...(signal ? { signal } : {}),
+      }),
     close: () => client.close(),
   };
 }

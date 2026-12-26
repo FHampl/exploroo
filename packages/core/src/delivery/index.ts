@@ -1,5 +1,6 @@
 /** From an approved draft to an issue: approvals, fields, layouts and the desk that sends. */
 export { type ApprovalRecord, Approvals } from "./approvals.js";
+export { canBeForChanges, changeToolBeside, type ToolShape } from "./change-tool.js";
 export { checkFields } from "./check-fields.js";
 export { DeliveryDesk } from "./desk.js";
 export type { Courier, DeskOptions, Journal, JournalEntry } from "./desk-ports.js";

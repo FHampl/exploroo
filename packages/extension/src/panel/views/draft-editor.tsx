@@ -102,32 +102,61 @@ function Fields({ text }: { text: DraftText }) {
   );
 }
 
-export function DraftEditor({ draft }: { draft: Draft }) {
+interface Editing {
+  /** The text to begin with. */
+  from: DraftText;
+  label: string;
+  /** What the main button says. */
+  saves: string;
+  /** Said when what is being edited has changed meanwhile. */
+  moved?: string | false;
+  isBusy?: boolean;
+  onSave(text: DraftText): void;
+  onCancel(): void;
+}
+
+/** The form for the text of an issue, whether it waits here or was logged already. */
+export function TextEditor({ from, label, saves, moved, isBusy = false, onSave, onCancel }: Editing) {
   const store = useStore();
   const problem = useSignal("");
-  const opened = useRef(draft);
-  const text = seenText(opened.current.text);
-  const isLess = JSON.stringify(text) !== JSON.stringify(opened.current.text);
+  const opened = useRef(from);
+  const text = seenText(opened.current);
+  const isLess = JSON.stringify(text) !== JSON.stringify(opened.current);
   const save = (event: SubmitEvent) => {
     event.preventDefault();
     const text = readForm(event.currentTarget as HTMLFormElement);
     if (text.title.length < 3 || !text.happened) problem.value = say.tooShort;
-    else edit(store, draft, text);
+    else onSave(text);
   };
   return (
-    <form class="card editor" onSubmit={save} aria-label={say.edit}>
+    <form class="card editor" onSubmit={save} aria-label={label}>
       <Fields text={text} />
       {isLess && <p class="note">{say.leftOut}</p>}
       {problem.value && <p role="alert">{problem.value}</p>}
-      {opened.current.fingerprint !== draft.fingerprint && <p role="status">{say.moved}</p>}
+      {moved && <p role="status">{moved}</p>}
       <div class="buttons">
-        <button type="submit" class="main" disabled={!canAct(store)}>
-          {say.save}
+        <button type="submit" class="main" disabled={isBusy || !canAct(store)}>
+          {saves}
         </button>
-        <button type="button" class="side" onClick={() => (store.editingId.value = undefined)}>
+        <button type="button" class="side" onClick={onCancel}>
           {say.cancel}
         </button>
       </div>
     </form>
+  );
+}
+
+export function DraftEditor({ draft }: { draft: Draft }) {
+  const store = useStore();
+  const opened = useRef(draft.fingerprint);
+  return (
+    <TextEditor
+      from={draft.text}
+      label={say.edit}
+      saves={say.save}
+      moved={opened.current !== draft.fingerprint && say.moved}
+      onSave={(text) => edit(store, draft, text)}
+      onCancel={() => (store.editingId.value = undefined)}
+    />
   );
 }

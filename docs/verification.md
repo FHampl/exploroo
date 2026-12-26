@@ -219,6 +219,19 @@ real tracker and no Windows were used.
 On a site that was never allowed the browser hides the address, so the toolbar icon comes first and the browser asks. That
 is unchanged, and the person's own site and public page were not opened for this.
 
+## Opening and changing issues that were sent
+
+26 December 2026. Chromium, the real extension and hub. The tracker was a stand-in, held by Exploroo and by the agent.
+
+| Criteria | Shown by |
+|---|---|
+| ISS-7.a ISS-7.b ISS-7.c ISS-7.d | `scripts/live-sent.mjs` with the real Claude Code: an issue left without asking and was opened. **Edit** found the tracker's tool in 2.4 s and asked once. The first change showed its call and arrived 2.3 s after the press, the second went at once. The tracker held one issue and two changes, each with only the title |
+| ISS-7.a to ISS-7.e | `sent-issues.spec.ts`: an issue in a file is written again in its place, a tracker held by either side is changed, and a refused change keeps the text and goes through on the next try |
+| ISS-7.a ISS-7.e | Nine states of the panel looked at in 320 px and 400 px, and opened by keyboard. What is typed outlives other issues that are logged meanwhile: `sent.spec.ts` |
+
+No real tracker was changed. Trackers that name an issue by an id or a key, or take all fields in one group, are covered
+by unit tests only.
+
 ## Three faults from a first install
 
 25 December 2026. Found while a fresh install was filmed. Chromium, the old and the new version side by side.
@@ -246,6 +259,7 @@ So `offscreen`, which only a session needs, is asked for with the first site, an
 | A deployed app | Only a local demo app was used |
 | Two faults seen once and never again | An allowed page gave no picture right after a session started (then 50 of 50). One of about 400 talk presses never reached "listening". The tests now name the reason |
 | A worker test that fails now and then | `recovery.spec.ts`, "a lost one is told apart": 3 of 20 without the change of 26 December, 1 of 20 with it |
+| A voice test that fails now and then | `voice.spec.ts`, "came to rest on as the talk began": the words never came. 2 of 27 with the change to sent issues, 1 of 24 without it |
 | A white blink when switching between tabs, with the panel open | Reported on 26 December. Not seen in headless or headed Chromium: 72 captured frames of pages and panel showed none. A blink drawn by the browser's window would not be in them |
 | A panel test that failed once | On a busy computer the newest answer did not scroll into view (then 15 of 15, with and without the change of that day) |
 | The checks on GitHub | They pass on macOS and Windows when started by hand. There has been no pull request yet |

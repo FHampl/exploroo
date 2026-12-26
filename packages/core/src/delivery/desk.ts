@@ -5,14 +5,12 @@ import type { ApprovalRecord } from "./approvals.js";
 import type { DeskOptions, JournalEntry } from "./desk-ports.js";
 import { DraftWrites } from "./desk-writes.js";
 import { sealDraft } from "./fingerprint.js";
+import { type News, newsOf } from "./outcome-news.js";
 import type { Prepared } from "./prepare.js";
 
 const NO_ANSWER = "The call left, but no answer came back. Check your tracker before sending again.";
 const LEFT_UNANSWERED: CallOutcome = { status: "unknown", problem: NO_ANSWER };
-const MAX_PROBLEM = 1000;
-const MAX_LINK = 2000;
 type Refusal = Extract<Result<never>, { ok: false }>;
-type News = Pick<Draft, "status"> & Partial<Draft>;
 
 const refuse = (problem: string): Refusal => ({ ok: false, problem });
 const BUSY: Partial<Record<Draft["status"], string>> = {
@@ -104,6 +102,12 @@ export class DeliveryDesk {
     );
   }
 
+  /** Something new about a logged issue, such as a change of it. It stays logged, and nothing of it is written to the disk. */
+  amend(id: string, news: Partial<Pick<Draft, "text" | "preview" | "changing" | "change">>): void {
+    const known = this.get(id);
+    if (known?.status === "logged") this.#options.amended?.(this.#hold(this.#seal({ ...known, ...news })));
+  }
+
   /** For the person's own click. Resolves when the delivery has ended, well or not. */
   async approve(id: string, fingerprint: string): Promise<Result<Draft>> {
     const draft = this.#ready(id);
@@ -180,17 +184,11 @@ export class DeliveryDesk {
   }
 
   #news(id: string, outcome: CallOutcome): News {
-    if (outcome.status === "done") {
-      const link = outcome.link && outcome.link.length <= MAX_LINK ? { link: outcome.link } : {};
-      return { status: "logged", ...link };
-    }
-    const attempts = this.#attempts(id);
-    const count = attempts > 1 ? ` This was attempt ${attempts}.` : "";
-    const cut = (text = outcome.problem) => text.slice(0, MAX_PROBLEM - count.length) + count;
-    const draft = this.get(id);
-    if (outcome.status === "unknown" || !draft) return { status: "unknown", problem: cut() };
-    const { problem, refusal } = this.#options.explain?.(draft, outcome) ?? {};
-    return { status: "failed", problem: cut(problem), ...(refusal && { refusal }) };
+    return newsOf(outcome, {
+      draft: this.get(id),
+      attempts: this.#attempts(id),
+      explain: this.#options.explain,
+    });
   }
 
   /** "Logged" is said last: when the person reads it, nothing of the issue is on this disk any more (SPD-3.a). */

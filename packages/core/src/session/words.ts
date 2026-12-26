@@ -89,6 +89,31 @@ export const SAYS = {
       "The drafts were not merged, because together they do not fit one issue. They are as they were.",
     notChanged: (problem: string) => `${problem} The draft is as it was.`,
   },
+  /** An issue that was logged already, and is changed where it is. */
+  change: {
+    gone: "Exploroo no longer has what it needs to change this issue. Change it where it was logged.",
+    busy: "An earlier change of this issue is still on its way. Nothing else was sent.",
+    unfit: "This text does not fit an issue. Nothing was sent.",
+    moved: "What would be sent is not what you saw. Nothing was sent. Look at it again.",
+    plugin: "A plug-in took this issue, and Exploroo cannot change it there.",
+    unnamed: (place: string) =>
+      `${short(place)} did not say what it calls this issue, so it can only be changed there.`,
+    otherPlace: (place: string) =>
+      `The settings of ${short(place)} are others since this issue was logged, so it can only be changed there.`,
+    noTool: (place: string) =>
+      `${short(place)} has no tool that Exploroo can use to change an issue. Change it there.`,
+    unfitTool: (place: string, problem: string) =>
+      `Exploroo cannot change issues in ${short(place)}. ${short(problem, 200)}`,
+    report: "The report of that session is finished, so this issue can only be changed in the file.",
+    notLooked: (place: string) =>
+      `How ${short(place)} changes an issue could not be looked up in time. Nothing was changed. Try again.`,
+    askTitle: (place: string) => `Let Exploroo change issues in ${short(place)}?`,
+    askWhy: (tool: string) =>
+      `It would use ${short(tool, 60)}, only for issues it logged itself, and only when you press Save.`,
+    noField: (place: string) =>
+      `${short(place)} has no field for what you changed, so nothing was sent. Change it there.`,
+    noAnswer: "The change left, but no answer came back. Look there. Saving it again does no harm.",
+  },
   settings: {
     changed: (what: string) => `Changed: ${what}`,
     takenBack: (what: string) => `Taken back: ${what}`,

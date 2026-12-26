@@ -56,6 +56,7 @@ export function App({ store }: { store: Store }) {
   const { state } = store.model.value;
   // Read here so this component draws again, and checks the focus, when something in it may have gone.
   void [store.selectedId.value, store.drafts.value, store.editingId.value, store.chosen.value];
+  void [store.model.value.drafts, store.changingId.value];
   useRescuedFocus(content);
   useEscape(store);
   const isMissing = store.status.value === "hub-missing";

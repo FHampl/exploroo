@@ -109,6 +109,14 @@ export const Decision = z.discriminatedUnion("action", [
   decision("forget", { remarkId: Id }),
   /** The one download that needs the person's click. */
   decision("install-voice", {}),
+  /** The person's new text for a logged issue. Saving it is their yes, so it goes to where the issue is. */
+  decision("change-issue", { draftId: Id, text: DraftText }),
+  /** Their yes to the exact call, for the first change in a tracker. */
+  decision("send-change", { draftId: Id, fingerprint: z.string() }),
+  /** Lets go of a change that was not sent or did not arrive. */
+  decision("drop-change", { draftId: Id }),
+  /** Looks which tool of the tracker changes an issue. Calls nothing, and asks the person before it is used. */
+  decision("learn-changes", { draftId: Id }),
   /** Shows the file a logged draft went to. The hub takes the path from its own record, never from here. */
   decision("open", { draftId: Id }),
   /** Shows the folder with the pictures of a logged draft. The hub knows which one that is. */

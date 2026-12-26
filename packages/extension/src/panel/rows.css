@@ -66,6 +66,43 @@ button.row:hover .row-title {
   margin-top: 2px;
 }
 
+.sent,
+.sent-change {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.sent-change {
+  margin-top: 10px;
+}
+
+/* The same sign as a fold of the browser has. */
+.folds {
+  text-decoration: none;
+}
+
+.folds::before {
+  display: inline-block;
+  margin-right: 6px;
+  content: "▸";
+}
+
+.folds[aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+
+.sent .speech {
+  max-width: none;
+}
+
+/* An opened issue takes the whole width, or its facts and its form would be too narrow. */
+.logged > .sent,
+.logged > .editor {
+  grid-column: 1 / -1;
+}
+
 .logged-title {
   font-size: var(--size-reply);
   font-weight: 700;

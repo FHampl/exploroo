@@ -58,6 +58,15 @@ const NAMES = [
   "refused",
   "refused-filled",
   "test-issue",
+  "sent-open",
+  "sent-ask",
+  "sent-asked",
+  "sent-editing",
+  "sent-first",
+  "sent-changed",
+  "sent-failed",
+  "sent-cannot",
+  "sent-long",
 ];
 const SHOTS = fileURLToPath(new URL("./.shots/", import.meta.url));
 

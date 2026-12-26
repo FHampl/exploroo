@@ -28,6 +28,7 @@ import { ReadingTools } from "./reading-tools.js";
 import { Refusals } from "./refusals.js";
 import { RemarkIntake } from "./remark-intake.js";
 import { Remarks } from "./remarks.js";
+import { SentIssues } from "./sent-issues.js";
 import { Changes } from "./settings-changes.js";
 import type { Shared } from "./shared.js";
 import { Voice } from "./speak.js";
@@ -91,9 +92,15 @@ function basics(ports: EnginePorts, lates: Lates) {
   };
 }
 
+/** The AI may rest once a change of a logged issue has ended. */
+function tellAmended(draft: Draft, shared: Shared, whole: Whole): void {
+  shared.send({ type: "draft", draft });
+  if (draft.change?.status !== "sending") whole.rest();
+}
+
 /** A draft that left for good takes its pictures along. The first one to arrive somewhere is remembered. */
 function deskSide(base: Basics, lates: Lates, whole: Whole) {
-  const { shared, threads, dresser, surface } = base;
+  const { shared, threads, dresser, surface, asks } = base;
   const { ports, guard } = shared;
   const ai = new AiRunner(shared, { tools: () => lates.tools.get(), abilities: () => surface.abilities });
   const calls = new PluginCalls(shared);
@@ -115,15 +122,17 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
     drafts: () => drafts,
     changes: () => lates.changes.get(),
   });
+  const approvals = new Approvals({ fingerprint: ports.fingerprint, clock: ports.clock });
   const desk = new DeliveryDesk({
     explain: (draft, refused) => refusals.explain(draft, refused),
     journal: ports.drafts,
     courier,
-    approvals: new Approvals({ fingerprint: ports.fingerprint, clock: ports.clock }),
+    approvals,
     fingerprint: ports.fingerprint,
     prepare: (draft) => dresser.prepare(draft),
     needsApproval: (id) => entry(shared.settings().destinations, id)?.approval !== false,
     changed: (draft) => void guard.attempt("draft.changed", () => changed(draft)),
+    amended: (draft) => void guard.attempt("draft.amended", () => tellAmended(draft, shared, whole)),
     beforeCall: (draft) => lates.remarks.get().notes.leave(draft.remarkIds),
     beforeLogged: async (draft) => {
       // Before the pictures go: a plug-in that was granted them reads them now.
@@ -134,9 +143,11 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
       const isHeld = (id: string) =>
         threads.isOpen(id) || others.some((other) => other.remarkIds.includes(id));
       await pictures.drop(draft.remarkIds.filter((id) => !isHeld(id)));
-      return left;
+      return { ...left, changing: sent.changing(draft) };
     },
   });
+  const changes = () => lates.changes.get();
+  const sent: SentIssues = new SentIssues(shared, { desk, dresser, courier, approvals, asks, changes });
   const drafts = new Drafts(shared, {
     desk,
     dresser,
@@ -152,7 +163,7 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
       await drafts.attach(thread.id, picture);
     },
   });
-  return { ai, courier, desk, drafts, pictures, calls, refusals };
+  return { ai, courier, desk, drafts, pictures, calls, refusals, sent };
 }
 
 function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {

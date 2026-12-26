@@ -17,6 +17,11 @@ const allow = (why: string): Verdict => ({ verdict: "allow", why });
 const ask = (why: string): Verdict => ({ verdict: "ask", why });
 const deny = (why: string): Verdict => ({ verdict: "deny", why });
 
+function namesIssue({ fields }: ConnectorCall, field: string | undefined, issue: string): boolean {
+  const named = field === undefined ? undefined : entry(fields, field);
+  return (typeof named === "string" || typeof named === "number") && String(named) === issue;
+}
+
 class OpenHook implements Hook {
   used = false;
   closed = false;
@@ -62,8 +67,12 @@ export class PolicyGate {
     if (destination?.kind !== "connector" || !sameJson(copyJson(destination), copyJson(call.settings))) {
       return { ok: false, problem: "This destination is not the one in your settings." };
     }
-    if (approval.destinationId !== call.destinationId || call.tool !== destination.tool) {
+    const tool = approval.changes === undefined ? destination.tool : destination.changes?.tool;
+    if (approval.destinationId !== call.destinationId || call.tool !== tool) {
       return { ok: false, problem: "The approval was given for another destination or tool." };
+    }
+    if (approval.changes !== undefined && !namesIssue(call, destination.changes?.issue, approval.changes)) {
+      return { ok: false, problem: "The approval was given for another issue." };
     }
     const server = destination.heldBy === "agent" ? destination.serverName : call.destinationId;
     if (!server)
@@ -122,6 +131,8 @@ export class PolicyGate {
     const destination = entry(this.#options.settings().destinations, approval.destinationId);
     if (!destination) return "This destination is not in your settings.";
     if (approval.by !== "person" && destination.approval) return "This destination needs your approval.";
+    if (approval.by !== "person" && approval.changes !== undefined)
+      return "A change of a logged issue needs your own yes.";
     return undefined;
   }
 

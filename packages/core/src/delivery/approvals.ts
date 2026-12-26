@@ -11,6 +11,8 @@ export interface ApprovalRecord {
   at: number;
   /** `settings` when the person switched approval off for this destination. */
   by: "person" | "settings";
+  /** The logged issue that this one may change, as its destination calls it. Without it, it is for a new issue. */
+  changes?: string;
 }
 
 export class Approvals {
@@ -49,6 +51,11 @@ export class Approvals {
   /** For a destination whose approval the person switched off. The gate checks that again. */
   standing(draft: Draft, attempts = 0): ApprovalRecord {
     return this.#record(draft, "settings", attempts);
+  }
+
+  /** Call only for the person's own press on this change. Switching approval off never covers one. */
+  change(draft: Draft, preview: string, issue: string): ApprovalRecord {
+    return { ...this.#record(draft, "person", 0), fingerprint: this.#fingerprint(preview), changes: issue };
   }
 
   #record(draft: Draft, by: ApprovalRecord["by"], attempts: number): ApprovalRecord {

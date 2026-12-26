@@ -3,10 +3,9 @@
  * `node scripts/live-refused.mjs`: real extension, hub and AI. The tracker is a stand-in that only this run knows, and
  * your Claude Code gives only its sign-in. Its settings stay untouched. Costs a little.
  */
-import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { useStandIn } from "./stand-in.mjs";
 
 await import("../packages/hub/src/ai/testing/run-ts.mjs");
 const load = (path) => import(new URL(`../${path}`, import.meta.url));
@@ -18,21 +17,7 @@ const { startDemoApp } = await load("packages/testkit/src/index.ts");
 if (!process.env.NOBUILD) buildAll();
 const home = await Home.make();
 
-/** The hub looks for connectors in a home of its own. Claude Code itself runs in the real one, for its sign-in. */
-function hideOwnConnectors() {
-  const place = join(home.folder, "person");
-  const tools = join(place, ".local", "bin");
-  const claude = execFileSync("/usr/bin/which", ["claude"], { encoding: "utf8" }).trim();
-  mkdirSync(tools, { recursive: true });
-  writeFileSync(join(tools, "claude"), `#!/bin/sh\nHOME='${homedir()}' exec '${claude}' "$@"\n`);
-  chmodSync(join(tools, "claude"), 0o755);
-  const mcpServers = { "stand-in": { type: "stdio", ...home.trackerStart } };
-  writeFileSync(join(place, ".claude.json"), JSON.stringify({ projects: { [place]: { mcpServers } } }));
-  process.env.HOME = place;
-  process.env.PATH = `${tools}:${process.env.PATH}`;
-}
-
-hideOwnConnectors();
+useStandIn(home);
 await home.trackerNow("insists");
 const demo = await startDemoApp({ hosts: { shop: "shop.test", billing: "billing.test" } });
 const desk = new Desk(home, demo, {});

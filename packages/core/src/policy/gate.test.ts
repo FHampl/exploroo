@@ -298,3 +298,30 @@ test("[SEC-4.a] a request of an unknown kind is denied", () => {
     expect(gate.decide(request as GateRequest).verdict).toBe("deny");
   }
 });
+
+test("[ISS-7.c] a change passes only for its own issue, its own tool, and the person's own press", () => {
+  const changes = { tool: "update_issue", issue: "id", fields: {} };
+  const settings = { ...sampleConnector(), approval: false, changes };
+  const { gate } = setup({ destinations: { held: settings } });
+  const fields = { id: "i-1", title: "Total" };
+  const open = (more: Partial<ApprovalRecord>, call: object = {}) =>
+    gate.openHook(
+      { destinationId: "held", settings, tool: "update_issue", fields, ...call },
+      { ...approval("held"), changes: "i-1", ...more },
+    );
+  const refused = [
+    open({ by: "settings" }),
+    open({ changes: "i-2" }),
+    open({}, { fields: { title: "Total" } }),
+    open({}, { tool: "create_issue" }),
+    // Without `changes` it is an approval of a new issue.
+    gate.openHook({ destinationId: "held", settings, tool: "update_issue", fields }, approval("held")),
+  ];
+  expect(refused.map(({ ok }) => ok)).toEqual([false, false, false, false, false]);
+  const hook = open({});
+  expect(hook.ok).toBe(true);
+  const call = { kind: "connector-call", destinationId: "held", tool: "update_issue" } as const;
+  expect(gate.decide({ ...call, fields: { ...fields, id: "i-2" } }).verdict).toBe("deny");
+  expect(gate.decide({ ...call, fields }).verdict).toBe("allow");
+  expect(gate.decide({ ...call, fields }).verdict).toBe("deny");
+});

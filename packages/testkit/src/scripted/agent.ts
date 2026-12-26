@@ -129,7 +129,7 @@ async function deliver(sessionId: string, text: string): Promise<string> {
 async function prompt(sessionId: string, blocks: Block[]): Promise<{ stopReason: string }> {
   const text = blocks.map((block) => block.text ?? "").join("\n");
   note({ kind: "prompt", text, ...pictureIn(blocks) });
-  if (text.includes("The person approved this issue")) return { stopReason: await deliver(sessionId, text) };
+  if (text.includes("The person approved this ")) return { stopReason: await deliver(sessionId, text) };
   const card = readCard(text);
   const cancelled = new Promise<string>((resolve) => cancels.set(sessionId, () => resolve("cancelled")));
   const played = (async () => {

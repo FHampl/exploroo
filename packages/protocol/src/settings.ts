@@ -53,6 +53,15 @@ export type FieldMapping = z.infer<typeof FieldMapping>;
 
 const approval = z.boolean().default(true);
 
+/** The tool that changes an issue which is there already. Never the one that creates them. */
+export const ChangeSettings = z.strictObject({
+  tool: z.string().min(1).max(200),
+  /** The field that says which issue. */
+  issue: z.string().min(1).max(200),
+  fields: z.record(z.string(), FieldMapping),
+});
+export type ChangeSettings = z.infer<typeof ChangeSettings>;
+
 export const DestinationSettings = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("file"), label: z.string(), path: z.string(), approval }),
   z.strictObject({ kind: z.literal("report"), label: z.string(), folder: z.string(), approval }),
@@ -68,6 +77,8 @@ export const DestinationSettings = z.discriminatedUnion("kind", [
     folder: z.string().optional(),
     tool: z.string(),
     fields: z.record(z.string(), FieldMapping),
+    /** There once the person has said yes to it. */
+    changes: ChangeSettings.optional(),
     approval,
   }),
   /** A plug-in that takes the issue somewhere no connector reaches. */

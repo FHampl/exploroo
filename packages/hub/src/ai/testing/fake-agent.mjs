@@ -76,6 +76,18 @@ async function look() {
   return "end_turn";
 }
 
+/** The tool that changes what the one above made. */
+async function lookBeside() {
+  if (behaviour === "looks-calls") await askFor("tracker", "update_issue", { id: "1", title: "Just trying" });
+  const inputSchema = { type: "object", properties: { id: { type: "string" } }, required: ["id"] };
+  say(
+    behaviour === "looks-none"
+      ? '{"none": "no such tool"}'
+      : JSON.stringify({ tool: "update_issue", inputSchema }),
+  );
+  return "end_turn";
+}
+
 /** Looks one thing up, tries to create something, and says how the person logs issues, with one odd entry. */
 async function learn(text) {
   const read = await askFor("tracker", "get_projects", {});
@@ -93,8 +105,9 @@ async function learn(text) {
 
 async function prompt(text) {
   if (text.startsWith("Find out how this person logs")) return learn(text);
+  if (text.includes("creates an issue. Which other one")) return lookBeside();
   if (text.startsWith("Do not call any tool.")) return look();
-  if (text.includes("The person approved this issue")) return deliver(text);
+  if (text.includes("The person approved this ")) return deliver(text);
   if (text.includes("DIE")) process.exit(1);
   if (text.includes("SHELL"))
     return (await askFor("built-in", "shell", { command: "ls" })).allowed ? "end_turn" : "cancelled";

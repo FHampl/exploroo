@@ -1,5 +1,5 @@
 /** Gives the engine its couriers: the one call to a connector, a file or a report. The gate has let each one through. */
-import type { Couriers, Result } from "@exploroo/core";
+import { type Couriers, changeToolBeside, inTurn, type Result, type ToolShape } from "@exploroo/core";
 import type { ConnectorSettings, Settings } from "@exploroo/protocol";
 import {
   type Connector,
@@ -38,6 +38,19 @@ export async function withConnector<T>(
   }
 }
 
+/** The tool beside the one in use that changes an issue. Undefined when there is none. */
+export async function changeTool(
+  id: string,
+  connector: ConnectorSettings,
+  keychain: Keychain,
+): Promise<Result<ToolShape | undefined>> {
+  const asked = await withConnector(id, connector, keychain, (open) => open.tools());
+  const tools = asked.ok ? asked.value : asked;
+  if (!tools.ok) return tools;
+  const found = changeToolBeside(connector.tool, tools.value);
+  return { ok: true, value: found && { tool: found.name, inputSchema: found.inputSchema } };
+}
+
 /** The JSON Schema of the fields of the connector's tool. */
 export async function toolSchema(
   id: string,
@@ -62,8 +75,10 @@ export async function toolSchema(
 export function createCouriers({ settings, keychain, plugins }: CourierParts): Couriers {
   /** One report file for each session and destination. */
   const reports = new Map<string, Report>();
+  /** One write after the other: an issue added while another is changed would be lost with the old text. */
+  const writing = inTurn();
   return {
-    async callConnector({ destinationId, settings: connector, tool, fields }, signal) {
+    async callConnector({ destinationId, settings: connector, tool, fields, isChange = false }, signal) {
       const called = await withConnector(destinationId, connector, keychain, async (open) =>
         // Given up while the connector was starting. Nothing has left yet.
         signal.aborted
@@ -71,20 +86,31 @@ export function createCouriers({ settings, keychain, plugins }: CourierParts): C
               status: "refused",
               problem: "The connector took too long to start. Nothing was sent.",
             } as const)
-          : open.call(tool, fields, signal),
+          : open.call(tool, fields, signal, isChange),
       );
       return called.ok ? called.value : { status: "refused", problem: called.problem };
     },
     callPlugin: (call, signal) => plugins.call(call, signal),
-    writeFile: ({ settings: { path }, text, pictures }) =>
-      deliverToFile({ path, folder: issuesFolder(settings()), text, pictures }),
+    writeFile: ({ settings: { path }, ...issue }) =>
+      writing(() => {
+        const { text, pictures, replaces } = issue;
+        const folder = issuesFolder(settings());
+        return deliverToFile({
+          path,
+          folder,
+          text,
+          pictures,
+          ...(replaces === undefined ? {} : { replaces }),
+        });
+      }),
     writeReport({ destinationId, settings: { folder: into }, name, text, pictures }) {
       const folder = issuesFolder(settings());
       const key = JSON.stringify([destinationId, into, folder, name]);
       const report = reports.get(key) ?? createReport({ into, folder, name });
       reports.set(key, report);
-      return report.write(text, pictures);
+      return writing(() => report.write(text, pictures));
     },
     toolSchema: (id, connector) => toolSchema(id, connector, keychain),
+    changeTool: (id, connector) => changeTool(id, connector, keychain),
   };
 }

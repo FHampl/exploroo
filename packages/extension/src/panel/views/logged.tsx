@@ -5,8 +5,11 @@ import { openFile, showPictures } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { OutsideLink } from "../parts/outside-link.js";
 import { safeLink, visible } from "../safe.js";
+import { readSent } from "../sent-actions.js";
 import { WORDS } from "../words.js";
 import { Pictures } from "./pictures.js";
+import { SentChange } from "./sent-change.js";
+import { isEditingSent, SentEditor, SentIssue } from "./sent-issue.js";
 
 const SHOWN = 3;
 const { logged } = WORDS;
@@ -69,6 +72,10 @@ function Handed({ draft }: { draft: Draft }) {
 }
 
 function LoggedIssue({ draft }: { draft: Draft }) {
+  const store = useStore();
+  const { id, change, text } = draft;
+  const isOpen = store.openedId.value === id;
+  const isEditing = isEditingSent(store, draft);
   return (
     <li class="logged">
       <Drawing of="tick" />
@@ -84,20 +91,34 @@ function LoggedIssue({ draft }: { draft: Draft }) {
           )}
         </p>
         <Handed draft={draft} />
+        {change && !isEditing && <SentChange draft={draft} change={change} />}
+        <button
+          type="button"
+          class="link folds"
+          aria-expanded={isOpen}
+          aria-label={WORDS.change.reads(text.title)}
+          onClick={() => readSent(store, id)}
+        >
+          {WORDS.change.read}
+        </button>
       </div>
+      {isOpen && (isEditing ? <SentEditor draft={draft} /> : <SentIssue draft={draft} />)}
     </li>
   );
 }
 
 export function Logged({ drafts }: { drafts: Draft[] }) {
+  const opened = useStore().openedId.value;
   if (drafts.length === 0) return null;
   const newest = drafts.toReversed();
-  const older = newest.slice(SHOWN);
+  // The open one stays where it is while others are logged, or what is being typed into it would be lost.
+  const isInView = ({ id }: Draft, place: number) => place < SHOWN || id === opened;
+  const older = newest.filter((draft, place) => !isInView(draft, place));
   return (
     <section class="group">
       <h2 class="label">{logged.title}</h2>
       <ul class="rows">
-        {newest.slice(0, SHOWN).map((draft) => (
+        {newest.filter(isInView).map((draft) => (
           <LoggedIssue key={draft.id} draft={draft} />
         ))}
       </ul>

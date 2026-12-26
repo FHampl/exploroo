@@ -126,7 +126,7 @@ The engine runs in its own process, which the hub starts for a session and stops
 ## Logging issues: a connector and a hook
 A remark becomes a draft, and a draft becomes an issue only after you approve it. Logging itself takes two things:
 - A connector, given to your AI. It is an MCP server with a tool that creates an issue, in Jira or anywhere else. The connector knows the tracker.
-- The delivery hook, inside Exploroo. It fires when you approve a draft, and it has that tool called with exactly what you approved.
+- The delivery hook, inside Exploroo. It fires when you approve a draft, and it has that tool called with exactly what you approved. It also fires when you save a change of an issue that Exploroo logged, for a second tool that you allowed, and only for that one issue (`docs/decisions/0016-changing-an-issue-that-was-sent.md`).
 Exploroo holds no code for any tracker. A new tracker needs a connector and a field mapping, and nothing built.
 A draft holds a type (bug, improvement or question), a title, what happened, what you expected, the steps taken from the path, the page and element, the evidence, and your original words. A template lays these out as text, and a mapping per destination says which field of the connector’s tool takes what.
 - The AI hands in a draft. It appears in the panel beside your original words.

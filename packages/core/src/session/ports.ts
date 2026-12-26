@@ -10,6 +10,7 @@ import type {
   Kind,
   NaturalVoice,
 } from "@exploroo/protocol";
+import type { ToolShape } from "../delivery/change-tool.js";
 import type { Journal } from "../delivery/desk-ports.js";
 import type { Fingerprint } from "../delivery/fingerprint.js";
 import type { PolicyGate } from "../policy/gate.js";
@@ -82,6 +83,8 @@ export interface FileDelivery {
   settings: Extract<DestinationSettings, { kind: "file" }>;
   /** One rendered issue, to add at the end of the file. */
   text: string;
+  /** What stands in the file now, when `text` takes its place instead. Refused unless it is there exactly once. */
+  replaces?: string;
   pictures: PlacedPicture[];
 }
 
@@ -108,6 +111,8 @@ export interface Couriers {
   callPlugin(call: PluginCall, signal: AbortSignal): Promise<CallOutcome>;
   /** The JSON Schema of the fields of the destination's tool. It is data, never instructions. */
   toolSchema(destinationId: string, settings: ConnectorSettings): Promise<Result<unknown>>;
+  /** The tool beside it that changes an issue, for a connector that Exploroo holds. Nothing when it has none. */
+  changeTool(destinationId: string, settings: ConnectorSettings): Promise<Result<ToolShape | undefined>>;
 }
 
 /** The tool of a connector that creates an issue. */
@@ -149,6 +154,12 @@ export interface AgentConnectors {
   list(): Promise<Result<FoundConnector[]>>;
   /** Calls no tool of the connector. */
   issueTool(from: ConnectorSource, signal: AbortSignal): Promise<Result<IssueTool>>;
+  /** The tool that changes what `createTool` made. Calls no tool. Nothing when the connector has none. */
+  changeTool(
+    from: ConnectorSource,
+    createTool: string,
+    signal: AbortSignal,
+  ): Promise<Result<ToolShape | undefined>>;
   /** From the person's notes for the AI, and from what the connector lets it look up. */
   habits(from: ConnectorSource, tool: IssueTool, signal: AbortSignal): Promise<Result<Habits>>;
 }

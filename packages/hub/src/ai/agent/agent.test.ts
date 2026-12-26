@@ -189,6 +189,7 @@ test("CHO-2.c: an approved issue is one call with the approved fields, and its l
   expect(await deliver(ai)).toEqual({
     status: "done",
     says: "Created FAKE-1: https://tracker.invalid/FAKE-1",
+    issue: { key: "FAKE-1" },
     link: "https://tracker.invalid/FAKE-1",
   });
   expect(asked).toEqual([{ kind: "agent-tool", server: "tracker", tool: "create_issue", fields: FIELDS }]);

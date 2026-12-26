@@ -100,3 +100,31 @@ test("[CTX-3.e] a picture beside the file is read back, and no path leads out of
   expect(await placedPicture(file, "pictures/two.png")).toBeUndefined();
   await expect(placedPicture(file, "../outside.png")).rejects.toThrow();
 });
+
+test("[ISS-7.b] a changed issue takes the place of its old text, and everything around it stays", async () => {
+  const path = "issues.md";
+  const add = (text: string) => deliverToFile({ path, folder, text });
+  await writeFile(join(folder, path), "# Mine\n");
+  await add("## One\n\nold\n");
+  await add("## Two\n");
+  const change = (replaces: string, text: string) => deliverToFile({ path, folder, text, replaces });
+  // A `$` in the text is only a dollar sign.
+  expect(await change("## One\n\nold\n", "## One\n\ncosts $& now\n")).toMatchObject({ status: "done" });
+  expect(await readFile(join(folder, path), "utf8")).toBe("# Mine\n\n## One\n\ncosts $& now\n\n## Two\n");
+});
+
+test("[ISS-7.e] an issue that somebody changed, doubled or took out of the file is left alone", async () => {
+  const path = "issues.md";
+  const change = () => deliverToFile({ path, folder, text: "## New", replaces: "## One\n" });
+  for (const text of ["## Another\n", "## One\n\n## One\n"]) {
+    await writeFile(join(folder, path), text);
+    expect(await change()).toMatchObject({
+      status: "refused",
+      problem: expect.stringContaining("nothing was written"),
+    });
+    expect(await readFile(join(folder, path), "utf8")).toBe(text);
+  }
+  await rm(join(folder, path));
+  expect(await change()).toMatchObject({ status: "refused" });
+  expect(await readdir(folder)).toEqual([]);
+});
