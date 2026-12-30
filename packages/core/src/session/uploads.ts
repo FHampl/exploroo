@@ -2,7 +2,13 @@
 import type { ConnectorSettings, Draft, PictureSettings, PictureUpload } from "@exploroo/protocol";
 import type { ApprovalRecord, Approvals } from "../delivery/approvals.js";
 import type { DeliveryDesk } from "../delivery/desk.js";
-import { finishFields, type PictureFacts, startFields, uploadLink } from "../delivery/picture-call.js";
+import {
+  finishFields,
+  type PictureFacts,
+  startFields,
+  uploadLink,
+  withoutLinks,
+} from "../delivery/picture-call.js";
 import { issueNamed } from "../delivery/picture-tools.js";
 import { entry, sameJson } from "../policy/same-json.js";
 import type { CallOutcome, PictureFile, Result } from "../ports.js";
@@ -43,7 +49,7 @@ export class Uploads {
   readonly #learner: PictureLearner;
   /** By draft, the places of the pictures that the tracker has. Another try sends only the others. */
   readonly #arrived = new Map<string, Set<number>>();
-  /** Drafts whose person pressed Upload before the tracker was known, by destination. */
+  /** Drafts whose person pressed Upload before the tracker was known, each with the card that asks. */
   readonly #wanted = new Map<string, string>();
 
   constructor(shared: Shared, parts: UploadParts) {
@@ -72,19 +78,26 @@ export class Uploads {
     const { id, label } = draft.destination;
     const learned = await this.#learner.learn({ id, label, connector });
     if (!learned.ok) return learned;
-    const { cannot } = learned.value;
-    if (cannot === undefined) this.#wanted.set(id, draftId);
-    this.#tell(draftId, cannot === undefined ? undefined : { status: "cannot", problem: cannot });
+    if ("cannot" in learned.value) {
+      this.#tell(draftId, { status: "cannot", problem: learned.value.cannot });
+      return DONE;
+    }
+    this.#wanted.set(draftId, learned.value.askId);
+    this.#tell(draftId, { status: "asked" });
+    // The card may have been answered while a second press waited for the same look.
+    this.settle();
     return DONE;
   }
 
-  /** The settings are others now. Where the person has just said yes, the issue they pressed Upload on goes first. */
-  refresh(): void {
-    for (const [id, draftId] of this.#wanted) {
-      const destination = entry(this.#shared.settings().destinations, id);
-      if (destination?.kind !== "connector" || !destination.pictures) continue;
-      this.#wanted.delete(id);
-      this.#shared.guard.run("pictures.upload", () => this.send(draftId));
+  /** The settings are others now, or a card is closed. After a yes the issues where Upload was pressed go, after a no they rest. */
+  settle(): void {
+    for (const [draftId, askId] of this.#wanted) {
+      const draft = this.#parts.desk.get(draftId);
+      const isAllowed = draft !== undefined && this.#connectorOf(draft)?.pictures !== undefined;
+      if (!isAllowed && this.#parts.asks.get(askId)) continue;
+      this.#wanted.delete(draftId);
+      if (isAllowed) this.#shared.guard.run("pictures.upload", () => this.send(draftId));
+      else this.#tell(draftId, undefined);
     }
   }
 
@@ -114,13 +127,19 @@ export class Uploads {
     let problem: string | undefined;
     for (let at = 0; at < draft.pictures.length && problem === undefined; at++) {
       if (arrived.has(at)) continue;
-      const one = await this.#one(way, at);
+      // Whatever a tracker answers, "sending" has an end.
+      const one = await this.#one(way, at).catch((error: unknown) => {
+        this.#shared.log.problem("pictures.upload", error);
+        return refuse(SAYS.upload.unreadable);
+      });
       if (one.ok) arrived.add(at);
       else problem = one.problem;
     }
     this.#tell(
       draft.id,
-      problem === undefined ? { status: "done" } : { status: "failed", problem: problem.slice(0, 1000) },
+      problem === undefined
+        ? { status: "done" }
+        : { status: "failed", problem: withoutLinks(problem).slice(0, 1000) },
     );
     this.#shared.log.note("pictures.uploaded", { arrived: arrived.size, all: draft.pictures.length });
     return DONE;

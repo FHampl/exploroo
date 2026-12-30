@@ -101,18 +101,22 @@ export class Lifecycle {
     else this.rest();
     shared.guard.run("drafts.refresh", () => drafts.refresh());
     this.#parts.sent.refresh();
-    this.#parts.uploads.refresh();
+    this.#parts.uploads.settle();
     health.check();
     shared.touch();
   }
 
-  /** Stops the AI when no session is on and nothing is on its way to it. */
-  rest(): void {
-    const { journey, queue, desk, ai } = this.#parts;
-    const isSending = desk.drafts.some(({ status, change, upload }) =>
+  /** An issue, a change of one or its pictures are on their way. */
+  get isSending(): boolean {
+    return this.#parts.desk.drafts.some(({ status, change, upload }) =>
       [status, change?.status, upload?.status].includes("sending"),
     );
-    if (!journey.on && queue.size === 0 && !isSending) void ai.stop();
+  }
+
+  /** Stops the AI when no session is on and nothing is on its way to it. */
+  rest(): void {
+    const { journey, queue, ai } = this.#parts;
+    if (!journey.on && queue.size === 0 && !this.isSending) void ai.stop();
   }
 
   /**
@@ -158,5 +162,6 @@ export class Lifecycle {
       const { pluginId, fingerprint } = ask;
       guard.run("plugin.discard", () => ports.plugins.discard(pluginId, fingerprint));
     }
+    this.#parts.uploads.settle();
   }
 }

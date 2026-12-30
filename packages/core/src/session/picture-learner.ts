@@ -14,20 +14,34 @@ interface Place {
   connector: ConnectorSettings;
 }
 
+/** The card that is open now, or why the tracker has no way. */
+export type Learned = { askId: string } | { cannot: string };
+
 export class PictureLearner {
   readonly #shared: Shared;
   readonly #parts: LearnerParts;
   /** The card that asks the person, by destination. */
   readonly #cards = new Map<string, string>();
+  /** A look that has not ended. A second press waits for it instead of opening a second card. */
+  readonly #looks = new Map<string, Promise<Result<Learned>>>();
 
   constructor(shared: Shared, parts: LearnerParts) {
     this.#shared = shared;
     this.#parts = parts;
   }
 
-  /** `asked` once a card is open. `cannot`, with the reason, when the tracker has no way. */
-  async learn({ id, label, connector }: Place): Promise<Result<{ cannot?: string }>> {
-    if (this.#parts.asks.get(this.#cards.get(id) ?? "")) return { ok: true, value: {} };
+  learn(place: Place): Promise<Result<Learned>> {
+    const { id } = place;
+    const askId = this.#cards.get(id) ?? "";
+    if (this.#parts.asks.get(askId)) return Promise.resolve({ ok: true, value: { askId } });
+    const running = this.#looks.get(id);
+    if (running) return running;
+    const look = this.#learn(place).finally(() => this.#looks.delete(id));
+    this.#looks.set(id, look);
+    return look;
+  }
+
+  async #learn({ id, label, connector }: Place): Promise<Result<Learned>> {
     const found = await this.#look(id, connector);
     if (!found.ok) return { ok: false, problem: SAYS.upload.notLooked(label) };
     if (!found.value) return { ok: true, value: { cannot: SAYS.upload.noTool(label) } };
@@ -41,7 +55,7 @@ export class PictureLearner {
     });
     if (!asked.ok) return asked;
     this.#cards.set(id, asked.value);
-    return { ok: true, value: {} };
+    return { ok: true, value: { askId: asked.value } };
   }
 
   async #look(id: string, connector: ConnectorSettings): Promise<Result<PictureTools | undefined>> {

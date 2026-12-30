@@ -127,6 +127,7 @@ export const SAYS = {
     unnamed: (place: string) =>
       `${short(place)} did not say what it calls this issue, so no picture can be put on it from here.`,
     late: "The picture did not arrive in time.",
+    unreadable: "The answer of the tracker could not be read.",
     noAnswer: "No answer came back, so the picture may be there already. Look there before you try again.",
   },
   settings: {

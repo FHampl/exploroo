@@ -1,6 +1,6 @@
 /** The picture of a logged issue reaches the tracker, once the person has said yes to how, and never costs the issue. */
 import type { Locator } from "@playwright/test";
-import { attachedIn, type Storage, startStorage } from "../packages/testkit/src/index.js";
+import { attachedIn, type Storage, startHttpTracker, startStorage } from "../packages/testkit/src/index.js";
 import type { Desk } from "./kit/desk.js";
 import type { Home, Json } from "./kit/home.js";
 import { test as base, expect } from "./kit/test.js";
@@ -29,9 +29,16 @@ const toTracker = (more: Json = {}) => ({
 
 const test = base.extend<{ storage: Storage }>({
   storage: async ({ desk }, use) => {
-    const storage = await startStorage(desk.home.trackerLog);
+    const { home } = desk;
+    const storage = await startStorage(home.trackerLog);
+    const hosted = await startHttpTracker(home.trackerLog);
+    // A tracker with an address here is the only kind that may take a file here.
+    const settings = await home.settings();
+    const { tracker } = settings.destinations as { tracker: Json };
+    if (tracker.heldBy === "exploroo") tracker.server = { url: hosted.url };
+    await home.write(settings);
     await use(storage);
-    await storage.close();
+    await Promise.all([storage.close(), hosted.close()]);
   },
 });
 
@@ -120,6 +127,18 @@ test.describe("a tracker whose storage is full", () => {
     await expect(row).toContainText("The picture is in Fake tracker.");
     expect(desk.home.tracked).toHaveLength(1);
     expect(attachedIn(desk.home.trackerLog)).toHaveLength(1);
+  });
+
+  test("[SPD-3.f][SPD-3.d] a browser that is closed in the middle does not cost the picture", async ({
+    desk,
+    storage,
+  }) => {
+    storage.slowMs = 9000;
+    const { row } = await sent(desk, FIRST);
+    await expect(row).toContainText("Uploading the picture to Fake tracker");
+    await desk.browser.close();
+    await expect.poll(() => attachedIn(desk.home.trackerLog).length, { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => desk.home.hubPid(), { timeout: 20_000 }).toBeUndefined();
   });
 });
 

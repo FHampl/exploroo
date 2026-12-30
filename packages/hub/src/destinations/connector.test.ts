@@ -253,3 +253,13 @@ test("[SEC-3.a] a sign-in at another host needs your yes", async () => {
   expect(allowHost).toHaveBeenCalledWith(new URL(other.url).host);
   expect(keychain.entries).toEqual({});
 });
+
+test("[SPD-3.f][SEC-3.c] the answer to a step of an upload comes as data, with nothing of it as text", async () => {
+  const connector = await stdio();
+  const signal = AbortSignal.timeout(5000);
+  expect(await connector.call("create_upload", FIELDS, signal, { step: "picture" })).toEqual({
+    status: "done",
+    says: "",
+    data: { uploadUrl: "https://put.example/1?sign=secret" },
+  });
+});

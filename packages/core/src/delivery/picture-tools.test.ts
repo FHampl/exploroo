@@ -78,3 +78,37 @@ test("[CHO-2.k] tools that are not for this, or want what nobody knows, are refu
   expect(refusal({ finish: shape("add_attachments", { issueId: text }) })).toContain("what was uploaded");
   expect(refusal({ finish: shape("add_attachments", { issueId: text, sha256: text }) })).toContain("sha256");
 });
+
+test("[CHO-2.k] a tool that makes an issue or harms a file is never one of the two, wherever it stands", () => {
+  const wrong = [
+    shape("file_bug", { title: text }),
+    shape("file_name", { name: text }),
+    shape("create_image_folder", { name: text }),
+    shape("upload_label", { name: text }),
+    ...[
+      "purge_attachments",
+      "detach_file",
+      "destroy_asset",
+      "send_file",
+      "make_file_public",
+      "attach_label",
+    ].map((tool) => shape(tool, { issue: text, url: text })),
+  ];
+  const start = shape("create_upload", { filename: text });
+  const finish = shape("add_attachment", { issue_id: text, url: text });
+  expect(pictureToolsAmong(sampleConnector(), [...wrong, start, finish])).toEqual({ start, finish });
+  expect(pictureToolsAmong(sampleConnector(), wrong)).toBeUndefined();
+});
+
+test("[CHO-2.k] of several pairs the one with the most in common is taken, and two alike are unclear", () => {
+  const upload = (tool: string) => shape(tool, { filename: text });
+  const attach = (tool: string) => shape(tool, { issueId: text, url: text });
+  const [tracker, blog] = [upload("create_tracker_upload"), upload("create_blog_upload")];
+  const [toTracker, toBlog] = [attach("add_tracker_attachments"), attach("add_blog_attachments")];
+  const connector = { ...sampleConnector(), tool: "create_tracker_issue" };
+  expect(pictureToolsAmong(connector, [blog, toBlog, toTracker, tracker])).toEqual({
+    start: tracker,
+    finish: toTracker,
+  });
+  expect(pictureToolsAmong(sampleConnector(), [blog, toBlog, toTracker, tracker])).toBeUndefined();
+});

@@ -70,12 +70,29 @@ test("[SEC-3.c] a picture goes to a public, secure address and to nothing inside
   for (const address of refused) expect([address, goesTo(address, remote)]).toEqual([address, "deny"]);
 });
 
-test("[SEC-3.c] only a tracker on this computer that Exploroo holds may take it here", () => {
+test("[SEC-3.c] only a tracker with an address here may take it here, never a program that may stand for another", () => {
   const here = "http://127.0.0.1:4000/1";
-  expect(goesTo(here)).toBe("allow");
-  expect(goesTo(here, { server: { url: "http://localhost:3000/mcp", signIn: "none" } })).toBe("allow");
-  expect(goesTo(here, { heldBy: "agent", serverName: "tracker" })).toBe("deny");
-  expect(goesTo("http://192.168.1.4/1")).toBe("deny");
+  const local = { server: { url: "http://localhost:3000/mcp", signIn: "none" as const } };
+  expect(goesTo(here, local)).toBe("allow");
+  expect(goesTo(here)).toBe("deny");
+  expect(goesTo(here, { ...local, heldBy: "agent", serverName: "tracker" })).toBe("deny");
+  expect(goesTo("http://192.168.1.4/1", local)).toBe("deny");
+});
+
+test("[SEC-3.c] the tool that makes or changes an issue is no step of an upload, whatever the settings say", () => {
+  const starts = (tool: string) => {
+    const { gate, connector } = setup({
+      changes: { tool: "update_issue", issue: "issueId", fields: {} },
+      pictures: { ...PICTURES, start: { tool, fields: {} } },
+    });
+    return gate.openHook({ destinationId: "held", settings: connector, tool, fields: {} }, approval()).ok;
+  };
+  expect(["create_upload", "create_issue", "update_issue", "add_attachments"].map(starts)).toEqual([
+    true,
+    false,
+    false,
+    false,
+  ]);
 });
 
 test("[SEC-3.c] without the person's yes to the tools, with another approval, or a second time, it stays", () => {

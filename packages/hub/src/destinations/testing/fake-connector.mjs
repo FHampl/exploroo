@@ -19,6 +19,7 @@ const tools = {
     return new Promise(() => {});
   },
   end_suddenly: () => process.exit(1),
+  create_upload: () => say(JSON.stringify({ uploadUrl: "https://put.example/1?sign=secret" })),
   count_calls: () => say(String(created)),
   show_env: () => say(JSON.stringify(Object.keys(process.env))),
 };

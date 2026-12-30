@@ -49,3 +49,11 @@ test("[SPD-3.f] a refusal is told, and a lost answer says to look there first", 
     problem: expect.stringContaining("picture may be there already"),
   });
 });
+
+test("[SEC-3.c] a second call that nobody approved is told without its answer, which can hold a link", () => {
+  const call = { server: "tracker", tool: CALL.tool, fields: CALL.fields };
+  const one = { call, verdict: "allowed", ended: "completed", output: { content } } as const;
+  const { outcome } = whatRan([one, { ...one }], CALL);
+  expect(outcome).toMatchObject({ status: "unknown", problem: expect.stringContaining("create_upload") });
+  expect(JSON.stringify(outcome)).not.toContain("secret");
+});

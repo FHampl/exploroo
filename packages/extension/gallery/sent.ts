@@ -68,7 +68,7 @@ export const sent: Record<string, Scene> = {
     text: { ...text, title: LONG, happened: LONG.repeat(4) },
     change: { ...change, status: "unknown", text: { ...text, title: LONG }, problem: LONG },
   }),
-  "upload-asked": andThen(uploading(undefined), (panel) =>
+  "upload-asked": andThen(uploading({ status: "asked" }), (panel) =>
     panel.say({
       type: "ask",
       id: "k10",

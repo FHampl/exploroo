@@ -4,7 +4,7 @@ import { showPictures } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Wait } from "../parts/wait.js";
 import { isLocal } from "../safe.js";
-import { isAsked, sendPictures } from "../sent-actions.js";
+import { sendPictures } from "../sent-actions.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
 import { Pictures } from "./pictures.js";
@@ -48,7 +48,6 @@ function Open({ draft }: { draft: Draft }) {
   const { id, pictures, upload, destination } = draft;
   const amount = pictures.length;
   const isLooking = store.uploadingId.value === id && store.busy.value.has(id);
-  const waitsForOk = isAsked(store, draft, "pictures");
   return (
     <>
       {upload?.status === "failed" ? (
@@ -58,7 +57,7 @@ function Open({ draft }: { draft: Draft }) {
       ) : (
         <p class="note">{logged.picturesStay(amount, destination.label)}</p>
       )}
-      {waitsForOk ? (
+      {upload?.status === "asked" ? (
         <p class="outcome">{say.answerFirst}</p>
       ) : (
         <div class="buttons">

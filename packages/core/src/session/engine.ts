@@ -20,6 +20,8 @@ export interface Engine {
   openHook(call: ConnectorCall): Result<Hook>;
   /** Is a session on? */
   readonly isOn: boolean;
+  /** Is anything on its way whose answer is not here yet? */
+  readonly isSending: boolean;
   /** Over when the drafts and remarks of an earlier run are back. Messages are taken before that. */
   readonly ready: Promise<void>;
   /** Stops the session and the AI. What is not sent or drafted stays on disk. */
@@ -74,6 +76,9 @@ export function createEngine(ports: EnginePorts): Engine {
     ready,
     get isOn() {
       return journey.on;
+    },
+    get isSending() {
+      return life.isSending;
     },
     receive(raw) {
       if (isClosed) return;

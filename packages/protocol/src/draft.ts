@@ -97,8 +97,8 @@ export type IssueChange = z.infer<typeof IssueChange>;
 
 /** The pictures of a logged issue on their way to its tracker. The issue stays logged, whatever comes of it. */
 export const PictureUpload = z.strictObject({
-  /** `cannot` when the tracker has no way to take them. */
-  status: z.enum(["sending", "done", "failed", "cannot"]),
+  /** `asked` while a card asks if they may be uploaded there. `cannot` when the tracker has no way to take them. */
+  status: z.enum(["asked", "sending", "done", "failed", "cannot"]),
   problem: z.string().max(1000).optional(),
 });
 export type PictureUpload = z.infer<typeof PictureUpload>;

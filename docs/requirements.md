@@ -214,7 +214,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - a. As `TLK-3.a` and `TLK-3.d`.
 
 **SEC-3. Data goes only to the AI and destination you chose. No telemetry.** `live`
-- a. All hub network calls pass one module with an allow-list built from settings. Any other host is refused.
+- a. All hub network calls pass one module with an allow-list built from settings. Any other host is refused. The one exception is c.
 - b. The extension's manifest lists no remote host, and no source file outside that module opens a connection.
 - c. A picture goes only to the public, secure address that your tracker gave for it, and only for an issue that you logged there. An address inside a network or on this computer is refused, unless the tracker itself runs here.
 

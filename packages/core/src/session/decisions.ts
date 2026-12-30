@@ -165,7 +165,10 @@ export class Decisions {
   async #answer({ askId, allow }: Choice<"answer">): Promise<void> {
     const { shared, asks, changes, plugins, remarks } = this.#parts;
     const ask = asks.get(askId);
-    if (ask?.kind === "change") return changes.answer(askId, allow);
+    if (ask?.kind === "change") {
+      await changes.answer(askId, allow);
+      return this.#parts.uploads.settle();
+    }
     if (ask?.kind === "plugin") return plugins.answer(askId, allow);
     if (ask?.kind !== "question") return;
     // A question is answered in words. "No" means: go on without an answer.

@@ -21,17 +21,20 @@ export interface Storage {
   files: Map<string, { type: string; bytes: Buffer }>;
   /** Refuses every file while it is true. */
   isFull: boolean;
+  /** How long it takes to answer. */
+  slowMs: number;
   close(): Promise<void>;
 }
 
 export async function startStorage(log: string): Promise<Storage> {
-  const storage: Storage = { files: new Map(), isFull: false, close: async () => {} };
+  const storage: Storage = { files: new Map(), isFull: false, slowMs: 0, close: async () => {} };
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://storage.test");
     const parts: Buffer[] = [];
     for await (const part of request) parts.push(part as Buffer);
     const bytes = Buffer.concat(parts);
     const type = request.headers["content-type"] ?? "";
+    await new Promise((resolve) => setTimeout(resolve, storage.slowMs));
     const isPromised =
       request.method === "PUT" &&
       url.searchParams.get("size") === String(bytes.length) &&

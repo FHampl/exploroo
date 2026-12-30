@@ -61,6 +61,7 @@ test("[SPD-3.f][CHO-2.k] the first Upload asks once, then brings this picture, a
     { kind: "change", changes: [{ path: ["destinations", "tracker", "pictures"], value: PICTURES }] },
   ]);
   expect(tools(rig)).toEqual(["create_issue"]);
+  expect(rig.desk[0]?.upload).toEqual({ status: "asked" });
   await rig.decide({ action: "answer", askId: rig.asks[0]?.id ?? "", allow: true });
   expect(tools(rig)).toEqual(["create_issue", "create_upload", "add_attachment"]);
   expect(rig.couriers.calls[2]?.fields).toEqual({ issue_id: "i-1", url: "https://files.test/1" });
@@ -138,4 +139,91 @@ test("[SPD-3.f] a tracker without the tools, or that names no issue, is told and
   const other = await sent(nameless, { status: "done", says: "Created." });
   expect(other.upload).toMatchObject({ status: "cannot" });
   expect(tools(nameless)).toEqual(["create_issue"]);
+});
+
+test("[SPD-3.f] Upload on two issues during one look asks once, and one yes brings both", async () => {
+  const rig = rigWith({ approval: false });
+  // Both are on their way at the same time.
+  await sent(rig, made("i-1"), made("i-2"), LINK, LINK, ATTACHED, ATTACHED);
+  await rig.type("the button is cut off");
+  let found: (tools: { ok: true; value: typeof TOOLS }) => void = () => undefined;
+  rig.couriers.pictureTools = () => new Promise((resolve) => (found = resolve));
+  for (const { id } of rig.desk) await rig.decide({ action: "send-pictures", draftId: id });
+  found({ ok: true, value: TOOLS });
+  await rig.decide({ action: "open", draftId: "none" });
+  expect(rig.asks).toHaveLength(1);
+  expect(rig.desk.map(({ upload }) => upload?.status)).toEqual(["asked", "asked"]);
+  await rig.decide({ action: "answer", askId: rig.asks[0]?.id ?? "", allow: true });
+  expect(rig.desk.map(({ upload }) => upload?.status)).toEqual(["done", "done"]);
+  expect(rig.couriers.uploads).toHaveLength(2);
+});
+
+test("[SPD-3.f] of two pictures only the one that did not arrive is sent again", async () => {
+  const rig = rigWith({ approval: true, pictures: PICTURES });
+  await rig.on(ALL);
+  await rig.type("the total is wrong");
+  await rig.type("the button is cut off");
+  await rig.decide({ action: "merge", draftIds: rig.desk.map(({ id }) => id) });
+  const [draft] = rig.desk;
+  if (!draft) throw new Error("no draft");
+  expect(draft.pictures).toHaveLength(2);
+  rig.couriers.outcomes = [made("i-1"), LINK, ATTACHED, LINK, NO];
+  await rig.approve(draft);
+  expect(rig.desk[0]?.upload?.status).toBe("failed");
+  rig.couriers.outcomes = [LINK, ATTACHED];
+  await rig.decide({ action: "send-pictures", draftId: draft.id });
+  expect(rig.desk[0]?.upload).toEqual({ status: "done" });
+  const names = rig.couriers.calls.map(({ fields }) => fields.filename).filter(Boolean);
+  expect(names).toEqual(["picture-1.png", "picture-2.png", "picture-2.png"]);
+});
+
+test("[SEC-3.c] pictures follow by themselves only the way that the approval showed", async () => {
+  const rig = rigWith({ approval: true, pictures: PICTURES });
+  await rig.on(ALL);
+  await rig.type("the total is wrong");
+  const [draft] = rig.desk;
+  if (!draft) throw new Error("no draft");
+  let arrive: (outcome: CallOutcome) => void = () => undefined;
+  const call = rig.couriers.callConnector.bind(rig.couriers);
+  rig.couriers.callConnector = (one) => {
+    void call(one);
+    return new Promise((resolve) => (arrive = resolve));
+  };
+  await rig.approve(draft);
+  const other = { ...PICTURES, start: { ...PICTURES.start, tool: "create_other_upload" } };
+  await rig.decide({
+    action: "change",
+    changes: [{ path: ["destinations", "tracker", "pictures"], value: other }],
+  });
+  arrive(made("i-1"));
+  await rig.decide({ action: "open", draftId: "none" });
+  expect(rig.desk[0]?.status).toBe("logged");
+  expect(rig.desk[0]?.upload).toBeUndefined();
+  expect(tools(rig)).toEqual(["create_issue"]);
+});
+
+test("[SEC-3.c] what a tracker says about a failed upload is shown without the links in it", async () => {
+  const rig = rigWith({ approval: false, pictures: PICTURES });
+  const problem = "Bad file https://put.files.test/1?sign=secret here.";
+  const draft = await sent(rig, made("i-1"), LINK, { status: "refused", problem });
+  expect(draft.upload).toEqual({ status: "failed", problem: "Bad file (a link) here." });
+});
+
+test("[SPD-3.f] an upload that breaks ends as failed, and the engine says when nothing is on its way", async () => {
+  const rig = rigWith({ approval: false, pictures: PICTURES });
+  rig.couriers.sendPicture = () => {
+    expect(rig.engine.isSending).toBe(true);
+    throw new Error("broken");
+  };
+  const data = {
+    get uploadUrl(): string {
+      throw new Error("odd");
+    },
+  };
+  const draft = await sent(rig, made("i-1"), { status: "done", says: "", data });
+  expect(draft.upload?.status).toBe("failed");
+  rig.couriers.outcomes = [LINK];
+  await rig.decide({ action: "send-pictures", draftId: draft.id });
+  expect(rig.desk[0]?.upload?.status).toBe("failed");
+  expect(rig.engine.isSending).toBe(false);
 });

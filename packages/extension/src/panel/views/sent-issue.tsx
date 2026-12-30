@@ -21,8 +21,7 @@ function Edit({ draft }: { draft: Draft }) {
   const isBusy = store.busy.value.has(draft.id);
   if (!changing || change?.status === "sending") return null;
   if (changing.can === "no") return <p class="note">{changing.why}</p>;
-  if (changing.can === "ask" && isAsked(store, draft, "changes"))
-    return <p class="outcome">{say.answerFirst}</p>;
+  if (changing.can === "ask" && isAsked(store, draft)) return <p class="outcome">{say.answerFirst}</p>;
   // A change that is not there yet has its own way back to the text.
   if (change && change.status !== "done") return null;
   const isLooking = changing.can === "ask" && isBusy && store.uploadingId.value !== draft.id;

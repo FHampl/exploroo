@@ -84,18 +84,23 @@ function hasRun(one: Followed, approved: ConnectorCall): boolean {
 const short = (text: string) => (text.length > SHOWN ? `${text.slice(0, SHOWN)}…` : text);
 
 /** What is known about a call that nobody approved. */
-function described({ call, ended, output }: Followed): string {
+function described({ call, ended, output }: Followed, isUpload: boolean): string {
   const what = call
     ? `${call.tool} of ${call.server} with ${short(JSON.stringify(call.fields) ?? "nothing")}`
     : "a tool it did not name";
   const said = short(readableText(readOutput(output).texts.join(" ")));
   if (!ended) return `${what}, with no answer so far`;
+  // Such an answer can hold an upload link, which is as good as a key.
+  if (isUpload) return what;
   return said ? `${what}, answered: ${said}` : what;
 }
 
-function withoutApproval(extra: Followed[], sent: CallOutcome | undefined): CallOutcome {
+function withoutApproval(extra: Followed[], sent: CallOutcome | undefined, isUpload: boolean): CallOutcome {
   const times = extra.length === 1 ? "a call" : `${extra.length} calls`;
-  const list = extra.slice(0, LISTED).map(described).join("; ");
+  const list = extra
+    .slice(0, LISTED)
+    .map((one) => described(one, isUpload))
+    .join("; ");
   const link = sent?.status === "done" && sent.link ? `: ${sent.link}` : "";
   const approved = sent?.status === "done" ? ` The issue you approved was sent as well${link}.` : "";
   return {
@@ -124,7 +129,7 @@ export function whatRan(calls: Followed[], approved: ConnectorCall): Seen {
   const sent =
     match && (outcomeOf(match, approved) ?? unknown("The call left, but no answer came back.", approved));
   return {
-    outcome: extra.length > 0 ? withoutApproval(extra, sent) : sent,
+    outcome: extra.length > 0 ? withoutApproval(extra, sent, approved.step !== undefined) : sent,
     finished: extra.length === 0 && match?.verdict === "allowed" && match.ended !== undefined,
     unasked: ran.some(({ verdict, ended }) => verdict !== "allowed" && ended !== undefined),
   };

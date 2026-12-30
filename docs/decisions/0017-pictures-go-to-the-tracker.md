@@ -16,7 +16,13 @@ answered.
 - **The gate lets each step through on its own:** the call for a link, one PUT to the address in the answer, and the call
   that attaches the file, which must name the issue that was just logged. Each needs a record of its own and is used up.
 - **The address must be public and https.** A name inside a network, a number in place of a name and this computer are
-  refused. This computer is allowed only where the tracker itself runs on it. Redirects are not followed.
+  refused. So is a public name that leads into a private network: the connection uses the address that was checked. This
+  computer is allowed only for a tracker whose own address is here. A connector started by a command is no proof of that,
+  because it may stand for a tracker far away. Redirects are not followed.
+- **Of the headers in the answer only those of a file are used**, such as its type and what storage services ask for.
+- **The link is as good as a key.** It is never what is attached, and never in the panel or the log.
+- **What makes or changes an issue is never a step of an upload.** The gate checks that too. Two pairs of tools that fit
+  equally well are unclear, so neither is used.
 - **The hub sends the bytes.** An AI that holds the connector sees the link, never the picture.
 - **Code decides which field takes what**, from the descriptions of the two tools. The AI only copies those. A field that
   nothing fills means that the tracker cannot be used for this.
@@ -29,5 +35,7 @@ answered.
   so nobody waits.
 - A lost answer to the last call can leave a picture on the issue twice after another try.
 
-Verification: `picture-tools.test.ts`, `picture-call.test.ts`, `gate.pictures.test.ts`, `engine.uploads.test.ts`,
+- A tracker on this computer that is started by a command cannot take pictures. Its folder button stays.
+
+Verification: `outbound-inside.test.ts`, `picture-tools.test.ts`, `picture-call.test.ts`, `gate.pictures.test.ts`, `engine.uploads.test.ts`,
 `upload.test.ts`, `e2e/uploads.spec.ts`.

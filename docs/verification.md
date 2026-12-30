@@ -274,7 +274,12 @@ its own beside it. The pictures of every step were looked at, and the panel's st
 |---|---|
 | SPD-3.f CHO-2.k | A picture was not in the tracker, one press on Upload found the two tools, the card named them, and after the yes the file in the tracker's storage had the same bytes as the one in the folder and was attached to issue 1. The next draft said under its call that its picture would follow, and it went to issue 2 by itself: `uploads.spec.ts` |
 | SPD-3.f | A full storage: the issue stayed logged, the row said why, and Try again brought the picture without a second issue. A tracker without such tools said so and kept the folder button |
+| SPD-3.f SPD-3.d | The browser was closed while a picture was on its way to a storage that needs 9 seconds. The hub stayed until the picture was attached, and then ended |
 | SEC-3.c | Through the scripted agent the tracker gave a link into this computer. The gate refused it, no byte arrived there, and nothing was attached. `gate.pictures.test.ts` tries the other addresses, tools and issues |
+
+Two reviews by fresh agents found defects in the first version, all put right with a test each: a picture lost when the
+browser closed, a tool that makes issues taken for an upload, the upload link attached in place of the file, a program
+that let a far tracker aim at this computer, a public name that leads inside, and an upload that never ended.
 
 Not done: a real tracker. The two shapes in `picture-tools.test.ts` follow what trackers publish about their tools. A
 real agent that holds the connector was not used either.

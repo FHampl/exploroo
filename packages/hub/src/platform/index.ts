@@ -8,6 +8,7 @@ export * from "./log.js";
 export * from "./open-address.js";
 export * from "./open-file.js";
 export * from "./outbound.js";
+export * from "./outbound-inside.js";
 export * from "./outbound-sign-in.js";
 export * from "./paths.js";
 export * from "./processes.js";
