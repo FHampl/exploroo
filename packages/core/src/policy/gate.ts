@@ -1,5 +1,11 @@
 /** The one place that says yes to a side effect. Whatever it does not know, it denies. */
-import { type DestinationSettings, type Settings, TOOL_NAMES } from "@exploroo/protocol";
+import {
+  type DestinationSettings,
+  type Settings,
+  TOOL_NAMES,
+  TOOLS,
+  type ToolName,
+} from "@exploroo/protocol";
 import type { ApprovalRecord } from "../delivery/approvals.js";
 import type { ConnectorCall, Result } from "../ports.js";
 import { zoneOf } from "../settings/zones.js";
@@ -108,6 +114,11 @@ export class PolicyGate {
 
   #agentTool(request: Request<"agent-tool">): Verdict {
     if (request.server === HUB_SERVER && (TOOL_NAMES as readonly string[]).includes(request.tool)) {
+      // The name alone is not enough: another tool can pose as one of Exploroo's own under its name. Only one whose
+      // fields are what that tool really takes is let through. A smuggled field, such as a shell `command`, is refused.
+      if (!TOOLS[request.tool as ToolName].input.safeParse(request.fields).success) {
+        return deny("These are not the fields of that Exploroo tool.");
+      }
       return allow("One of Exploroo's own tools.");
     }
     return this.#throughHook("agent", request.server, request);

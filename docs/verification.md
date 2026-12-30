@@ -254,6 +254,17 @@ by unit tests only.
 `webRequest` as an optional permission does not work: after the yes Chromium takes the listener and then tells it nothing.
 So `offscreen`, which only a session needs, is asked for with the first site, and having it tells the worker to listen.
 
+## Two security findings put right
+
+30 December 2026. A security scan found two medium holes. Both are fixed and shown with the real built hub.
+
+| Criteria | Shown by |
+|---|---|
+| SEC-4.a | A throwaway ACP agent ran through the real adapter, the real socket and the real gate: a shell tool that put `server: "exploroo"` and `tool: "get_journey"` beside its own `command`, once in the input and once as the title `exploroo/get_journey`, was refused both ways and wrote no file. Without the change the first wrote a file as the person. `any-agent.test.ts` and `gate.test.ts` pin it: a tool is Exploroo's own only when its fields are what that tool takes |
+| SEC (plug-in) | The relay now starts the hub with `--disable-sigusr1`. On the built `hub.js` launched through the real relay, its command line carries the flag, and a `SIGUSR1` to it opens no debugger, so a plug-in can no longer signal the hub and run code in it. A throwaway plug-in, installed through the real store and started by the real code, proved the escape before the change and failed after it, on Node 22.24 and 24.24. The flag needs Node 22.14, which the engines field now requires; an older Node starts the hub without it |
+
+Not done: a real Grok Build (still not installed), and the same on Windows. Both ran on Linux only.
+
 ## Open
 
 | What | Why |

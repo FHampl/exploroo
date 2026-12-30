@@ -4,7 +4,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.14"
   },
   "packageManager": "pnpm@11.15.1",
   "scripts": {

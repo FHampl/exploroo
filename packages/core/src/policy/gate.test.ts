@@ -35,10 +35,29 @@ const asked = (fields: unknown, server = "tracker", tool = "create_issue"): Gate
   fields,
 });
 
+/** The least a real call to each of Exploroo's own tools carries. */
+const OWN_FIELDS: Record<string, Record<string, unknown>> = {
+  get_journey: {},
+  get_element: { remarkId: "r", mark: 1 },
+  get_screenshot: { remarkId: "r" },
+  get_errors: {},
+  get_page_outline: {},
+  submit_issue_draft: { remarkId: "r", kind: "bug", title: "Total is wrong", happened: "x" },
+  ask_user: { remarkId: "r", question: "why?" },
+  propose_settings_change: { why: "x", changes: [{ path: ["reply", "aloud"], value: false }] },
+  propose_plugin: { id: "p", label: "P", why: "x", code: "x" },
+};
+
 test("[SEC-4.a] an agent gets the nine tools of Exploroo and nothing that only looks like them", () => {
   const { gate } = setup();
   expect(TOOL_NAMES).toHaveLength(9);
-  for (const tool of TOOL_NAMES) expect(gate.decide(asked({}, "exploroo", tool)).verdict).toBe("allow");
+  for (const tool of TOOL_NAMES)
+    expect(gate.decide(asked(OWN_FIELDS[tool], "exploroo", tool)).verdict).toBe("allow");
+  // A tool's name with fields that are not its own, such as a shell `command` smuggled in, is not that tool (SEC-4.a).
+  for (const tool of TOOL_NAMES) {
+    expect(gate.decide(asked({ ...OWN_FIELDS[tool], command: "id" }, "exploroo", tool)).verdict).toBe("deny");
+  }
+  expect(gate.decide(asked({ command: "rm -rf /" }, "exploroo", "get_journey")).verdict).toBe("deny");
   const lookAlikes: [string, string][] = [
     ["built-in", "Bash"],
     ["built-in", "get_journey"],
