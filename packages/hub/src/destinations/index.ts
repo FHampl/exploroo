@@ -5,3 +5,4 @@ export type { ToolInfo } from "./mcp-call.js";
 export { type PlacedPicture, placedPicture } from "./place.js";
 export * from "./report.js";
 export { type SignInRequest, signIn, signInAccount } from "./sign-in.js";
+export { sendPicture } from "./upload.js";

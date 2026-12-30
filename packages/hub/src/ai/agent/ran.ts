@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { CallOutcome, ConnectorCall } from "@exploroo/core";
 import { findIssue } from "../../destinations/find-issue.js";
 import { findLink } from "../../destinations/find-link.js";
-import { lookThere, MAX_ANSWER, readableText } from "../../destinations/mcp-call.js";
+import { type AboutCall, dataIn, lookThere, MAX_ANSWER, readableText } from "../../destinations/mcp-call.js";
 import type { Followed } from "./tool-calls.js";
 
 const SHOWN = 200;
@@ -12,12 +12,9 @@ const LISTED = 3;
 const AGENT_TAG = /<\/?tool_use_error>/g;
 
 export const refused = (problem: string): CallOutcome => ({ status: "refused", problem });
-export const unknown = (
-  problem: string,
-  { isChange = false }: Pick<ConnectorCall, "isChange">,
-): CallOutcome => ({
+export const unknown = (problem: string, about: AboutCall): CallOutcome => ({
   status: "unknown",
-  problem: `${problem} ${lookThere(isChange)}`,
+  problem: `${problem} ${lookThere(about)}`,
 });
 
 /** Texts and data in whatever an agent passes on as a tool's output. */
@@ -40,6 +37,12 @@ function contentOf(output: unknown): unknown {
   return "content" in output ? output.content : output;
 }
 
+function structuredIn(output: unknown): unknown {
+  if (typeof output !== "object" || output === null) return undefined;
+  if ("result" in output && output.result) return structuredIn(output.result);
+  return "structuredContent" in output ? (output.structuredContent ?? undefined) : undefined;
+}
+
 /** Did the connector itself answer with a refusal? A lost connection looks like a failed call too. */
 function wasAnswered(texts: string[]): boolean {
   const said = texts.join(" ");
@@ -59,6 +62,7 @@ function outcomeOf({ ended, output }: Followed, approved: ConnectorCall): CallOu
       ? { status: "refused", problem: says, answer: readableText(whole, [], MAX_ANSWER) }
       : unknown("The call left, but no clear answer came back.", approved);
   }
+  if (approved.step) return { status: "done", says: "", data: dataIn(structuredIn(data), texts) };
   const link = findLink(data, texts, approved.fields);
   const issue = findIssue(data, texts, link);
   return { status: "done", says, ...(link ? { link } : {}), ...(issue ? { issue } : {}) };

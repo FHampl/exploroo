@@ -101,6 +101,7 @@ export class Lifecycle {
     else this.rest();
     shared.guard.run("drafts.refresh", () => drafts.refresh());
     this.#parts.sent.refresh();
+    this.#parts.uploads.refresh();
     health.check();
     shared.touch();
   }
@@ -108,8 +109,8 @@ export class Lifecycle {
   /** Stops the AI when no session is on and nothing is on its way to it. */
   rest(): void {
     const { journey, queue, desk, ai } = this.#parts;
-    const isSending = desk.drafts.some(
-      ({ status, change }) => status === "sending" || change?.status === "sending",
+    const isSending = desk.drafts.some(({ status, change, upload }) =>
+      [status, change?.status, upload?.status].includes("sending"),
     );
     if (!journey.on && queue.size === 0 && !isSending) void ai.stop();
   }

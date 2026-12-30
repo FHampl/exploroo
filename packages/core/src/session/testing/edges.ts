@@ -1,26 +1,15 @@
-/** The remaining outer edges as fakes: speech, the voice, couriers, plug-ins, health and the log. */
+/** The remaining outer edges as fakes: speech, the voice, plug-ins, health and the log. */
 import type { ConnectorSource, FoundConnector } from "@exploroo/protocol";
 import type { ToolShape } from "../../delivery/change-tool.js";
-import type {
-  CallOutcome,
-  ConnectorCall,
-  Heard,
-  PluginCall,
-  Result,
-  Speaker,
-  SpeechEngine,
-  SpeechStream,
-} from "../../ports.js";
+import type { PictureTools } from "../../delivery/picture-tools.js";
+import type { Heard, Result, Speaker, SpeechEngine, SpeechStream } from "../../ports.js";
 import type {
   AgentConnectors,
-  Couriers,
-  FileDelivery,
   Habits,
   Health,
   HealthProbes,
   IssueTool,
   PluginHolder,
-  ReportDelivery,
   SessionLog,
   VoicePacks,
 } from "../ports.js";
@@ -96,64 +85,6 @@ export class FakeSpeaker implements Speaker {
   }
 }
 
-const DONE: CallOutcome = { status: "done", link: "https://tracker.test/issue/1", says: "Created." };
-
-export class FakeCouriers implements Couriers {
-  readonly calls: ConnectorCall[] = [];
-  readonly files: FileDelivery[] = [];
-  readonly reports: ReportDelivery[] = [];
-  /** One outcome per delivery, first in first out. Without one a delivery succeeds. */
-  outcomes: (CallOutcome | "hang")[] = [];
-  schema: Result<unknown> = { ok: true, value: { type: "object", properties: {} } };
-  /** The tool beside it that changes an issue. */
-  changer: Result<ToolShape | undefined> = { ok: true, value: undefined };
-  /** Every call of a plug-in's tool, and how the plug-in answers. Without `plugin` each one says "ok". */
-  readonly pluginCalls: PluginCall[] = [];
-  readonly pluginStops: AbortSignal[] = [];
-  plugin: ((call: PluginCall) => CallOutcome | "hang") | undefined;
-
-  #outcome(): Promise<CallOutcome> {
-    const outcome = this.outcomes.shift() ?? DONE;
-    return outcome === "hang" ? new Promise(() => undefined) : Promise.resolve(outcome);
-  }
-
-  callConnector(call: ConnectorCall): Promise<CallOutcome> {
-    this.calls.push(call);
-    return this.#outcome();
-  }
-
-  writeFile(delivery: FileDelivery): Promise<CallOutcome> {
-    this.files.push(delivery);
-    return this.#outcome();
-  }
-
-  writeReport(delivery: ReportDelivery): Promise<CallOutcome> {
-    this.reports.push(delivery);
-    return this.#outcome();
-  }
-
-  callPlugin(call: PluginCall, signal: AbortSignal): Promise<CallOutcome> {
-    // A copy, as the plug-in's process would get it.
-    this.pluginCalls.push(JSON.parse(JSON.stringify(call)) as PluginCall);
-    this.pluginStops.push(signal);
-    const outcome = this.plugin?.(call) ?? { status: "done", says: "ok" };
-    return outcome === "hang" ? new Promise(() => undefined) : Promise.resolve(outcome);
-  }
-
-  async toolSchema(): Promise<Result<unknown>> {
-    return this.schema;
-  }
-
-  async changeTool(): Promise<Result<ToolShape | undefined>> {
-    return this.changer;
-  }
-
-  /** Everything that left, whatever the way. */
-  get sent(): number {
-    return this.calls.length + this.files.length + this.reports.length;
-  }
-}
-
 export class FakePlugins implements PluginHolder {
   readonly held = new Map<string, string>();
   readonly installed: string[] = [];
@@ -222,6 +153,14 @@ export class FakeConnectors implements AgentConnectors {
     this.looked.push(from);
     this.signals.push(signal);
     return this.changer();
+  }
+
+  uploader: Result<PictureTools | undefined> = { ok: true, value: undefined };
+
+  async pictureTools(from: ConnectorSource, signal: AbortSignal) {
+    this.looked.push(from);
+    this.signals.push(signal);
+    return this.uploader;
   }
 
   habits(_from: ConnectorSource, _tool: IssueTool, signal: AbortSignal): Promise<Result<Habits>> {

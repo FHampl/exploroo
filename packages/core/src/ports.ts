@@ -57,6 +57,8 @@ export interface ConnectorCall {
   fields: Record<string, unknown>;
   /** Set when the call changes an issue that is there already. */
   isChange?: boolean;
+  /** Set for a call that uploads a picture. Its outcome then holds what the tool answered, whole. */
+  step?: "picture";
 }
 
 /** A picture as a plug-in gets it. `data` is base64. The preview shows the picture without it. */
@@ -90,7 +92,7 @@ export interface PluginCall {
 
 /** `unknown` means the call left and no answer came back. It is never repeated on its own. */
 export type CallOutcome =
-  | { status: "done"; link?: string; says: string; issue?: IssueNames }
+  | { status: "done"; link?: string; says: string; issue?: IssueNames; data?: unknown }
   /** `answer` is there when the destination itself refused: its own words, at full length. */
   | { status: "refused"; problem: string; answer?: string }
   | { status: "unknown"; problem: string };

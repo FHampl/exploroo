@@ -13,6 +13,7 @@ import { belongsTo } from "./files.js";
 import { originOf, outboundOrigins, siteOrigin } from "./origins.js";
 import type { GateRequest, Hook, Verdict } from "./requests.js";
 import { copyJson, entry, sameJson } from "./same-json.js";
+import { isUploadStep, mayTakeFile, namesIssue } from "./uploads.js";
 
 /** The name under which the hub's nine tools are attached to an agent. */
 export const HUB_SERVER = "exploroo";
@@ -22,11 +23,6 @@ type Request<K extends GateRequest["kind"]> = Extract<GateRequest, { kind: K }>;
 const allow = (why: string): Verdict => ({ verdict: "allow", why });
 const ask = (why: string): Verdict => ({ verdict: "ask", why });
 const deny = (why: string): Verdict => ({ verdict: "deny", why });
-
-function namesIssue({ fields }: ConnectorCall, field: string | undefined, issue: string): boolean {
-  const named = field === undefined ? undefined : entry(fields, field);
-  return (typeof named === "string" || typeof named === "number") && String(named) === issue;
-}
 
 class OpenHook implements Hook {
   used = false;
@@ -74,7 +70,11 @@ export class PolicyGate {
       return { ok: false, problem: "This destination is not the one in your settings." };
     }
     const tool = approval.changes === undefined ? destination.tool : destination.changes?.tool;
-    if (approval.destinationId !== call.destinationId || call.tool !== tool) {
+    const isRightTool =
+      approval.pictures === undefined
+        ? call.tool === tool
+        : isUploadStep(call, destination, approval.pictures);
+    if (approval.destinationId !== call.destinationId || !isRightTool) {
       return { ok: false, problem: "The approval was given for another destination or tool." };
     }
     if (approval.changes !== undefined && !namesIssue(call, destination.changes?.issue, approval.changes)) {
@@ -103,6 +103,8 @@ export class PolicyGate {
         return this.#pluginCall(request);
       case "plugin-install":
         return this.#pluginInstall(request);
+      case "picture-upload":
+        return this.#pictureUpload(request);
       case "outbound":
         return this.#outbound(request);
       case "capture":
@@ -151,11 +153,25 @@ export class PolicyGate {
     const problem = this.#approvalProblem(approval);
     if (problem) return deny(problem);
     const destination = entry(this.#options.settings().destinations, approval.destinationId);
+    if (approval.pictures !== undefined) return deny("The approval was given for a picture.");
     if (!destination || paths.length === 0 || !paths.every((path) => belongsTo(destination, path))) {
       return deny("A path lies outside this destination.");
     }
     this.#spent.add(approval.id);
     return allow("The files of the issue you approved.");
+  }
+
+  /** One file to the address that the tracker gave for it. */
+  #pictureUpload({ approval, address }: Request<"picture-upload">): Verdict {
+    const problem = this.#approvalProblem(approval);
+    if (problem) return deny(problem);
+    const destination = entry(this.#options.settings().destinations, approval.destinationId);
+    if (approval.pictures === undefined || destination?.kind !== "connector" || !destination.pictures)
+      return deny("Nobody allowed pictures to be uploaded there.");
+    if (!mayTakeFile(address, destination))
+      return deny("The tracker gave an address that is not a public, secure one.");
+    this.#spent.add(approval.id);
+    return allow("A picture of the issue you approved.");
   }
 
   #settingsChange({ by, changes }: Request<"settings-change">): Verdict {
@@ -196,7 +212,7 @@ export class PolicyGate {
     }
     const problem = this.#approvalProblem(approval);
     if (problem) return deny(problem);
-    if (!takes(entry(destinations, approval.destinationId))) {
+    if (approval.pictures !== undefined || !takes(entry(destinations, approval.destinationId))) {
       return deny("The approval was given for another destination or tool.");
     }
     this.#spent.add(approval.id);

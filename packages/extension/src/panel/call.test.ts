@@ -1,6 +1,6 @@
 /** What a person reads of a call before approving it. */
 import { expect, test } from "vitest";
-import { readCall } from "./call.js";
+import { noteUnder, readCall } from "./call.js";
 
 const preview = (fields: unknown) => `create_issue\n${JSON.stringify(fields, null, 2)}`;
 
@@ -43,4 +43,12 @@ test("[SEC-4.b] a character that draws nothing shows as its number, in names too
 test("[ISS-1.d] the text of a file and a call that was cut are no call to sum up", () => {
   expect(readCall("# Title\n\n{ not a call }")).toBeUndefined();
   expect(readCall(`${preview({ a: "b" }).slice(0, -1)}\n[The preview ends here.]`)).toBeUndefined();
+});
+
+test("[SPD-3.f] what the hub says under a call is told apart from its fields", () => {
+  const note = "Once it is logged, its picture is uploaded with create_upload and add_attachments.";
+  const whole = `${preview({ title: "a\n}\n\nb" })}\n\n${note}`;
+  expect(readCall(whole)).toEqual([{ name: "Title", value: "a } b", more: 0 }]);
+  expect(noteUnder(whole)).toBe(note);
+  expect(noteUnder(preview({ title: "a" }))).toBe("");
 });

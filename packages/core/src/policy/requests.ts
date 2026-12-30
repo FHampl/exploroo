@@ -11,6 +11,8 @@ export type GateRequest =
   | { kind: "connector-call"; destinationId: string; tool: string; fields: unknown }
   /** A delivery to a file or a report. Paths are written as in the settings, before they are resolved. */
   | { kind: "file-write"; approval: ApprovalRecord; paths: readonly string[] }
+  /** One picture of a logged issue, to the address that its tracker gave for it. */
+  | { kind: "picture-upload"; approval: ApprovalRecord; address: string }
   /** "person" only for a click or a key press in the panel, or the answer to an approval card. */
   | { kind: "settings-change"; by: Author; changes: readonly SettingChange[] }
   /** `approval` is for the tool that delivers an issue. Without one, that tool does not run. */

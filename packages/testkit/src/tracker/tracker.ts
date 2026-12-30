@@ -2,6 +2,7 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { addUploads } from "./storage.js";
 
 /**
  * `crashes` ends the process after the issue exists. `injects` answers with orders for the AI. `insists` wants a field
@@ -88,5 +89,6 @@ export function createTracker(log: string): McpServer {
     appendFileSync(`${log}.changes`, `${JSON.stringify(call)}\n`);
     return say(`Updated issue ${call.issue_number}`);
   });
+  addUploads(server, log, () => callsIn(log).length);
   return server;
 }

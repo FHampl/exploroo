@@ -103,6 +103,14 @@ button.row:hover .row-title {
   grid-column: 1 / -1;
 }
 
+/** One thing below the other, so that a link never touches the next one. */
+.handed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .logged-title {
   font-size: var(--size-reply);
   font-weight: 700;

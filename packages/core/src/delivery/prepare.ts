@@ -4,6 +4,7 @@ import { visibleOnly, visibleOnlyIn } from "../context/text.js";
 import type { Result } from "../ports.js";
 import { checkFields } from "./check-fields.js";
 import { type FillOptions, fillFields } from "./fill-fields.js";
+import { picturesNote } from "./picture-call.js";
 import { pluginMaterial } from "./plugin-material.js";
 import { renderMarkdown, templateProblem } from "./render.js";
 
@@ -56,7 +57,9 @@ function payload(
   const filled = fillFields(draft, destination, options);
   const fields = filled.ok ? checkFields(visibleOnlyIn(filled.value), options.inputSchema) : filled;
   if (!fields.ok) return fields;
-  const whole = `${destination.tool}\n${JSON.stringify(fields.value, null, 2)}`;
+  const { pictures } = destination;
+  const follows = pictures && draft.pictures.length > 0 ? picturesNote(pictures, draft.pictures.length) : "";
+  const whole = `${destination.tool}\n${JSON.stringify(fields.value, null, 2)}${follows}`;
   return { ok: true, value: { preview: "", fields: fields.value, whole } };
 }
 

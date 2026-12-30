@@ -1,5 +1,13 @@
 /** Gives the engine its couriers: the one call to a connector, a file or a report. The gate has let each one through. */
-import { type Couriers, changeToolBeside, inTurn, type Result, type ToolShape } from "@exploroo/core";
+import {
+  type Couriers,
+  changeToolBeside,
+  inTurn,
+  type PictureTools,
+  pictureToolsAmong,
+  type Result,
+  type ToolShape,
+} from "@exploroo/core";
 import type { ConnectorSettings, Settings } from "@exploroo/protocol";
 import {
   type Connector,
@@ -7,6 +15,7 @@ import {
   deliverToFile,
   openConnector,
   type Report,
+  sendPicture,
 } from "../destinations/index.js";
 import type { Keychain } from "../platform/index.js";
 import type { PluginRunner } from "../plugins/index.js";
@@ -51,6 +60,19 @@ export async function changeTool(
   return { ok: true, value: found && { tool: found.name, inputSchema: found.inputSchema } };
 }
 
+/** The two tools of it that upload a picture. Undefined when it has none. */
+export async function pictureTools(
+  id: string,
+  connector: ConnectorSettings,
+  keychain: Keychain,
+): Promise<Result<PictureTools | undefined>> {
+  const asked = await withConnector(id, connector, keychain, (open) => open.tools());
+  const tools = asked.ok ? asked.value : asked;
+  if (!tools.ok) return tools;
+  const shapes = tools.value.map(({ name, inputSchema }) => ({ tool: name, inputSchema }));
+  return { ok: true, value: pictureToolsAmong(connector, shapes) };
+}
+
 /** The JSON Schema of the fields of the connector's tool. */
 export async function toolSchema(
   id: string,
@@ -78,7 +100,7 @@ export function createCouriers({ settings, keychain, plugins }: CourierParts): C
   /** One write after the other: an issue added while another is changed would be lost with the old text. */
   const writing = inTurn();
   return {
-    async callConnector({ destinationId, settings: connector, tool, fields, isChange = false }, signal) {
+    async callConnector({ destinationId, settings: connector, tool, fields, ...about }, signal) {
       const called = await withConnector(destinationId, connector, keychain, async (open) =>
         // Given up while the connector was starting. Nothing has left yet.
         signal.aborted
@@ -86,7 +108,7 @@ export function createCouriers({ settings, keychain, plugins }: CourierParts): C
               status: "refused",
               problem: "The connector took too long to start. Nothing was sent.",
             } as const)
-          : open.call(tool, fields, signal, isChange),
+          : open.call(tool, fields, signal, about),
       );
       return called.ok ? called.value : { status: "refused", problem: called.problem };
     },
@@ -112,5 +134,7 @@ export function createCouriers({ settings, keychain, plugins }: CourierParts): C
     },
     toolSchema: (id, connector) => toolSchema(id, connector, keychain),
     changeTool: (id, connector) => changeTool(id, connector, keychain),
+    pictureTools: (id, connector) => pictureTools(id, connector, keychain),
+    sendPicture,
   };
 }

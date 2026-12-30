@@ -4,7 +4,7 @@ import { KindWord } from "../../design/kind.js";
 import { useStore } from "../parts/context.js";
 import { Said } from "../parts/said.js";
 import { Wait } from "../parts/wait.js";
-import { editSent, saveSent } from "../sent-actions.js";
+import { editSent, isAsked, saveSent } from "../sent-actions.js";
 import { canAct, type Store } from "../store.js";
 import { WORDS } from "../words.js";
 import { CallView } from "./call-view.js";
@@ -15,26 +15,17 @@ import { DraftFacts } from "./draft-facts.js";
 
 const { change: say } = WORDS;
 
-/** The card that asks if Exploroo may use what it found. */
-const isAsked = (store: Store, { destination: { id } }: Draft) =>
-  store.model.value.asks.some(
-    (ask) =>
-      ask.kind === "change" &&
-      ask.changes.some(
-        ({ path }) => JSON.stringify(path) === JSON.stringify(["destinations", id, "changes"]),
-      ),
-  );
-
 function Edit({ draft }: { draft: Draft }) {
   const store = useStore();
   const { changing, destination, change } = draft;
   const isBusy = store.busy.value.has(draft.id);
   if (!changing || change?.status === "sending") return null;
   if (changing.can === "no") return <p class="note">{changing.why}</p>;
-  if (changing.can === "ask" && isAsked(store, draft)) return <p class="outcome">{say.answerFirst}</p>;
+  if (changing.can === "ask" && isAsked(store, draft, "changes"))
+    return <p class="outcome">{say.answerFirst}</p>;
   // A change that is not there yet has its own way back to the text.
   if (change && change.status !== "done") return null;
-  const isLooking = changing.can === "ask" && isBusy;
+  const isLooking = changing.can === "ask" && isBusy && store.uploadingId.value !== draft.id;
   return (
     <>
       <div class="buttons">

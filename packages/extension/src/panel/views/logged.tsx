@@ -1,25 +1,22 @@
 /** Issues that reached their destination, newest first, each with its link or file. */
 import type { Draft } from "@exploroo/protocol";
 import { Drawing } from "../../design/icons.js";
-import { openFile, showPictures } from "../actions.js";
+import { openFile } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { OutsideLink } from "../parts/outside-link.js";
-import { safeLink, visible } from "../safe.js";
+import { isLocal, visible } from "../safe.js";
 import { readSent } from "../sent-actions.js";
 import { WORDS } from "../words.js";
-import { Pictures } from "./pictures.js";
+import { Handed } from "./handed.js";
 import { SentChange } from "./sent-change.js";
 import { isEditingSent, SentEditor, SentIssue } from "./sent-issue.js";
 
 const SHOWN = 3;
 const { logged } = WORDS;
 
-/** A path on this computer, as the hub gives it for a file or a report. */
-const LOCAL = /^(\/|[A-Za-z]:\\)/;
-
 function Way({ draft, link }: { draft: Draft; link: string }) {
   const store = useStore();
-  if (safeLink(link) || !LOCAL.test(link)) return <OutsideLink address={link} title={draft.text.title} />;
+  if (!isLocal(link)) return <OutsideLink address={link} title={draft.text.title} />;
   const path = visible(link);
   return (
     <>
@@ -32,41 +29,6 @@ function Way({ draft, link }: { draft: Draft; link: string }) {
         {logged.openFile}
       </button>{" "}
       <span class="fact">{path}</span>
-    </>
-  );
-}
-
-/** A file or a report of this computer has its pictures beside it. */
-const isLocal = (link: string | undefined) => link !== undefined && !safeLink(link) && LOCAL.test(link);
-
-/**
- * What became of the pictures. They can be looked at here while Exploroo still has the file. A tracker that takes only
- * text leaves them to the person.
- */
-function Handed({ draft }: { draft: Draft }) {
-  const { id, pictures, picturesIn, text, link } = draft;
-  const store = useStore();
-  if (!picturesIn) {
-    if (!isLocal(link) || pictures.length === 0) return <p class="note">{logged.handedOver}</p>;
-    return (
-      <>
-        <Pictures draft={draft} />
-        <p class="note">{logged.beside(pictures.length)}</p>
-      </>
-    );
-  }
-  return (
-    <>
-      <Pictures draft={draft} />
-      <button
-        type="button"
-        class="link"
-        aria-label={logged.showsPictures(pictures.length, text.title)}
-        onClick={() => showPictures(store, id)}
-      >
-        {logged.showPictures(pictures.length)}
-      </button>
-      <p class="note">{logged.picturesStay(pictures.length)}</p>
     </>
   );
 }

@@ -67,6 +67,12 @@ const NAMES = [
   "sent-failed",
   "sent-cannot",
   "sent-long",
+  "upload-asked",
+  "upload-sending",
+  "upload-done",
+  "upload-failed",
+  "upload-cannot",
+  "upload-long",
 ];
 const SHOTS = fileURLToPath(new URL("./.shots/", import.meta.url));
 

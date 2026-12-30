@@ -24,6 +24,8 @@ const TROUBLE: Record<Trouble["kind"], [string, string]> = {
 
 const thePictures = (amount: number) => (amount === 1 ? "the picture" : `the ${amount} pictures`);
 
+const thePicturesAre = (amount: number) => (amount === 1 ? "The picture is" : `The ${amount} pictures are`);
+
 export const DRAFT_WORDS = {
   draft: {
     position: (at: number, of: number) => `draft ${at} of ${of}`,
@@ -142,8 +144,24 @@ export const DRAFT_WORDS = {
       amount === 1 ? "The picture lies beside the file." : "The pictures lie beside the file.",
     showPictures: (amount: number) => `Open the folder with ${thePictures(amount)}`,
     showsPictures: (amount: number, title: string) => `Open the folder with ${thePictures(amount)}: ${title}`,
-    picturesStay: (amount: number) =>
-      `This tracker takes only text. ${amount === 1 ? "The picture stays" : "The pictures stay"} in the folder for 7 days, for you to upload.`,
+    picturesStay: (amount: number, place: string) =>
+      `${thePicturesAre(amount)} not in ${place} yet. ${amount === 1 ? "It stays" : "They stay"} in the folder for 7 days.`,
+    picturesYours: (amount: number) =>
+      `${amount === 1 ? "The picture stays" : "The pictures stay"} in the folder for 7 days, for you to upload.`,
+  },
+
+  upload: {
+    press: (amount: number) => `Upload ${thePictures(amount)}`,
+    presses: (amount: number, title: string) => `Upload ${thePictures(amount)}: ${title}`,
+    looking: (place: string) => `Looking up how ${place} takes pictures. It can need a minute.`,
+    answerFirst: "This needs your OK. Answer the card in this panel, and the upload starts.",
+    sending: (amount: number, place: string) => `Uploading ${thePictures(amount)} to ${place}`,
+    done: (amount: number, place: string) =>
+      `${thePicturesAre(amount)} in ${place}. The copy on this computer is deleted after 7 days.`,
+    failed: (amount: number, place: string) =>
+      `${amount === 1 ? "The picture is not" : "Not all pictures are"} in ${place}. The issue is logged, and ${amount === 1 ? "the picture is" : "the pictures are"} safe in the folder.`,
+    again: "Try again",
+    againFor: (title: string) => `Try again to upload: ${title}`,
   },
 
   change: {

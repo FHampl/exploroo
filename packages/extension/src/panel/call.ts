@@ -60,12 +60,22 @@ function linesOf(fields: Group, says: Says, within = ""): CallLine[] {
   });
 }
 
+/** The braces of the fields stand at the start of a line only where they begin and end: a text has its line breaks escaped. */
+const END = "\n}\n\n";
+
+/** What the hub says under a call, such as that its pictures follow. */
+export function noteUnder(preview: string): string {
+  const at = preview.indexOf(END);
+  return at < 0 ? "" : preview.slice(at + END.length);
+}
+
 /** `undefined` for what is no call, such as the text of a file, and for a call too long to be shown whole. */
 export function readCall(preview: string, says: Says = {}): CallLine[] | undefined {
   const at = preview.indexOf("\n{");
   if (at < 1 || preview.slice(0, at).includes("\n")) return undefined;
   try {
-    const fields: unknown = JSON.parse(preview.slice(at + 1));
+    const end = preview.indexOf(END);
+    const fields: unknown = JSON.parse(preview.slice(at + 1, end < 0 ? undefined : end + 2));
     return isGroup(fields) ? linesOf(fields, says) : undefined;
   } catch {
     return undefined;

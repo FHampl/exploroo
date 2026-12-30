@@ -88,6 +88,17 @@ async function lookBeside() {
   return "end_turn";
 }
 
+/** The two tools that bring a file to an issue. */
+function lookForUpload() {
+  const inputSchema = { type: "object", properties: { filename: { type: "string" } } };
+  const pair = {
+    start: { tool: "create_upload", inputSchema },
+    finish: { tool: "add_attachments", inputSchema },
+  };
+  say(behaviour === "looks-none" ? '{"none": "no such tool"}' : JSON.stringify(pair));
+  return "end_turn";
+}
+
 /** Looks one thing up, tries to create something, and says how the person logs issues, with one odd entry. */
 async function learn(text) {
   const read = await askFor("tracker", "get_projects", {});
@@ -106,6 +117,7 @@ async function learn(text) {
 async function prompt(text) {
   if (text.startsWith("Find out how this person logs")) return learn(text);
   if (text.includes("creates an issue. Which other one")) return lookBeside();
+  if (text.includes("Some trackers take a file")) return lookForUpload();
   if (text.startsWith("Do not call any tool.")) return look();
   if (text.includes("The person approved this ")) return deliver(text);
   if (text.includes("DIE")) process.exit(1);

@@ -114,6 +114,21 @@ export const SAYS = {
       `${short(place)} has no field for what you changed, so nothing was sent. Change it there.`,
     noAnswer: "The change left, but no answer came back. Look there. Saving it again does no harm.",
   },
+  /** The pictures of a logged issue. */
+  upload: {
+    askTitle: (place: string) => `Let Exploroo upload pictures to ${short(place)}?`,
+    askWhy: (start: string, finish: string) =>
+      `It would use ${short(start, 60)} and ${short(finish, 60)}, and send each picture to the address that the tracker gives for it. From then on the pictures of every issue you log there follow by themselves.`,
+    notLooked: (place: string) =>
+      `How ${short(place)} takes pictures could not be looked up in time. They are still in their folder. Try again.`,
+    noTool: (place: string) => `${short(place)} has no tools that Exploroo can upload a picture with.`,
+    unfitTool: (place: string, problem: string) =>
+      `Exploroo cannot upload pictures to ${short(place)}. ${short(problem, 200)}`,
+    unnamed: (place: string) =>
+      `${short(place)} did not say what it calls this issue, so no picture can be put on it from here.`,
+    late: "The picture did not arrive in time.",
+    noAnswer: "No answer came back, so the picture may be there already. Look there before you try again.",
+  },
   settings: {
     changed: (what: string) => `Changed: ${what}`,
     takenBack: (what: string) => `Taken back: ${what}`,

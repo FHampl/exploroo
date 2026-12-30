@@ -39,6 +39,7 @@ import { Threads } from "./threads.js";
 import { SessionTools } from "./tool-host.js";
 import { Trackers } from "./trackers.js";
 import { Turns } from "./turns.js";
+import { Uploads } from "./uploads.js";
 
 const NO_ABILITIES: Abilities = {
   console: false,
@@ -95,7 +96,7 @@ function basics(ports: EnginePorts, lates: Lates) {
 /** The AI may rest once a change of a logged issue has ended. */
 function tellAmended(draft: Draft, shared: Shared, whole: Whole): void {
   shared.send({ type: "draft", draft });
-  if (draft.change?.status !== "sending") whole.rest();
+  if (draft.change?.status !== "sending" && draft.upload?.status !== "sending") whole.rest();
 }
 
 /** A draft that left for good takes its pictures along. The first one to arrive somewhere is remembered. */
@@ -113,6 +114,7 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
       guard.run("delivered.note", () =>
         dresser.noteDelivered(draft.destination.id).then(() => drafts.refresh()),
       );
+      guard.run("pictures.upload", () => uploads.logged(draft));
     }
     if (draft.status !== "sending") whole.rest();
     shared.touch();
@@ -148,6 +150,7 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
   });
   const changes = () => lates.changes.get();
   const sent: SentIssues = new SentIssues(shared, { desk, dresser, courier, approvals, asks, changes });
+  const uploads = new Uploads(shared, { desk, courier, approvals, asks, changes });
   const drafts = new Drafts(shared, {
     desk,
     dresser,
@@ -163,7 +166,7 @@ function deskSide(base: Basics, lates: Lates, whole: Whole) {
       await drafts.attach(thread.id, picture);
     },
   });
-  return { ai, courier, desk, drafts, pictures, calls, refusals, sent };
+  return { ai, courier, desk, drafts, pictures, calls, refusals, sent, uploads };
 }
 
 function aiSide(base: Basics, desks: DeskSide, lates: Lates, whole: Whole) {

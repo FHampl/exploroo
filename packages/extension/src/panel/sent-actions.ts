@@ -1,4 +1,4 @@
-/** What the person can do with an issue that was logged: read it, and change it where it is. */
+/** What the person can do with an issue that was logged: read it, change it where it is, and bring its pictures there. */
 import type { Draft, DraftText } from "@exploroo/protocol";
 import { batch } from "@preact/signals";
 import { decide, LOOK_MS } from "./actions.js";
@@ -18,6 +18,7 @@ export function editSent(store: Store, { id, changing }: Draft): void {
   batch(() => {
     if (changing?.can === "ask" && !decide(store, { action: "learn-changes", draftId: id }, [id], LOOK_MS))
       return;
+    store.uploadingId.value = undefined;
     store.openedId.value = id;
     store.changingId.value = id;
   });
@@ -39,3 +40,20 @@ export function sendChange(store: Store, { id, change }: Draft): void {
 
 export const dropChange = (store: Store, { id }: Draft) =>
   void decide(store, { action: "drop-change", draftId: id }, [id]);
+
+/** The first time, the hub looks up how the tracker takes pictures and asks the person. */
+export function sendPictures(store: Store, { id }: Draft): void {
+  batch(() => {
+    if (decide(store, { action: "send-pictures", draftId: id }, [id], LOOK_MS)) store.uploadingId.value = id;
+  });
+}
+
+/** The card is open that asks if Exploroo may use what it found for this tracker. */
+export const isAsked = (store: Store, { destination }: Draft, about: "changes" | "pictures") =>
+  store.model.value.asks.some(
+    (ask) =>
+      ask.kind === "change" &&
+      ask.changes.some(
+        ({ path }) => JSON.stringify(path) === JSON.stringify(["destinations", destination.id, about]),
+      ),
+  );

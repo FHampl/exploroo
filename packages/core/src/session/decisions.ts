@@ -11,9 +11,14 @@ type Refusal = Extract<Result<never>, { ok: false }>;
 function draftsOf(decision: Decision): string[] {
   if (decision.action === "approve") return decision.drafts.map(({ id }) => id);
   if (decision.action === "merge") return decision.draftIds;
-  const isAboutOne = ["edit", "fill", "change-issue", "send-change", "learn-changes"].includes(
-    decision.action,
-  );
+  const isAboutOne = [
+    "edit",
+    "fill",
+    "change-issue",
+    "send-change",
+    "learn-changes",
+    "send-pictures",
+  ].includes(decision.action);
   return isAboutOne && "draftId" in decision ? [decision.draftId] : [];
 }
 
@@ -89,6 +94,8 @@ export class Decisions {
         return this.#parts.sent.drop(decision.draftId);
       case "learn-changes":
         return this.#changed(decision.draftId, this.#parts.sent.learn(decision.draftId));
+      case "send-pictures":
+        return this.#changed(decision.draftId, this.#parts.uploads.send(decision.draftId));
       case "fill":
         return this.#fill(decision);
       case "test-destination":

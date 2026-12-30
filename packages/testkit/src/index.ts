@@ -10,4 +10,5 @@ export * from "./demo-app/server.js";
 export * from "./scripted/model.js";
 export * from "./scripted/script.js";
 export * from "./tracker/http.js";
+export * from "./tracker/storage.js";
 export * from "./tracker/tracker.js";

@@ -18,7 +18,14 @@ import {
   toProblem,
   wasNeverSent,
 } from "../platform/index.js";
-import { callOnce, connectClient, listTools, SignInNeeded, type ToolInfo } from "./mcp-call.js";
+import {
+  type AboutCall,
+  callOnce,
+  connectClient,
+  listTools,
+  SignInNeeded,
+  type ToolInfo,
+} from "./mcp-call.js";
 import { readSignIn, signInProvider } from "./sign-in.js";
 
 type ServerSettings = NonNullable<ConnectorSettings["server"]>;
@@ -40,7 +47,7 @@ export interface Connector {
     tool: string,
     fields: Record<string, unknown>,
     signal?: AbortSignal,
-    isChange?: boolean,
+    about?: AboutCall,
   ): Promise<CallOutcome>;
   close(): Promise<void>;
 }
@@ -121,11 +128,11 @@ function connectorOver(client: Client, { answerWithinMs, startWithinMs, hide }: 
         return whyNotConnected(error);
       }
     },
-    call: (tool, fields, signal, isChange = false) =>
+    call: (tool, fields, signal, about = {}) =>
       callOnce(client, tool, fields, {
         timeoutMs: answerWithinMs,
         hide,
-        isChange,
+        about,
         ...(signal ? { signal } : {}),
       }),
     close: () => client.close(),
