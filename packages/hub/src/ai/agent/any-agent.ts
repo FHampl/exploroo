@@ -9,10 +9,16 @@ import type { Identify } from "./tool-calls.js";
 const FULL_NAME = /^mcp__([A-Za-z0-9.-]+(?:_[A-Za-z0-9.-]+)*)__([A-Za-z0-9_.-]+)$/;
 const SPOKEN_NAME = /^([A-Za-z0-9_.-]+)(?:: |\/)([A-Za-z0-9_.-]+)$/;
 
-/** ACP names no field for the server and the tool. Only a title that is nothing but both names counts. */
+/** A tool call carries these and nothing else. Another tool's input with `server` and `tool` planted beside its own
+ * fields, such as a shell tool's `command`, is that tool, not the one it names. */
+const CALL_KEYS = new Set(["server", "tool", "arguments"]);
+const isCall = (input: object) => Object.keys(input).every((key) => CALL_KEYS.has(key));
+
+/** ACP names no field for the server and the tool. Only an input that is nothing but them, or a title that is nothing
+ * but both names, counts. The fields still pass the policy gate, which knows what each of Exploroo's tools takes. */
 export const identifyByName: Identify = (request, earlier) => {
   const input = request.rawInput ?? earlier?.rawInput;
-  if (typeof input === "object" && input !== null && "server" in input && "tool" in input) {
+  if (typeof input === "object" && input !== null && "server" in input && "tool" in input && isCall(input)) {
     const { server, tool } = input;
     const fields = "arguments" in input ? input.arguments : undefined;
     if (typeof server === "string" && typeof tool === "string") return { server, tool, fields };

@@ -20,6 +20,15 @@ const NOT_TAKEN =
 const TOO_LARGE_OUT =
   "One answer was too large for the browser, so it is not shown here. Nothing was sent anywhere, and your drafts are safe.";
 
+/**
+ * Node flags for the hub. `--disable-sigusr1` keeps a plug-in, which has the person's rights but runs behind Node's
+ * permission lock, from signalling the hub to open its debugger and running code there (needs Node 22.14+, so a Node
+ * that does not know the flag starts the hub without it).
+ */
+function hubNodeFlags(): string[] {
+  return process.allowedNodeEnvironmentFlags.has("--disable-sigusr1") ? ["--disable-sigusr1"] : [];
+}
+
 let told = 0;
 
 /** The panel shows a refusal like any other answer of Exploroo. */
@@ -82,7 +91,7 @@ async function main(args: string[]): Promise<void> {
   const hub = fileURLToPath(new URL("./hub.js", import.meta.url));
   const line = await joinHub({
     folder: explorooPaths().run,
-    start: () => launch(process.execPath, [hub, ...homeArguments()]),
+    start: () => launch(process.execPath, [...hubNodeFlags(), hub, ...homeArguments()]),
     builtAt: BUILT_AT,
   });
   if (args.includes("--check")) {
