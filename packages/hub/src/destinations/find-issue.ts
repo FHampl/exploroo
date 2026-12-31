@@ -65,12 +65,17 @@ function namesInLink(link: string | undefined): IssueNames | undefined {
   return /^[0-9]{1,15}$/.test(last) ? { number: Number(last) } : undefined;
 }
 
+/**
+ * `said` leaves out what only the link says. It can lead to a copy of the issue elsewhere, and then its number is not
+ * the tracker's own.
+ */
 export function findIssue(
   structured: unknown,
   texts: readonly string[],
   link: string | undefined,
-): IssueNames | undefined {
-  const names = [structured, ...texts.map(asJson)].map(namesOf).find(Boolean);
+): { issue?: IssueNames; said?: IssueNames } {
+  const said = [structured, ...texts.map(asJson)].map(namesOf).find(Boolean);
   const inLink = namesInLink(link);
-  return names || inLink ? { ...inLink, ...names } : undefined;
+  if (!said && !inLink) return {};
+  return { issue: { ...inLink, ...said }, ...(said && { said }) };
 }

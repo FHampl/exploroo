@@ -39,7 +39,9 @@ function approvalOf(settings: Settings, aiAsks: boolean | undefined): Overview["
 
 function trackerOf({ destinations, destination }: Settings): Pick<Overview["destination"], "tracker"> {
   const used = entry(destinations, destination);
-  return used?.kind === "connector" ? { tracker: { tool: used.tool, fields: used.fields } } : {};
+  if (used?.kind !== "connector") return {};
+  const { tool, fields, page } = used;
+  return { tracker: { tool, fields, ...(page && { page }) } };
 }
 
 export function overviewOf(facts: OverviewFacts): Overview {

@@ -64,8 +64,7 @@ function outcomeOf({ ended, output }: Followed, approved: ConnectorCall): CallOu
   }
   if (approved.step) return { status: "done", says: "", data: dataIn(structuredIn(data), texts) };
   const link = findLink(data, texts, approved.fields);
-  const issue = findIssue(data, texts, link);
-  return { status: "done", says, ...(link ? { link } : {}), ...(issue ? { issue } : {}) };
+  return { status: "done", says, ...(link ? { link } : {}), ...findIssue(data, texts, link) };
 }
 
 function isIssueTool({ call: seen }: Followed, { settings, tool }: ConnectorCall): boolean {

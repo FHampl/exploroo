@@ -35,11 +35,13 @@ const change = { text, preview: `update_issue\n${CALL}`, stays: [] };
 export const sent: Record<string, Scene> = {
   "sent-open": opened({}),
   "sent-ask": opened({ changing: { can: "ask" } }),
+  "edit-many": andThen(on(state("on", { steps: 15 }), ...totalTalk), opened({ changing: { can: "ask" } })),
   "sent-asked": andThen(opened({ changing: { can: "ask" } }), (panel) =>
     panel.say({
       type: "ask",
       id: "k9",
       kind: "change",
+      isFound: true,
       open: true,
       title: "Let Exploroo change issues in Team tracker?",
       why: "It would use update_issue, only for issues it logged itself, and only when you press Save.",
@@ -73,6 +75,7 @@ export const sent: Record<string, Scene> = {
       type: "ask",
       id: "k10",
       kind: "change",
+      isFound: true,
       open: true,
       title: "Let Exploroo upload pictures to Team tracker?",
       why: "It would use create_upload and add_attachments, and send each picture to the address that the tracker gives for it. From then on the pictures of every issue you log there follow by themselves.",
@@ -84,6 +87,20 @@ export const sent: Record<string, Scene> = {
         },
       ],
     }),
+  ),
+  "upload-one": on(
+    state("on", { steps: 15 }),
+    ...says(totalDraft({ status: "logged", link: LINK, picturesIn })),
+  ),
+  "upload-many": on(
+    state("on", { steps: 15 }),
+    ...totalTalk,
+    ...totalTalk.map((one, at) => ({ ...one, id: `more-${at}`, remarkId: "r-more" })),
+    ...says(
+      ...["total", "second", "third"].map((id) =>
+        totalDraft({ id, status: "logged", link: LINK, picturesIn }),
+      ),
+    ),
   ),
   "upload-sending": uploading({ status: "sending" }),
   "upload-done": uploading({ status: "done" }),

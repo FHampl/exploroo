@@ -58,7 +58,11 @@ test("[SPD-3.f][CHO-2.k] the first Upload asks once, then brings this picture, a
   await rig.decide({ action: "send-pictures", draftId: draft.id });
   await rig.decide({ action: "send-pictures", draftId: draft.id });
   expect(rig.asks).toMatchObject([
-    { kind: "change", changes: [{ path: ["destinations", "tracker", "pictures"], value: PICTURES }] },
+    {
+      kind: "change",
+      isFound: true,
+      changes: [{ path: ["destinations", "tracker", "pictures"], value: PICTURES }],
+    },
   ]);
   expect(tools(rig)).toEqual(["create_issue"]);
   expect(rig.desk[0]?.upload).toEqual({ status: "asked" });
@@ -226,4 +230,31 @@ test("[SPD-3.f] an upload that breaks ends as failed, and the engine says when n
   await rig.decide({ action: "send-pictures", draftId: draft.id });
   expect(rig.desk[0]?.upload?.status).toBe("failed");
   expect(rig.engine.isSending).toBe(false);
+});
+
+test("[ISS-6.d] the link opens the page the person named, and a tracker without the name keeps its own link", async () => {
+  const rig = rigWith({ approval: false, page: "https://desk.test/tracker/{id}" });
+  const copy = "https://copies.test/issues/18";
+  const draft = await sent(rig, {
+    status: "done",
+    says: "",
+    issue: { id: "urn:1", number: 18 },
+    said: { id: "urn:1" },
+    link: copy,
+  });
+  expect(draft.link).toBe("https://desk.test/tracker/urn%3A1");
+  rig.couriers.outcomes = [{ status: "done", says: "", issue: { number: 18 }, link: copy }];
+  await rig.type("the button is cut off");
+  expect(rig.desk.map(({ link }) => link)).toEqual(["https://desk.test/tracker/urn%3A1", copy]);
+});
+
+test("[ISS-6.d] the number of a copy is never taken for the tracker's own, in the link or for a picture", async () => {
+  const rig = rigWith({ approval: false, page: "https://desk.test/tracker/{number}" });
+  const copy = "https://copies.test/issues/18";
+  const draft = await sent(rig, { status: "done", says: "", issue: { number: 18 }, link: copy });
+  expect(draft.link).toBe(copy);
+  const own = "https://desk.test/api/18";
+  rig.couriers.outcomes = [{ status: "done", says: "", issue: { number: 18 }, link: own }];
+  await rig.type("the button is cut off");
+  expect(rig.desk[1]?.link).toBe("https://desk.test/tracker/18");
 });

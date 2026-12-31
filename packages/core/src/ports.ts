@@ -92,7 +92,8 @@ export interface PluginCall {
 
 /** `unknown` means the call left and no answer came back. It is never repeated on its own. */
 export type CallOutcome =
-  | { status: "done"; link?: string; says: string; issue?: IssueNames; data?: unknown }
+  /** `issue` holds every name that was found, also in the link. `said` holds only those of the answer itself. */
+  | { status: "done"; link?: string; says: string; issue?: IssueNames; said?: IssueNames; data?: unknown }
   /** `answer` is there when the destination itself refused: its own words, at full length. */
   | { status: "refused"; problem: string; answer?: string }
   | { status: "unknown"; problem: string };

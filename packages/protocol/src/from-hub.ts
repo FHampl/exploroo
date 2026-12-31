@@ -37,7 +37,14 @@ export const Overview = z.strictObject({
     health: Health,
     approval: z.enum(["enforced", "not-enforced", "off"]),
     /** Only for a connector: the tool that takes the issue, and what goes into its fields. */
-    tracker: z.strictObject({ tool: z.string(), fields: z.record(z.string(), FieldMapping) }).optional(),
+    tracker: z
+      .strictObject({
+        tool: z.string(),
+        fields: z.record(z.string(), FieldMapping),
+        /** Where it shows an issue, when the person has said so. */
+        page: z.string().optional(),
+      })
+      .optional(),
   }),
   voice: z.strictObject({
     language: z.string(),
@@ -97,7 +104,11 @@ const ask = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
 
 export const Ask = z.discriminatedUnion("kind", [
   ask("question", { remarkId: z.string() }),
-  ask("change", { changes: z.array(SettingChange.extend({ before: z.unknown() })) }),
+  ask("change", {
+    changes: z.array(SettingChange.extend({ before: z.unknown() })),
+    /** Exploroo found it out itself after the person's press. Never set on what the AI proposed. */
+    isFound: z.literal(true).optional(),
+  }),
   ask("plugin", {
     code: z.string().max(200_000),
     receives: z.array(z.string()),

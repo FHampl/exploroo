@@ -281,8 +281,23 @@ Two reviews by fresh agents found defects in the first version, all put right wi
 browser closed, a tool that makes issues taken for an upload, the upload link attached in place of the file, a program
 that let a far tracker aim at this computer, a public name that leads inside, and an upload that never ended.
 
-Not done: a real tracker. The two shapes in `picture-tools.test.ts` follow what trackers publish about their tools. A
-real agent that holds the connector was not used either.
+On 31 December 2026, on a Mac, one issue with a picture went through Claude Code to a real tracker whose connector it holds.
+The two tools were found, the card asked once, and the tracker counted one attachment about 10 seconds later. That
+tracker does not give a picture back, so its content was not compared. Not tried there: a second picture that follows by
+itself, and one that fails.
+
+That run showed two rough edges. The link led to a copy of the issue elsewhere, because the tracker's answer holds only
+that address. And the card that asked stood out of view above the logged issue.
+
+| Criteria | Shown by |
+|---|---|
+| ISS-6.d | With the real extension, hub and test tracker, an address without a place for the issue's name was refused at the field, a right one was saved, and the next logged issue opened there: `uploads.spec.ts`. A tracker that does not say the wanted name keeps its own link: `engine.uploads.test.ts` |
+| SPD-3.f ISS-7.d TLK-9.a | `sent.spec.ts` in the panel gallery: after a press on Upload or Edit the card comes into view, at 320 and 400 px and in low panels, and **Show the card** leads there again by keyboard. Somebody who has scrolled away to read stays there. Also with the real extension and hub at 320 by 560 px: `uploads.spec.ts` |
+| SEC-4.a | A second click where the card has just come says no yes: a card takes no click in its first 0.6 seconds. Only the card that Exploroo opened itself is led to, never one that the AI proposed: `sent.spec.ts` |
+
+Two reviews by fresh agents found defects in the first version, all put right with a test each: the number of the copy
+taken for the tracker's own, a card of the AI shown in place of the real one, a second click that could approve unread,
+a panel that never scrolled and did not follow, and a tracker's odd name that made a logged issue look lost.
 
 ## Open
 

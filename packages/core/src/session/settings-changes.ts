@@ -81,7 +81,7 @@ export class Changes {
     const outcome = this.#shared.ports.settings.propose(changes, "ai");
     if (outcome.status !== "needs-approval")
       return { ok: false, problem: outcome.status === "refused" ? outcome.problem : SAYS.settings.askGone };
-    const message = { ...this.#card(outcome.id, why, outcome.changes), title };
+    const message = { ...this.#card(outcome.id, why, outcome.changes), title, isFound: true as const };
     this.#parts.asks.open({ kind: "change", message });
     return { ok: true, value: outcome.id };
   }

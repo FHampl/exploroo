@@ -202,6 +202,8 @@ export const DRAFT_WORDS = {
 
   ask: {
     needsApproval: "Needs your approval",
+    show: "Show the card",
+    shows: (title: string) => `Show the card: ${title}`,
     question: "One question",
     why: "Why ask",
     before: "Before",

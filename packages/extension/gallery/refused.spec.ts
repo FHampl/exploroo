@@ -70,3 +70,27 @@ test("[CHO-2.g] a test issue is one press in the settings, and opens on the desk
   await page.getByRole("button", { name: "Send a test issue" }).click();
   expect(await sentBy(page)).toEqual([{ type: "decision", action: "test-destination" }]);
 });
+
+test("[ISS-6.d] the settings take the address where an issue opens, and say Saved only once they hold it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await openState(page, "receives");
+  await page.getByText("Where issues go").click();
+  await page.getByText("Where an issue opens").click();
+  await page.getByLabel("Address of an issue").fill("https://desk.test/tracker/{id}");
+  await page.getByLabel("Address of an issue").press("Enter");
+  const change = { path: ["destinations", "team", "page"], value: "https://desk.test/tracker/{id}" };
+  expect(await sentBy(page)).toEqual([{ type: "decision", action: "change", changes: [change] }]);
+  await expect(page.getByText("Saved. It counts from the next issue.")).toHaveCount(0);
+  await page.evaluate((address) => {
+    const { panel, store } = window;
+    const { state } = store.model.value;
+    const { destination } = state?.overview ?? {};
+    if (!state || !destination?.tracker) return;
+    const tracker = { ...destination.tracker, page: address };
+    panel.say({ ...state, overview: { ...state.overview, destination: { ...destination, tracker } } });
+  }, change.value);
+  await expect(page.getByText("Saved. It counts from the next issue.")).toBeVisible();
+  await page.screenshot({ path: "packages/extension/gallery/.shots/page-saved.png" });
+});

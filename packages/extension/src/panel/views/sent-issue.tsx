@@ -1,12 +1,15 @@
 /** A logged issue, opened: the words behind it, what was sent, and its text to edit where the destination allows that. */
 import type { Draft } from "@exploroo/protocol";
+import { useRef } from "preact/hooks";
 import { KindWord } from "../../design/kind.js";
 import { useStore } from "../parts/context.js";
 import { Said } from "../parts/said.js";
+import { useStayed } from "../parts/stayed.js";
 import { Wait } from "../parts/wait.js";
-import { editSent, isAsked, saveSent } from "../sent-actions.js";
+import { askAbout, editSent, saveSent } from "../sent-actions.js";
 import { canAct, type Store } from "../store.js";
 import { WORDS } from "../words.js";
+import { AskedNote } from "./asked-note.js";
 import { CallView } from "./call-view.js";
 import { kindWord } from "./draft-card.js";
 import { TextEditor } from "./draft-editor.js";
@@ -15,13 +18,14 @@ import { DraftFacts } from "./draft-facts.js";
 
 const { change: say } = WORDS;
 
-function Edit({ draft }: { draft: Draft }) {
+function Edit({ draft, mayCome }: { draft: Draft; mayCome: () => boolean }) {
   const store = useStore();
   const { changing, destination, change } = draft;
   const isBusy = store.busy.value.has(draft.id);
   if (!changing || change?.status === "sending") return null;
   if (changing.can === "no") return <p class="note">{changing.why}</p>;
-  if (changing.can === "ask" && isAsked(store, draft)) return <p class="outcome">{say.answerFirst}</p>;
+  const ask = changing.can === "ask" ? askAbout(store, draft, "changes") : undefined;
+  if (ask) return <AskedNote ask={ask} text={say.answerFirst} mayCome={mayCome} />;
   // A change that is not there yet has its own way back to the text.
   if (change && change.status !== "done") return null;
   const isLooking = changing.can === "ask" && isBusy && store.uploadingId.value !== draft.id;
@@ -77,6 +81,9 @@ export function SentEditor({ draft }: { draft: Draft }) {
 export function SentIssue({ draft }: { draft: Draft }) {
   const store = useStore();
   const { kind } = draft.text;
+  const isPressed = store.changingId.value === draft.id;
+  const way = useRef<HTMLDivElement>(null);
+  const stayed = useStayed(way, isPressed);
   return (
     <div class="sent">
       {draft.words.map((words, place) => (
@@ -91,7 +98,9 @@ export function SentIssue({ draft }: { draft: Draft }) {
       <DraftFacts draft={draft}>{countsOf(draft)}</DraftFacts>
       <Attached draft={draft} />
       <Latest draft={draft} />
-      <Edit draft={draft} />
+      <div class="handed" ref={way}>
+        <Edit draft={draft} mayCome={() => isPressed && stayed.current === true} />
+      </div>
     </div>
   );
 }

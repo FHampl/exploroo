@@ -1,12 +1,15 @@
 /** What became of the pictures of a logged issue: beside its file, in its tracker, or here for the person to bring there. */
 import type { Draft } from "@exploroo/protocol";
+import { useRef } from "preact/hooks";
 import { showPictures } from "../actions.js";
 import { useStore } from "../parts/context.js";
+import { useStayed } from "../parts/stayed.js";
 import { Wait } from "../parts/wait.js";
 import { isLocal } from "../safe.js";
-import { sendPictures } from "../sent-actions.js";
+import { askAbout, sendPictures } from "../sent-actions.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
+import { AskedNote } from "./asked-note.js";
 import { Pictures } from "./pictures.js";
 
 const { logged, upload: say } = WORDS;
@@ -47,9 +50,12 @@ function Open({ draft }: { draft: Draft }) {
   const store = useStore();
   const { id, pictures, upload, destination } = draft;
   const amount = pictures.length;
-  const isLooking = store.uploadingId.value === id && store.busy.value.has(id);
+  const isPressed = store.uploadingId.value === id;
+  const isLooking = isPressed && store.busy.value.has(id);
+  const part = useRef<HTMLDivElement>(null);
+  const stayed = useStayed(part, isPressed);
   return (
-    <>
+    <div class="handed" ref={part}>
       {upload?.status === "failed" ? (
         <p class="outcome" role="alert">
           <strong>{say.failed(amount, destination.label)}</strong> {upload.problem}
@@ -58,7 +64,11 @@ function Open({ draft }: { draft: Draft }) {
         <p class="note">{logged.picturesStay(amount, destination.label)}</p>
       )}
       {upload?.status === "asked" ? (
-        <p class="outcome">{say.answerFirst}</p>
+        <AskedNote
+          ask={askAbout(store, draft, "pictures")}
+          text={say.answerFirst}
+          mayCome={() => isPressed && stayed.current === true}
+        />
       ) : (
         <div class="buttons">
           <Press draft={draft} />
@@ -66,7 +76,7 @@ function Open({ draft }: { draft: Draft }) {
       )}
       <Wait text={isLooking ? say.looking(destination.label) : undefined} />
       <Folder draft={draft} />
-    </>
+    </div>
   );
 }
 
