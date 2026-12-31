@@ -103,7 +103,7 @@ export class DeliveryDesk {
   }
 
   /** Something new about a logged issue, such as a change of it. It stays logged, and nothing of it is written to the disk. */
-  amend(id: string, news: Partial<Pick<Draft, "text" | "preview" | "changing" | "change">>): void {
+  amend(id: string, news: Partial<Pick<Draft, "text" | "preview" | "changing" | "change" | "upload">>): void {
     const known = this.get(id);
     if (known?.status === "logged") this.#options.amended?.(this.#hold(this.#seal({ ...known, ...news })));
   }

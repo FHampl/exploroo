@@ -19,7 +19,7 @@ const CHANGES = ["update", "edit", "modify", "change", "patch"];
 const OTHERWISE = [...CREATES, "delete", "remove", "close", "comment", "comments", "status", "bulk", "batch"];
 
 /** The words of a tool's name, whether they are joined by capitals, hyphens or underscores. */
-const wordsOf = (tool: string) =>
+export const wordsOf = (tool: string) =>
   tool
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .toLowerCase()

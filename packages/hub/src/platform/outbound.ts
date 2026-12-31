@@ -1,4 +1,8 @@
-/** The only door to the network. It opens for the hosts the settings name, and for nothing else. */
+/** The only door to the network. It opens for the hosts the settings name, and for one file to a public address that a tracker gave. */
+import { request as plainRequest } from "node:http";
+import { request as secureRequest } from "node:https";
+import { isIP } from "node:net";
+import { leadsInside, publicOnly } from "./outbound-inside.js";
 import { codeOf, Refusal } from "./refusal.js";
 
 /** Fits every place that takes its own `fetch`: the MCP client and the model SDKs. */
@@ -142,4 +146,43 @@ const NEVER_SENT =
 /** True only when the request surely did not reach the service, so trying again cannot do anything twice. */
 export function wasNeverSent(error: unknown): boolean {
   return error instanceof NotAllowed || NEVER_SENT.test(codeOf(error) ?? "");
+}
+
+export interface FileToSend {
+  address: string;
+  headers: Record<string, string>;
+  bytes: Buffer;
+  signal: AbortSignal;
+}
+
+/**
+ * Sends one file to an address that a service gave for it, and gives the status of the answer.
+ * A redirect is an answer like any other and is not followed.
+ */
+export function putFile({ address, headers, bytes, signal }: FileToSend): Promise<number> {
+  const { protocol, hostname, port, pathname, search } = new URL(address);
+  const isHere = LOOPBACK.has(hostname);
+  const isSecure = protocol === "https:";
+  if (!isSecure && !(protocol === "http:" && isHere)) throw new Refusal("That address is not a secure one.");
+  const host = hostname.replace(/^\[|\]$/g, "");
+  if (!isHere && isIP(host)) throw leadsInside();
+  const options = {
+    method: "PUT",
+    host,
+    port: port || (isSecure ? 443 : 80),
+    path: pathname + search,
+    headers: { ...headers, "Content-Length": bytes.length },
+    agent: false,
+    signal,
+    ...(isHere ? {} : { lookup: publicOnly }),
+  } as const;
+  return new Promise((resolve, reject) => {
+    const sending = (isSecure ? secureRequest : plainRequest)(options, (response) => {
+      resolve(response.statusCode ?? 0);
+      // What it says beside the status is of no use.
+      response.destroy();
+    });
+    sending.on("error", reject);
+    sending.end(bytes);
+  });
 }

@@ -77,3 +77,20 @@ test("[ISS-7.e] a change that failed gives the text back, and one that cannot be
   await expect(page.getByRole("button", { name: /^Edit the logged issue/ })).toHaveCount(0);
   await expect(page.locator(".sent")).toContainText("has no tool that Exploroo can use to change an issue");
 });
+
+test("[SPD-3.f] Upload is pressed once with the keyboard, says that it looks, and a failed one can be tried again", async ({
+  page,
+}) => {
+  await openState(page, "logged");
+  const row = page.locator(".logged").first();
+  const press = row.getByRole("button", { name: /^Upload the / });
+  await press.focus();
+  await page.keyboard.press("Enter");
+  await expect(row).toContainText("Looking up how Team tracker takes pictures.");
+  await expect(press).toBeDisabled();
+  expect(await sentBy(page)).toEqual([{ type: "decision", action: "send-pictures", draftId: "total" }]);
+  await openState(page, "upload-failed");
+  await expect(row.getByRole("alert")).toContainText("The issue is locked.");
+  await row.getByRole("button", { name: /^Try again to upload/ }).click();
+  expect(await sentBy(page)).toMatchObject([{ action: "send-pictures" }]);
+});

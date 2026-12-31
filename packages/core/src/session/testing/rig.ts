@@ -15,16 +15,9 @@ import type { PictureFile } from "../../ports.js";
 import { SettingsBook } from "../../settings/book.js";
 import { createEngine, type Engine } from "../engine.js";
 import type { EnginePorts } from "../ports.js";
-import {
-  FakeConnectors,
-  FakeCouriers,
-  FakeHealth,
-  FakeLog,
-  FakePlugins,
-  FakeSpeaker,
-  FakeSpeech,
-} from "./edges.js";
+import { FakeConnectors, FakeHealth, FakeLog, FakePlugins, FakeSpeaker, FakeSpeech } from "./edges.js";
 import { FakeAi } from "./fake-ai.js";
+import { FakeCouriers } from "./fake-couriers.js";
 import { Disk, NO_PICTURES, SHOP } from "./fixtures.js";
 import { Seen } from "./seen.js";
 import { MemoryLeftPictures } from "./stores.js";

@@ -13,6 +13,8 @@ import type {
 import type { ToolShape } from "../delivery/change-tool.js";
 import type { Journal } from "../delivery/desk-ports.js";
 import type { Fingerprint } from "../delivery/fingerprint.js";
+import type { UploadLink } from "../delivery/picture-call.js";
+import type { PictureTools } from "../delivery/picture-tools.js";
 import type { PolicyGate } from "../policy/gate.js";
 import type { JsonObject } from "../policy/same-json.js";
 import type {
@@ -113,6 +115,10 @@ export interface Couriers {
   toolSchema(destinationId: string, settings: ConnectorSettings): Promise<Result<unknown>>;
   /** The tool beside it that changes an issue, for a connector that Exploroo holds. Nothing when it has none. */
   changeTool(destinationId: string, settings: ConnectorSettings): Promise<Result<ToolShape | undefined>>;
+  /** The same for the two tools that upload a picture. */
+  pictureTools(destinationId: string, settings: ConnectorSettings): Promise<Result<PictureTools | undefined>>;
+  /** One file to the address a tracker gave for it. The gate has let it through. */
+  sendPicture(link: UploadLink, picture: PictureFile, signal: AbortSignal): Promise<Result<undefined>>;
 }
 
 /** The tool of a connector that creates an issue. */
@@ -160,6 +166,8 @@ export interface AgentConnectors {
     createTool: string,
     signal: AbortSignal,
   ): Promise<Result<ToolShape | undefined>>;
+  /** The two tools that upload a picture to an issue. Calls no tool. Nothing when the connector has none. */
+  pictureTools(from: ConnectorSource, signal: AbortSignal): Promise<Result<PictureTools | undefined>>;
   /** From the person's notes for the AI, and from what the connector lets it look up. */
   habits(from: ConnectorSource, tool: IssueTool, signal: AbortSignal): Promise<Result<Habits>>;
 }

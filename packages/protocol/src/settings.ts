@@ -62,6 +62,21 @@ export const ChangeSettings = z.strictObject({
 });
 export type ChangeSettings = z.infer<typeof ChangeSettings>;
 
+/**
+ * How a picture gets to an issue that is there already: one tool gives a link to send the file to, the other attaches
+ * it. The texts can use `{name}`, `{type}`, `{size}`, `{issue}`, and for `finish` also `{answer.…}` of `start`.
+ */
+export const PictureSettings = z.strictObject({
+  start: z.strictObject({ tool: z.string().min(1).max(200), fields: z.record(z.string(), FieldMapping) }),
+  finish: z.strictObject({
+    tool: z.string().min(1).max(200),
+    /** The field that says which issue. */
+    issue: z.string().min(1).max(200),
+    fields: z.record(z.string(), FieldMapping),
+  }),
+});
+export type PictureSettings = z.infer<typeof PictureSettings>;
+
 export const DestinationSettings = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("file"), label: z.string(), path: z.string(), approval }),
   z.strictObject({ kind: z.literal("report"), label: z.string(), folder: z.string(), approval }),
@@ -79,6 +94,8 @@ export const DestinationSettings = z.discriminatedUnion("kind", [
     fields: z.record(z.string(), FieldMapping),
     /** There once the person has said yes to it. */
     changes: ChangeSettings.optional(),
+    /** The same, for uploading pictures. */
+    pictures: PictureSettings.optional(),
     approval,
   }),
   /** A plug-in that takes the issue somewhere no connector reaches. */

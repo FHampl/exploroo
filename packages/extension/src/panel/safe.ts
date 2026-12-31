@@ -91,3 +91,7 @@ export function megabytes(bytes: number): string {
   if (amount < 0.1) return "0.1";
   return amount >= 100 ? String(Math.round(amount)) : amount.toFixed(1).replace(/\.0$/, "");
 }
+
+const LOCAL = /^(\/|[A-Za-z]:\\)/;
+/** A path on this computer, as the hub gives it for a file or a report. */
+export const isLocal = (link: string) => !safeLink(link) && LOCAL.test(link);

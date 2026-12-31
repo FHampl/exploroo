@@ -1,5 +1,5 @@
 /** Talks to one MCP server: connects, lists its tools and makes one call, saying truthfully how it ended. */
-import type { CallOutcome } from "@exploroo/core";
+import type { CallOutcome, ConnectorCall } from "@exploroo/core";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
@@ -28,13 +28,15 @@ export interface CallLimits {
   hide?: () => string[];
   /** Who was called, for the sentence about a problem. */
   who?: string;
-  /** The call changes an issue that is there already. */
-  isChange?: boolean;
+  about?: AboutCall;
 }
+
+/** What the call is for, when it does not make a new issue. */
+export type AboutCall = Pick<ConnectorCall, "isChange" | "step">;
 
 interface Told {
   who: string;
-  isChange: boolean;
+  about: AboutCall;
   hidden: string[];
 }
 
@@ -43,10 +45,12 @@ const MAX_SAYS = 2000;
 export const MAX_ANSWER = 60_000;
 const MAX_PAGES = 20;
 /** After a call without an answer. */
-export const lookThere = (isChange: boolean) =>
-  isChange
+export function lookThere({ isChange, step }: AboutCall): string {
+  if (step) return "The picture may be there already. Look there before you try again.";
+  return isChange
     ? "The change may be there already. Look there. Saving it again does no harm."
     : "The issue may exist already. Look there before you approve it again.";
+}
 
 export async function connectClient(transport: Transport, timeoutMs: number): Promise<Client> {
   const client = new Client({ name: "exploroo", version: "0.1.0" });
@@ -92,6 +96,20 @@ function textsOf(result: CallToolResult): string[] {
   });
 }
 
+/** The answer as data: as the tool gave it, or the first of its texts that is JSON. */
+export function dataIn(structured: unknown, texts: readonly string[]): unknown {
+  if (structured !== undefined) return structured;
+  for (const text of texts) {
+    try {
+      const data: unknown = JSON.parse(text);
+      if (typeof data === "object" && data !== null) return data;
+    } catch {
+      // A text for people.
+    }
+  }
+  return undefined;
+}
+
 function answered(result: CallToolResult, fields: Record<string, unknown>, told: Told): CallOutcome {
   const texts = textsOf(result);
   const says = readableText(texts.join("\n"), told.hidden);
@@ -100,6 +118,8 @@ function answered(result: CallToolResult, fields: Record<string, unknown>, told:
     const problem = says || `${told.who} refused, without a reason.`;
     return { status: "refused", problem, ...(answer && { answer }) };
   }
+  // The link for a file is as good as a key, so nothing of it is kept as text.
+  if (told.about.step) return { status: "done", says: "", data: dataIn(result.structuredContent, texts) };
   const link = findLink(result.structuredContent, texts, fields);
   const issue = findIssue(result.structuredContent, texts, link);
   return { status: "done", says, ...(link ? { link } : {}), ...(issue ? { issue } : {}) };
@@ -121,7 +141,7 @@ function wasTurnedAway(error: unknown): boolean {
   return status >= 300 && status < 500 && status !== 408;
 }
 
-function failed(error: unknown, { who, hidden, isChange }: Told): CallOutcome {
+function failed(error: unknown, { who, hidden, about }: Told): CallOutcome {
   if (error instanceof Refusal && wasNeverSent(error)) return { status: "refused", problem: error.message };
   if (wasNeverSent(error)) {
     return { status: "refused", problem: `${who} could not be reached, so nothing was sent.` };
@@ -134,7 +154,7 @@ function failed(error: unknown, { who, hidden, isChange }: Told): CallOutcome {
   }
   return {
     status: "unknown",
-    problem: `The call was sent, but no clear answer came back. ${lookThere(isChange)}`,
+    problem: `The call was sent, but no clear answer came back. ${lookThere(about)}`,
   };
 }
 
@@ -153,7 +173,7 @@ export async function callOnce(
   client: Client,
   tool: string,
   fields: Record<string, unknown>,
-  { timeoutMs, signal, hide = () => [], who = "The connector", isChange = false }: CallLimits,
+  { timeoutMs, signal, hide = () => [], who = "The connector", about = {} }: CallLimits,
 ): Promise<CallOutcome> {
   if (signal?.aborted) return { status: "refused", problem: "The call was stopped before it was sent." };
   if (!client.transport) return { status: "refused", problem: `${who} is not running, so nothing was sent.` };
@@ -163,8 +183,8 @@ export async function callOnce(
       CallToolResultSchema,
       { timeout: timeoutMs, ...(signal ? { signal } : {}) },
     );
-    return answered(result, fields, { who, isChange, hidden: hide() });
+    return answered(result, fields, { who, about, hidden: hide() });
   } catch (error) {
-    return failed(error, { who, isChange, hidden: hide() });
+    return failed(error, { who, about, hidden: hide() });
   }
 }

@@ -42,10 +42,10 @@ export function staysBehind(
     .filter(([name]) => values[name as Placeholder] !== "" && !used.has(name))
     .map(([, words]) => `${words}: no field of this destination takes it.`);
   const pictures = draft.pictures.length;
-  if (destination.kind === "connector" && pictures > 0) {
+  if (destination.kind === "connector" && !destination.pictures && pictures > 0) {
     const [what, them] = pictures === 1 ? ["The picture", "it"] : [`${pictures} pictures`, "them"];
     lines.unshift(
-      `${what}: this destination takes only text. Once the issue is logged, a button opens the folder with ${them}, for you to upload.`,
+      `${what}: not part of what is sent. Once the issue is logged, a button opens the folder with ${them}, and another one uploads ${them} if this destination can take pictures.`,
     );
   }
   const errors = draft.trouble.length;

@@ -6,6 +6,8 @@ export { DeliveryDesk } from "./desk.js";
 export type { Courier, DeskOptions, Journal, JournalEntry } from "./desk-ports.js";
 export { type FillOptions, fillFields } from "./fill-fields.js";
 export { type DraftParts, type Fingerprint, fingerprintDraft, sealDraft } from "./fingerprint.js";
+export type { UploadLink } from "./picture-call.js";
+export { type PictureTools, pictureToolsAmong } from "./picture-tools.js";
 export { draftMaterial, type PluginDestination } from "./plugin-material.js";
 export { type Prepared, prepareDelivery } from "./prepare.js";
 export { type ProposedMapping, proposeMapping } from "./propose-mapping.js";

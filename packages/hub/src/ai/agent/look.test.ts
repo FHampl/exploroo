@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AiDeps } from "../deps.js";
 import { askForHabits } from "./habits.js";
 import { AgentLink } from "./link.js";
-import { lookForChangeTool, lookForIssueTool } from "./look.js";
+import { lookForChangeTool, lookForIssueTool, lookForPictureTools } from "./look.js";
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -104,4 +104,12 @@ test("[ISS-7.d] it finds the tool that changes an issue, calls nothing, and says
     value: undefined,
   });
   expect(await lookForChangeTool(lookOf("signed-out"), "create_issue")).toMatchObject({ ok: false });
+});
+
+test("[CHO-2.k] it finds the two tools that upload a picture, and says when there are none", async () => {
+  expect(await lookForPictureTools(lookOf("good"))).toMatchObject({
+    ok: true,
+    value: { start: { tool: "create_upload" }, finish: { tool: "add_attachments" } },
+  });
+  expect(await lookForPictureTools(lookOf("looks-none"))).toEqual({ ok: true, value: undefined });
 });

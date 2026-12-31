@@ -151,6 +151,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - h. When a connector is picked, the AI says how you already log a bug, an improvement and a question there, from your notes and from the tracker. That fills the fields, custom ones included, and each one says where it comes from. Nothing of it is used before your yes, and you need not wait for it.
 - i. For that, only tools whose names say that they read can run, at that one connector, and at most twelve times.
 - j. What is required and still open is asked for with the tracker's own list of values. A value that was learned can be changed from that list too.
+- k. How a tracker takes pictures is found from the tools of its connector. It is used only after your yes, and a tool that is unclear is not used.
 
 **CHO-3. Any app.**
 - a. Web apps in the browser, local and deployed. `live`
@@ -191,6 +192,7 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - c. A crashed or closed browser loses no undelivered remark.
 - d. The hub is at most 50 MB without voice packs. With no session on, no hub process runs.
 - e. When a destination takes no pictures, the logged issue has a button that shows them in a folder, so that you can upload them. Exploroo deletes them after 7 days, and they never take more than the cap.
+- f. Where a tracker's connector can take files, one press uploads the pictures to the logged issue, and from then on those of new issues follow by themselves. The issue stays logged when an upload fails, and you can try again.
 
 **SPD-4. One always-visible state.** `live`
 - a. Off, on, listening, thinking and waiting for you are shown in the page and in the panel, by shape and word, not by colour alone.
@@ -212,8 +214,9 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
 - a. As `TLK-3.a` and `TLK-3.d`.
 
 **SEC-3. Data goes only to the AI and destination you chose. No telemetry.** `live`
-- a. All hub network calls pass one module with an allow-list built from settings. Any other host is refused.
+- a. All hub network calls pass one module with an allow-list built from settings. Any other host is refused. The one exception is c.
 - b. The extension's manifest lists no remote host, and no source file outside that module opens a connection.
+- c. A picture goes only to the public, secure address that your tracker gave for it, and only for an issue that you logged there. An address inside a network or on this computer is refused, unless the tracker itself runs here.
 
 **SEC-4. Nothing is logged until you approve.** `live`
 - a. Without an approval, a connector's issue tool is never called, by the hub or by an agent.

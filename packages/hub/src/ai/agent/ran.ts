@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { CallOutcome, ConnectorCall } from "@exploroo/core";
 import { findIssue } from "../../destinations/find-issue.js";
 import { findLink } from "../../destinations/find-link.js";
-import { lookThere, MAX_ANSWER, readableText } from "../../destinations/mcp-call.js";
+import { type AboutCall, dataIn, lookThere, MAX_ANSWER, readableText } from "../../destinations/mcp-call.js";
 import type { Followed } from "./tool-calls.js";
 
 const SHOWN = 200;
@@ -12,12 +12,9 @@ const LISTED = 3;
 const AGENT_TAG = /<\/?tool_use_error>/g;
 
 export const refused = (problem: string): CallOutcome => ({ status: "refused", problem });
-export const unknown = (
-  problem: string,
-  { isChange = false }: Pick<ConnectorCall, "isChange">,
-): CallOutcome => ({
+export const unknown = (problem: string, about: AboutCall): CallOutcome => ({
   status: "unknown",
-  problem: `${problem} ${lookThere(isChange)}`,
+  problem: `${problem} ${lookThere(about)}`,
 });
 
 /** Texts and data in whatever an agent passes on as a tool's output. */
@@ -40,6 +37,12 @@ function contentOf(output: unknown): unknown {
   return "content" in output ? output.content : output;
 }
 
+function structuredIn(output: unknown): unknown {
+  if (typeof output !== "object" || output === null) return undefined;
+  if ("result" in output && output.result) return structuredIn(output.result);
+  return "structuredContent" in output ? (output.structuredContent ?? undefined) : undefined;
+}
+
 /** Did the connector itself answer with a refusal? A lost connection looks like a failed call too. */
 function wasAnswered(texts: string[]): boolean {
   const said = texts.join(" ");
@@ -59,6 +62,7 @@ function outcomeOf({ ended, output }: Followed, approved: ConnectorCall): CallOu
       ? { status: "refused", problem: says, answer: readableText(whole, [], MAX_ANSWER) }
       : unknown("The call left, but no clear answer came back.", approved);
   }
+  if (approved.step) return { status: "done", says: "", data: dataIn(structuredIn(data), texts) };
   const link = findLink(data, texts, approved.fields);
   const issue = findIssue(data, texts, link);
   return { status: "done", says, ...(link ? { link } : {}), ...(issue ? { issue } : {}) };
@@ -80,18 +84,23 @@ function hasRun(one: Followed, approved: ConnectorCall): boolean {
 const short = (text: string) => (text.length > SHOWN ? `${text.slice(0, SHOWN)}…` : text);
 
 /** What is known about a call that nobody approved. */
-function described({ call, ended, output }: Followed): string {
+function described({ call, ended, output }: Followed, isUpload: boolean): string {
   const what = call
     ? `${call.tool} of ${call.server} with ${short(JSON.stringify(call.fields) ?? "nothing")}`
     : "a tool it did not name";
   const said = short(readableText(readOutput(output).texts.join(" ")));
   if (!ended) return `${what}, with no answer so far`;
+  // Such an answer can hold an upload link, which is as good as a key.
+  if (isUpload) return what;
   return said ? `${what}, answered: ${said}` : what;
 }
 
-function withoutApproval(extra: Followed[], sent: CallOutcome | undefined): CallOutcome {
+function withoutApproval(extra: Followed[], sent: CallOutcome | undefined, isUpload: boolean): CallOutcome {
   const times = extra.length === 1 ? "a call" : `${extra.length} calls`;
-  const list = extra.slice(0, LISTED).map(described).join("; ");
+  const list = extra
+    .slice(0, LISTED)
+    .map((one) => described(one, isUpload))
+    .join("; ");
   const link = sent?.status === "done" && sent.link ? `: ${sent.link}` : "";
   const approved = sent?.status === "done" ? ` The issue you approved was sent as well${link}.` : "";
   return {
@@ -120,7 +129,7 @@ export function whatRan(calls: Followed[], approved: ConnectorCall): Seen {
   const sent =
     match && (outcomeOf(match, approved) ?? unknown("The call left, but no answer came back.", approved));
   return {
-    outcome: extra.length > 0 ? withoutApproval(extra, sent) : sent,
+    outcome: extra.length > 0 ? withoutApproval(extra, sent, approved.step !== undefined) : sent,
     finished: extra.length === 0 && match?.verdict === "allowed" && match.ended !== undefined,
     unasked: ran.some(({ verdict, ended }) => verdict !== "allowed" && ended !== undefined),
   };

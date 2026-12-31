@@ -13,6 +13,8 @@ export interface ApprovalRecord {
   by: "person" | "settings";
   /** The logged issue that this one may change, as its destination calls it. Without it, it is for a new issue. */
   changes?: string;
+  /** The logged issue that gets a picture. Such a record is for one step of the upload and nothing else. */
+  pictures?: string;
 }
 
 export class Approvals {
@@ -56,6 +58,11 @@ export class Approvals {
   /** Call only for the person's own press on this change. Switching approval off never covers one. */
   change(draft: Draft, preview: string, issue: string): ApprovalRecord {
     return { ...this.#record(draft, "person", 0), fingerprint: this.#fingerprint(preview), changes: issue };
+  }
+
+  /** For one step of an upload. `by` says who let the issue itself go, or `person` for their press on Upload. */
+  picture(draft: Draft, issue: string, by: ApprovalRecord["by"]): ApprovalRecord {
+    return { ...this.#record(draft, by, 0), pictures: issue };
   }
 
   #record(draft: Draft, by: ApprovalRecord["by"], attempts: number): ApprovalRecord {

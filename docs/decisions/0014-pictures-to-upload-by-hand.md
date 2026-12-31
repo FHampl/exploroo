@@ -3,6 +3,8 @@
 **Date:** 25 December 2026. **Decided by:** the person: "can we then have at least a link to the local folder where they
 are so that a person can upload them?" The folder, the week and the cap are Exploroo's choice and easy to change.
 
+Since [decision 17](0017-pictures-go-to-the-tracker.md) this is the way only for trackers that Exploroo cannot upload to.
+
 ## Why
 
 Many trackers take only text through their connector. The pictures stayed on the computer and were deleted the moment the

@@ -1,9 +1,10 @@
 /** What leaves with an approval: a call in a few lines with its full request folded, or the whole text of a file. */
 import type { Draft } from "@exploroo/protocol";
-import { readCall, type Says } from "../call.js";
+import { noteUnder, readCall, type Says } from "../call.js";
 import { CodeBox } from "../parts/code-box.js";
 import { useStore } from "../parts/context.js";
 import { Fact, Facts } from "../parts/facts.js";
+import { visible } from "../safe.js";
 import type { Store } from "../store.js";
 import { WORDS } from "../words.js";
 
@@ -27,6 +28,7 @@ interface Call {
 export function CallView({ draft, preview, label = say.preview }: Call) {
   const lines = readCall(preview, saysOf(useStore(), draft));
   if (!lines) return <CodeBox label={label} text={preview} />;
+  const note = noteUnder(preview);
   return (
     <div class="call">
       <Facts>
@@ -37,6 +39,7 @@ export function CallView({ draft, preview, label = say.preview }: Call) {
           </Fact>
         ))}
       </Facts>
+      {note && <p class="note">{visible(note)}</p>}
       <details>
         <summary>{say.fullRequest}</summary>
         <CodeBox label={label} text={preview} />

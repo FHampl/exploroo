@@ -90,7 +90,7 @@ export async function serve({ paths, socket, porter, claim, grace = {} }: Servin
   });
   const lifetime = new Lifetime({
     isSessionOn: () => engine.isOn,
-    isDelivering: pending.isDelivering,
+    isDelivering: () => pending.isDelivering() || engine.isSending,
     end: finish,
     grace,
   });

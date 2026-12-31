@@ -95,6 +95,14 @@ export const IssueChange = z.strictObject({
 });
 export type IssueChange = z.infer<typeof IssueChange>;
 
+/** The pictures of a logged issue on their way to its tracker. The issue stays logged, whatever comes of it. */
+export const PictureUpload = z.strictObject({
+  /** `asked` while a card asks if they may be uploaded there. `cannot` when the tracker has no way to take them. */
+  status: z.enum(["asked", "sending", "done", "failed", "cannot"]),
+  problem: z.string().max(1000).optional(),
+});
+export type PictureUpload = z.infer<typeof PictureUpload>;
+
 export const Draft = z.strictObject({
   id: z.string(),
   remarkIds: z.array(z.string()).min(1),
@@ -117,6 +125,7 @@ export const Draft = z.strictObject({
   link: z.string().max(2000).optional(),
   /** The folder with the pictures of a logged issue whose destination takes none, for the person to upload. */
   picturesIn: z.string().max(2000).optional(),
+  upload: PictureUpload.optional(),
   problem: z.string().max(1000).optional(),
   refusal: Refusal.optional(),
   /** Made by the person's press to see if a tracker takes issues. */

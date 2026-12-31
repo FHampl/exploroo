@@ -121,6 +121,8 @@ export const Decision = z.discriminatedUnion("action", [
   decision("open", { draftId: Id }),
   /** Shows the folder with the pictures of a logged draft. The hub knows which one that is. */
   decision("show-pictures", { draftId: Id }),
+  /** Uploads the pictures of a logged draft to its tracker. The first time it looks how, and asks the person. */
+  decision("send-pictures", { draftId: Id }),
   /** Asks for one picture of a draft, to look at it here. Answered with `picture` messages. */
   decision("see-picture", { draftId: Id, pictureId: Id }),
   /** What the person chose for fields that a tracker refused the issue over. `option` counts from 0 in its list. */

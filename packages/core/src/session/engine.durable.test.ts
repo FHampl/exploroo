@@ -1,8 +1,8 @@
 /** What is on disk when: before a draft is shown, before "logged" is said, before the person's words count as kept. */
 import type { FromSurface } from "@exploroo/protocol";
 import { expect, test } from "vitest";
-import { FakeCouriers } from "./testing/edges.js";
 import { SCRIPTS } from "./testing/fake-ai.js";
+import { FakeCouriers } from "./testing/fake-couriers.js";
 import { ALL, Disk, NO_PICTURES, pictureFor, Rig } from "./testing/rig.js";
 import { settle } from "./testing/time.js";
 

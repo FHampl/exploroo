@@ -12,7 +12,6 @@ import { WORDS } from "./words.js";
 export const VOICE_INSTALL = "install-voice";
 /** The same for looking at connectors. */
 export const TRACKERS = "trackers";
-
 /** And for the test issue. */
 export const TEST_ISSUE = "test-issue";
 
@@ -46,6 +45,8 @@ function createSignals() {
     /** The logged issue that is open to be read, and the one whose text is being changed. */
     openedId: signal<string | undefined>(undefined),
     changingId: signal<string | undefined>(undefined),
+    /** The logged issue whose upload was pressed last. Until the hub answers, that is what it is busy with. */
+    uploadingId: signal<string | undefined>(undefined),
     /** Ids picked with the checkboxes. Undefined when not choosing. */
     chosen: signal<ReadonlySet<string> | undefined>(undefined),
     /** Drafts and asks with a decision on its way to the hub. */
@@ -244,7 +245,6 @@ export const canAct = (store: Store) => store.status.value === "connected";
 /** Talking and pointing need a page of the session. */
 export const canCapture = (store: Store) => canAct(store) && !store.isOutside.value;
 export const isListening = (store: Store) => store.capture.value?.mode === "voice";
-/** Listening that stays on. The panel goes on showing drafts beside it. */
-/** Known at once for a press in this panel, or the view would jump until the worker has said it too. */
+/** Listening that stays on, beside the drafts. Known at once for a press in this panel, or the view would jump until the worker has said it too. */
 export const isHandsFree = (store: Store) =>
   isListening(store) && (store.isLatched.value || store.capture.value?.handsFree === true);

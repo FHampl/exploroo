@@ -21,8 +21,8 @@ const DELIVER_WITHIN_MS = 150_000;
 
 const refused = (problem: string): CallOutcome => ({ status: "refused", problem });
 
-const noAnswerTo = ({ isChange }: ConnectorCall) =>
-  isChange ? SAYS.change.noAnswer : SAYS.delivery.noAnswer;
+const noAnswerTo = ({ isChange, step }: ConnectorCall) =>
+  step ? SAYS.upload.noAnswer : isChange ? SAYS.change.noAnswer : SAYS.delivery.noAnswer;
 
 type FileSettings = Extract<DestinationSettings, { kind: "file" | "report" }>;
 
@@ -84,6 +84,8 @@ export class SessionCourier implements Courier {
         kind: "connector",
         whose: whoseIs(destination),
         issue: outcome.issue ?? {},
+        pictures: destination.pictures,
+        by: approval.by,
       });
     return outcome;
   }
