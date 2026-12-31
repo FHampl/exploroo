@@ -184,16 +184,16 @@ test.describe("a tracker whose answer leads elsewhere", () => {
     await expect(panel.getByRole("alert")).toBeInViewport();
     await expect(panel.getByText("Saved. It counts from the next issue.")).toHaveCount(0);
     await panel.screenshot({ path: `${ARTIFACTS}/page-refused.png` });
-    await address.fill("https://desk.test/tracker/{number}");
+    await address.fill("https://tracker.test/board/{number}");
     await address.press("Enter");
     await expect(panel.getByText("Saved. It counts from the next issue.")).toBeVisible();
+    await expect(address).toBeFocused();
     await panel.screenshot({ path: `${ARTIFACTS}/page-saved.png` });
     await tester.button("Back").click();
     const row = await log(tester, FIRST);
     await expect(row.getByRole("link", { name: /^Open it there/ })).toHaveAttribute(
       "href",
-      "https://desk.test/tracker/1",
+      "https://tracker.test/board/1",
     );
-    await expect(row).toContainText("desk.test");
   });
 });

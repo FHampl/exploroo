@@ -121,8 +121,12 @@ function answered(result: CallToolResult, fields: Record<string, unknown>, told:
   // The link for a file is as good as a key, so nothing of it is kept as text.
   if (told.about.step) return { status: "done", says: "", data: dataIn(result.structuredContent, texts) };
   const link = findLink(result.structuredContent, texts, fields);
-  const issue = findIssue(result.structuredContent, texts, link);
-  return { status: "done", says, ...(link ? { link } : {}), ...(issue ? { issue } : {}) };
+  return {
+    status: "done",
+    says,
+    ...(link ? { link } : {}),
+    ...findIssue(result.structuredContent, texts, link),
+  };
 }
 
 /** Codes that say the call was not started. Any other one can come after an issue was made. */

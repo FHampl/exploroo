@@ -104,7 +104,11 @@ const ask = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
 
 export const Ask = z.discriminatedUnion("kind", [
   ask("question", { remarkId: z.string() }),
-  ask("change", { changes: z.array(SettingChange.extend({ before: z.unknown() })) }),
+  ask("change", {
+    changes: z.array(SettingChange.extend({ before: z.unknown() })),
+    /** Exploroo found it out itself after the person's press. Never set on what the AI proposed. */
+    isFound: z.literal(true).optional(),
+  }),
   ask("plugin", {
     code: z.string().max(200_000),
     receives: z.array(z.string()),

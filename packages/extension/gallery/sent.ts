@@ -41,6 +41,7 @@ export const sent: Record<string, Scene> = {
       type: "ask",
       id: "k9",
       kind: "change",
+      isFound: true,
       open: true,
       title: "Let Exploroo change issues in Team tracker?",
       why: "It would use update_issue, only for issues it logged itself, and only when you press Save.",
@@ -74,6 +75,7 @@ export const sent: Record<string, Scene> = {
       type: "ask",
       id: "k10",
       kind: "change",
+      isFound: true,
       open: true,
       title: "Let Exploroo upload pictures to Team tracker?",
       why: "It would use create_upload and add_attachments, and send each picture to the address that the tracker gives for it. From then on the pictures of every issue you log there follow by themselves.",
@@ -85,6 +87,10 @@ export const sent: Record<string, Scene> = {
         },
       ],
     }),
+  ),
+  "upload-one": on(
+    state("on", { steps: 15 }),
+    ...says(totalDraft({ status: "logged", link: LINK, picturesIn })),
   ),
   "upload-many": on(
     state("on", { steps: 15 }),

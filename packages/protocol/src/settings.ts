@@ -78,13 +78,12 @@ export const PictureSettings = z.strictObject({
 export type PictureSettings = z.infer<typeof PictureSettings>;
 
 /** A web address with the issue's own name in its path or after it, never in the host. */
+export const ISSUE_PAGE =
+  /^https?:\/\/[^\s{}/?#@\\]+\/[^\s{}]*(\{(id|key|number|iid|gid|identifier)\}[^\s{}]*)+$/;
 const IssuePage = z
   .string()
   .max(500)
-  .regex(
-    /^https?:\/\/[^\s{}/?#@\\]+\/[^\s{}]*(\{(id|key|number|iid|gid|identifier)\}[^\s{}]*)+$/,
-    "use a web address with {id}, {key} or {number} in place of the issue's own",
-  );
+  .regex(ISSUE_PAGE, "use a web address with {id}, {key} or {number} in place of the issue's own");
 
 export const DestinationSettings = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("file"), label: z.string(), path: z.string(), approval }),

@@ -1,5 +1,6 @@
 /** What the AI may not decide alone: a question for you, a guarded change, or a plug-in to install. */
 import type { AskMessage } from "@exploroo/protocol";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { answerAsk } from "../actions.js";
 import { CodeBox } from "../parts/code-box.js";
 import { useStore } from "../parts/context.js";
@@ -96,11 +97,25 @@ function YesOrNo({ ask }: { ask: Change | Plugin }) {
   );
 }
 
+const SETTLE_MS = 600;
+
+/** A card that has just moved under a resting pointer takes no click yet, so a second click cannot say yes unread. */
+export function settle(card: HTMLElement): void {
+  card.style.pointerEvents = "none";
+  setTimeout(() => {
+    card.style.pointerEvents = "";
+  }, SETTLE_MS);
+}
+
 export const cardOf = ({ id }: AskMessage) => `ask-${id}`;
 
 export function AskCard({ ask }: { ask: AskMessage }) {
+  const card = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (card.current) settle(card.current);
+  }, []);
   return (
-    <article class="card" id={cardOf(ask)} tabIndex={-1} aria-label={ask.title}>
+    <article ref={card} class="card" id={cardOf(ask)} tabIndex={-1} aria-label={ask.title}>
       <span class="label">{ask.kind === "question" ? say.question : say.needsApproval}</span>
       <h2 class="card-title">{ask.title}</h2>
       {ask.why && (

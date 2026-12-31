@@ -2,7 +2,7 @@
 import type { DestinationSettings, Draft } from "@exploroo/protocol";
 import type { ApprovalRecord } from "../delivery/approvals.js";
 import type { Courier } from "../delivery/desk-ports.js";
-import { issuePage } from "../delivery/issue-page.js";
+import { issuePage, namesFrom } from "../delivery/issue-page.js";
 import { renderMarkdown, renderReport } from "../delivery/render.js";
 import { picturePath } from "../delivery/values.js";
 import type { Hook } from "../policy/requests.js";
@@ -80,16 +80,16 @@ export class SessionCourier implements Courier {
       fields,
     };
     const outcome = await this.connect(call, approval);
-    if (outcome.status === "done")
-      this.#sent.set(draft.id, {
-        kind: "connector",
-        whose: whoseIs(destination),
-        issue: outcome.issue ?? {},
-        pictures: destination.pictures,
-        by: approval.by,
-      });
     if (outcome.status !== "done") return outcome;
-    const page = issuePage(destination.page, outcome.issue);
+    const names = namesFrom(outcome, destination.page);
+    this.#sent.set(draft.id, {
+      kind: "connector",
+      whose: whoseIs(destination),
+      issue: names ?? {},
+      pictures: destination.pictures,
+      by: approval.by,
+    });
+    const page = issuePage(destination.page, names);
     return page ? { ...outcome, link: page } : outcome;
   }
 

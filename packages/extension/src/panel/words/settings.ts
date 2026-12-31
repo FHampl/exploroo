@@ -53,7 +53,8 @@ export const SETTINGS_WORDS = {
     how: "Only if “Open it there” leads to the wrong place. Copy the address of an issue in the tracker, and put {id}, {key} or {number} where its own one stands.",
     address: "Address of an issue",
     example: "https://tracker.example/issues/{id}",
-    wrong: "Not saved. It has to begin with https:// and hold {id}, {key} or {number}.",
+    wrong:
+      "Not saved. It has to begin with https://, name the tracker’s site and hold {id}, {key} or {number} after it.",
     saved: "Saved. It counts from the next issue.",
   },
   connector: {

@@ -15,6 +15,8 @@ test("[ISS-6.d] the names of the issue go into the address, written as an addres
 test("[ISS-6.d] without the name it needs there is no page, so the tracker's own link stays", () => {
   expect(issuePage("https://desk.test/{id}", { number: 7 })).toBeUndefined();
   expect(issuePage("https://desk.test/{id}")).toBeUndefined();
+  for (const id of ["\ud800", "..", ".", ""])
+    expect(issuePage("https://desk.test/{id}", { id })).toBeUndefined();
   expect(issuePage(undefined, { id: 1 })).toBeUndefined();
 });
 

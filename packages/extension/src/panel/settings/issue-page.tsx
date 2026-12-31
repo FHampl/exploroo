@@ -9,8 +9,10 @@ import { WORDS } from "../words.js";
 const { settings } = WORDS;
 const { page: say } = settings;
 
-/** Says at the field what the settings would refuse far below it. The settings have the last word. */
-const isAddress = (text: string) => /^https?:\/\/[^/{}?#]+\/.*\{[a-z]+\}/.test(text);
+/** The rule of the settings, so that a wrong address is told at its field and not far below it. */
+export const ISSUE_PAGE =
+  /^https?:\/\/[^\s{}/?#@\\]+\/[^\s{}]*(\{(id|key|number|iid|gid|identifier)\}[^\s{}]*)+$/;
+const isAddress = (text: string) => ISSUE_PAGE.test(text) && URL.canParse(text);
 
 export function IssuePage({ destination: { id, tracker } }: { destination: Overview["destination"] }) {
   const store = useStore();
@@ -32,7 +34,7 @@ export function IssuePage({ destination: { id, tracker } }: { destination: Overv
       <form class="flow" onSubmit={save} onInput={() => (wanted.value = undefined)}>
         <p class="note">{say.how}</p>
         <Field label={say.address}>
-          <input key={page} name="page" maxLength={500} placeholder={say.example} defaultValue={page} />
+          <input name="page" maxLength={500} placeholder={say.example} defaultValue={page} />
         </Field>
         {isWrong && (
           <p class="outcome" role="alert">

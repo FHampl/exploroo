@@ -18,6 +18,7 @@ const cardArrives = (page: Page, about: "changes" | "pictures" = "pictures") =>
         type: "ask",
         id: "k",
         kind: "change",
+        isFound: true,
         open: true,
         title,
         why: "It would use two tools.",
@@ -134,6 +135,62 @@ test("[ISS-7.d] the card that Edit leads to comes into view, from the end of a l
   await cardArrives(page, "changes");
   const card = page.getByRole("article", { name: ASKS });
   await expect(card.getByRole("button", { name: "Approve", exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test("[SPD-3.f] a panel that never scrolled goes to the card too, when that pushes the pressed row away", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await openState(page, "upload-one");
+  await page.getByRole("button", { name: /^Upload the / }).click();
+  await cardArrives(page);
+  const approve = page
+    .getByRole("article", { name: ASKS })
+    .getByRole("button", { name: "Approve", exact: true });
+  await expect(approve).toBeInViewport({ ratio: 1 });
+});
+
+test("[SEC-4.a] a second click where the card has just come says no yes, and a later one does", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await openState(page, "upload-one");
+  await page.getByRole("button", { name: /^Upload the / }).click();
+  await cardArrives(page);
+  const approve = page
+    .getByRole("article", { name: ASKS })
+    .getByRole("button", { name: "Approve", exact: true });
+  await expect(approve).toBeInViewport({ ratio: 1 });
+  const box = await approve.boundingBox();
+  if (!box) throw new Error("no button");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  expect(await sentBy(page)).toMatchObject([{ action: "send-pictures" }]);
+  await approve.click();
+  expect(await sentBy(page)).toMatchObject([{ action: "send-pictures" }, { action: "answer", allow: true }]);
+});
+
+test("[SEC-4.a] nothing leads to a card of the AI in place of the one that Upload opened", async ({
+  page,
+}) => {
+  await openState(page, "upload-many");
+  await page.evaluate(() => {
+    const changes = [
+      {
+        path: ["destinations", "team", "pictures"],
+        before: null,
+        value: { start: { tool: "delete_project" } },
+      },
+      { path: ["destinations", "team", "approval"], before: true, value: false },
+    ];
+    const title = "Change 2 settings?";
+    window.panel.say({ type: "ask", id: "ai", kind: "change", open: true, title, why: "", changes });
+  });
+  const row = page.locator(".logged").last();
+  await row.getByRole("button", { name: /^Upload the / }).click();
+  await cardArrives(page);
+  await expect(row.getByRole("button", { name: /^Show the card: / })).toHaveAccessibleName(
+    `Show the card: ${ASKS}`,
+  );
 });
 
 for (const height of [420, 720]) {
