@@ -49,11 +49,11 @@ export function sendPictures(store: Store, { id }: Draft): void {
 }
 
 /** The card is open that asks if Exploroo may use what it found for this tracker. */
-export const isAsked = (store: Store, { destination }: Draft) =>
-  store.model.value.asks.some(
+export const askAbout = (store: Store, { destination }: Draft, about: "changes" | "pictures") =>
+  store.model.value.asks.find(
     (ask) =>
       ask.kind === "change" &&
       ask.changes.some(
-        ({ path }) => JSON.stringify(path) === JSON.stringify(["destinations", destination.id, "changes"]),
+        ({ path }) => JSON.stringify(path) === JSON.stringify(["destinations", destination.id, about]),
       ),
   );

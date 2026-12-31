@@ -96,9 +96,11 @@ function YesOrNo({ ask }: { ask: Change | Plugin }) {
   );
 }
 
+export const cardOf = ({ id }: AskMessage) => `ask-${id}`;
+
 export function AskCard({ ask }: { ask: AskMessage }) {
   return (
-    <article class="card" aria-label={ask.title}>
+    <article class="card" id={cardOf(ask)} tabIndex={-1} aria-label={ask.title}>
       <span class="label">{ask.kind === "question" ? say.question : say.needsApproval}</span>
       <h2 class="card-title">{ask.title}</h2>
       {ask.why && (

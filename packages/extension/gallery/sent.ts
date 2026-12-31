@@ -35,6 +35,7 @@ const change = { text, preview: `update_issue\n${CALL}`, stays: [] };
 export const sent: Record<string, Scene> = {
   "sent-open": opened({}),
   "sent-ask": opened({ changing: { can: "ask" } }),
+  "edit-many": andThen(on(state("on", { steps: 15 }), ...totalTalk), opened({ changing: { can: "ask" } })),
   "sent-asked": andThen(opened({ changing: { can: "ask" } }), (panel) =>
     panel.say({
       type: "ask",
@@ -84,6 +85,16 @@ export const sent: Record<string, Scene> = {
         },
       ],
     }),
+  ),
+  "upload-many": on(
+    state("on", { steps: 15 }),
+    ...totalTalk,
+    ...totalTalk.map((one, at) => ({ ...one, id: `more-${at}`, remarkId: "r-more" })),
+    ...says(
+      ...["total", "second", "third"].map((id) =>
+        totalDraft({ id, status: "logged", link: LINK, picturesIn }),
+      ),
+    ),
   ),
   "upload-sending": uploading({ status: "sending" }),
   "upload-done": uploading({ status: "done" }),

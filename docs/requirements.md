@@ -123,6 +123,8 @@ product and recorded in `docs/verification.md`. A unit test alone never closes a
   nothing is sent until you approve again.
 - c. The settings show every field that a tracker receives. Each can be changed, added or removed, and each kind and
   priority can have the tracker's own word.
+- d. For a tracker that answers with the address of a copy, or with none, you can say in the settings where it shows an
+  issue. The link of every later issue then opens that page.
 
 **ISS-7. An issue that was sent can be opened and changed.** `live`
 - a. A press on a logged issue shows what was sent: its text, your words, its evidence and the exact call or file text.

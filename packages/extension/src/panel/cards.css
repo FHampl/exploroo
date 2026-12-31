@@ -1,5 +1,7 @@
 /* Cards: a draft, its editor and an approval. */
 .card {
+  /* Room for what lies over the end of the sheet, when it is brought into view. */
+  scroll-margin: 12px 0 64px;
   display: flex;
   flex-direction: column;
   gap: 12px;

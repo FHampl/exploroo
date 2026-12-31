@@ -4,9 +4,10 @@ import { showPictures } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { Wait } from "../parts/wait.js";
 import { isLocal } from "../safe.js";
-import { sendPictures } from "../sent-actions.js";
+import { askAbout, sendPictures } from "../sent-actions.js";
 import { canAct } from "../store.js";
 import { WORDS } from "../words.js";
+import { AskedNote } from "./asked-note.js";
 import { Pictures } from "./pictures.js";
 
 const { logged, upload: say } = WORDS;
@@ -58,7 +59,11 @@ function Open({ draft }: { draft: Draft }) {
         <p class="note">{logged.picturesStay(amount, destination.label)}</p>
       )}
       {upload?.status === "asked" ? (
-        <p class="outcome">{say.answerFirst}</p>
+        <AskedNote
+          ask={askAbout(store, draft, "pictures")}
+          text={say.answerFirst}
+          isPressed={store.uploadingId.value === id}
+        />
       ) : (
         <div class="buttons">
           <Press draft={draft} />

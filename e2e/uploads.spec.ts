@@ -1,6 +1,7 @@
 /** The picture of a logged issue reaches the tracker, once the person has said yes to how, and never costs the issue. */
 import type { Locator } from "@playwright/test";
 import { attachedIn, type Storage, startHttpTracker, startStorage } from "../packages/testkit/src/index.js";
+import { ARTIFACTS } from "./kit/build.js";
 import type { Desk } from "./kit/desk.js";
 import type { Home, Json } from "./kit/home.js";
 import { test as base, expect } from "./kit/test.js";
@@ -73,8 +74,15 @@ test.describe("a tracker that Exploroo holds", () => {
     const { home } = desk;
     const { tester, row } = await sent(desk, FIRST);
     await expect(row).toContainText("The picture is not in Fake tracker yet.");
+    // A narrow, low panel at its end: the card opens above the logged issue.
+    const size = tester.panel.viewportSize() ?? { width: 400, height: 800 };
+    await tester.panel.setViewportSize({ width: 320, height: 560 });
+    await tester.panel.locator("main.sheet").evaluate((sheet) => sheet.scrollTo({ top: sheet.scrollHeight }));
     await upload(row).click();
     const ask = tester.card("Let Exploroo upload pictures to Fake tracker?");
+    await expect(ask.locator("h2")).toBeInViewport({ ratio: 1 });
+    await tester.panel.screenshot({ path: `${ARTIFACTS}/card-came.png` });
+    await tester.panel.setViewportSize(size);
     await expect(ask).toContainText("create_upload");
     await expect(ask).toContainText("add_attachments");
     await expect(row).toContainText("This needs your OK.");
@@ -156,5 +164,36 @@ test.describe("a tracker that the agent holds", () => {
     expect(storage.files.size).toBe(0);
     expect(attachedIn(desk.home.trackerLog)).toEqual([]);
     expect(desk.home.tracked).toHaveLength(1);
+  });
+});
+
+test.describe("a tracker whose answer leads elsewhere", () => {
+  test.use({ setup: toTracker() });
+
+  test("[ISS-6.d] the address given in the settings is where the next logged issue opens", async ({
+    desk,
+  }) => {
+    const tester = await desk.start();
+    const { panel } = tester;
+    await tester.button("Settings").click();
+    await panel.getByText("Where issues go").click();
+    await panel.getByText("Where an issue opens").click();
+    const address = panel.getByLabel("Address of an issue");
+    await address.fill("https://desk.test/tracker/7");
+    await address.press("Enter");
+    await expect(panel.getByRole("alert")).toBeInViewport();
+    await expect(panel.getByText("Saved. It counts from the next issue.")).toHaveCount(0);
+    await panel.screenshot({ path: `${ARTIFACTS}/page-refused.png` });
+    await address.fill("https://desk.test/tracker/{number}");
+    await address.press("Enter");
+    await expect(panel.getByText("Saved. It counts from the next issue.")).toBeVisible();
+    await panel.screenshot({ path: `${ARTIFACTS}/page-saved.png` });
+    await tester.button("Back").click();
+    const row = await log(tester, FIRST);
+    await expect(row.getByRole("link", { name: /^Open it there/ })).toHaveAttribute(
+      "href",
+      "https://desk.test/tracker/1",
+    );
+    await expect(row).toContainText("desk.test");
   });
 });

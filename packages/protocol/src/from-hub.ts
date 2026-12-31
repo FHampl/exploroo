@@ -37,7 +37,14 @@ export const Overview = z.strictObject({
     health: Health,
     approval: z.enum(["enforced", "not-enforced", "off"]),
     /** Only for a connector: the tool that takes the issue, and what goes into its fields. */
-    tracker: z.strictObject({ tool: z.string(), fields: z.record(z.string(), FieldMapping) }).optional(),
+    tracker: z
+      .strictObject({
+        tool: z.string(),
+        fields: z.record(z.string(), FieldMapping),
+        /** Where it shows an issue, when the person has said so. */
+        page: z.string().optional(),
+      })
+      .optional(),
   }),
   voice: z.strictObject({
     language: z.string(),

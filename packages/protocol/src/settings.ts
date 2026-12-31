@@ -77,6 +77,15 @@ export const PictureSettings = z.strictObject({
 });
 export type PictureSettings = z.infer<typeof PictureSettings>;
 
+/** A web address with the issue's own name in its path or after it, never in the host. */
+const IssuePage = z
+  .string()
+  .max(500)
+  .regex(
+    /^https?:\/\/[^\s{}/?#@\\]+\/[^\s{}]*(\{(id|key|number|iid|gid|identifier)\}[^\s{}]*)+$/,
+    "use a web address with {id}, {key} or {number} in place of the issue's own",
+  );
+
 export const DestinationSettings = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("file"), label: z.string(), path: z.string(), approval }),
   z.strictObject({ kind: z.literal("report"), label: z.string(), folder: z.string(), approval }),
@@ -96,6 +105,8 @@ export const DestinationSettings = z.discriminatedUnion("kind", [
     changes: ChangeSettings.optional(),
     /** The same, for uploading pictures. */
     pictures: PictureSettings.optional(),
+    /** Where this tracker shows an issue, for one that does not say it or answers with the address of a copy. */
+    page: IssuePage.optional(),
     approval,
   }),
   /** A plug-in that takes the issue somewhere no connector reaches. */

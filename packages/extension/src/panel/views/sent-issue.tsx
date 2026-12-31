@@ -4,9 +4,10 @@ import { KindWord } from "../../design/kind.js";
 import { useStore } from "../parts/context.js";
 import { Said } from "../parts/said.js";
 import { Wait } from "../parts/wait.js";
-import { editSent, isAsked, saveSent } from "../sent-actions.js";
+import { askAbout, editSent, saveSent } from "../sent-actions.js";
 import { canAct, type Store } from "../store.js";
 import { WORDS } from "../words.js";
+import { AskedNote } from "./asked-note.js";
 import { CallView } from "./call-view.js";
 import { kindWord } from "./draft-card.js";
 import { TextEditor } from "./draft-editor.js";
@@ -21,7 +22,9 @@ function Edit({ draft }: { draft: Draft }) {
   const isBusy = store.busy.value.has(draft.id);
   if (!changing || change?.status === "sending") return null;
   if (changing.can === "no") return <p class="note">{changing.why}</p>;
-  if (changing.can === "ask" && isAsked(store, draft)) return <p class="outcome">{say.answerFirst}</p>;
+  const ask = changing.can === "ask" ? askAbout(store, draft, "changes") : undefined;
+  if (ask)
+    return <AskedNote ask={ask} text={say.answerFirst} isPressed={store.changingId.value === draft.id} />;
   // A change that is not there yet has its own way back to the text.
   if (change && change.status !== "done") return null;
   const isLooking = changing.can === "ask" && isBusy && store.uploadingId.value !== draft.id;

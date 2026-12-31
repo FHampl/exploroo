@@ -2,6 +2,7 @@
 import type { DestinationSettings, Draft } from "@exploroo/protocol";
 import type { ApprovalRecord } from "../delivery/approvals.js";
 import type { Courier } from "../delivery/desk-ports.js";
+import { issuePage } from "../delivery/issue-page.js";
 import { renderMarkdown, renderReport } from "../delivery/render.js";
 import { picturePath } from "../delivery/values.js";
 import type { Hook } from "../policy/requests.js";
@@ -87,7 +88,9 @@ export class SessionCourier implements Courier {
         pictures: destination.pictures,
         by: approval.by,
       });
-    return outcome;
+    if (outcome.status !== "done") return outcome;
+    const page = issuePage(destination.page, outcome.issue);
+    return page ? { ...outcome, link: page } : outcome;
   }
 
   /** What became of a logged issue. Undefined when an earlier hub sent it. */

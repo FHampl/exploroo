@@ -4,6 +4,7 @@ import { change } from "../actions.js";
 import { useStore } from "../parts/context.js";
 import { HealthLine } from "../parts/health.js";
 import { WORDS } from "../words.js";
+import { IssuePage } from "./issue-page.js";
 import { PickTracker } from "./pick-tracker.js";
 import { Receives } from "./receives.js";
 import { Section } from "./section.js";
@@ -96,6 +97,7 @@ export function DestinationChoice({ destination, isOpen }: { destination: Destin
       <HealthLine health={destination.health} />
       {destination.tracker && <TestIssue />}
       <Receives destination={destination} />
+      <IssuePage key={destination.id} destination={destination} />
       <PickTracker destination={destination} />
       <Approval destination={destination} />
     </Section>
